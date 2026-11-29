@@ -13,7 +13,7 @@ import BusSpeedLines from "./BusSpeedLines";
 import type { JourneyState } from "@/lib/bus-journey";
 import { BusTvFrame, BusTvHousings, BusTvPlayer } from "./BusTv";
 import { usePartyTvCards } from "./BusPartyTv";
-import { getRenderedRowIndices, getActiveTvIndex, getCabinTvPositions, getSeatRowZ, getBusDoorCount, getWindowedBusDoors, getBusRearWallZ, getBusLengthMeters, getWheelPositions, BUS_FRONT_Z, FIRST_SEAT_Z, type TvPosition } from "@/lib/bus-layout";
+import { getRenderedRowIndices, getActiveTvIndex, getCabinTvPositions, getSeatRowZ, getBusDoorCount, getWindowedBusDoors, getBusRearWallZ, getWheelPositions, BUS_FRONT_Z, FIRST_SEAT_Z, type TvPosition } from "@/lib/bus-layout";
 import { createVisibleBusRowRangeScratch, getBusPhysicalRows, getVisibleBusRowRange } from "@/lib/bus-occupancy";
 import { advanceWiperAngle } from "@/lib/bus-wipers";
 import BusExterior, { PillarInstances } from "./BusExterior";
@@ -252,8 +252,7 @@ export default function Bus({
   const HAT_BASE_POS: [number, number, number] = useMemo(() => [0, 3.395, -3.55], []);
   const HAT_BASE_ROT: [number, number, number] = useMemo(() => [0, 0, 0], []);
 
-  const busLengthMeters = getBusLengthMeters(numRows);
-  const { mats, montCorvoTex, hatGeo, ribbonGeo, sideLabel, lengthPlateTex, tvOffTex, dashTex, licensePlateTex, contactShadowTex, resourcesReady, resourcesProgress } = useBusResources(busLengthMeters);
+  const { mats, montCorvoTex, hatGeo, ribbonGeo, sideLabel, tvOffTex, dashTex, licensePlateTex, contactShadowTex, resourcesReady, resourcesProgress } = useBusResources();
   const partyCards = usePartyTvCards(partyOn);
 
   // Montage progressif des sous-ensembles du bus sur des frames distinctes
@@ -462,7 +461,6 @@ export default function Bus({
         leftTarget={leftTarget}
         rightTarget={rightTarget}
         sideLabel={sideLabel}
-        lengthPlateTex={lengthPlateTex}
         reducedMotion={reducedMotion}
         freeView={exteriorView}
         licensePlateTex={licensePlateTex}

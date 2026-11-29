@@ -3,10 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
-import { formatBusLength } from "@/lib/bus-layout";
 import { pickLocale, useLocale } from "@/lib/i18n";
 import {
-  makeBusLengthPlateTexture,
   makeDashboardTexture, makeLabelTexture,
   makeLicensePlateTexture, makeTvOffTexture, makeBusContactShadowTexture,
 } from "@/lib/textures";
@@ -48,11 +46,10 @@ function createPlaceholderCanvasTexture(fillStyle: string | null): THREE.CanvasT
 }
 
 /** Owns generated and asynchronously loaded bus resources without blocking Suspense. */
-export default function useBusResources(busLengthMeters: number) {
+export default function useBusResources() {
   const strawPlaceholder = useMemo(() => createPlaceholderTexture(214, 178, 96), []);
   const montCorvoPlaceholder = useMemo(() => createPlaceholderTexture(14, 24, 48), []);
   const sideLabelPlaceholder = useMemo(() => createPlaceholderCanvasTexture(BLUE), []);
-  const lengthPlatePlaceholder = useMemo(() => createPlaceholderCanvasTexture("#091b56"), []);
   const tvOffPlaceholder = useMemo(() => createPlaceholderCanvasTexture("#0c101c"), []);
   const dashPlaceholder = useMemo(() => createPlaceholderCanvasTexture("#141822"), []);
   const platePlaceholder = useMemo(() => createPlaceholderCanvasTexture("#ecf0f6"), []);
@@ -152,10 +149,6 @@ export default function useBusResources(busLengthMeters: number) {
   const [sideLabelReady, setSideLabelReady] = useState(false);
   const [localizedSideLabel, setLocalizedSideLabel] = useState<{ locale: string; tex: THREE.CanvasTexture } | null>(null);
   const sideLabel = localizedSideLabel?.locale === locale ? localizedSideLabel.tex : sideLabelPlaceholder;
-  const formattedBusLength = formatBusLength(busLengthMeters, locale, " ");
-  const lengthPlateKey = `${locale}:${formattedBusLength}`;
-  const [localizedLengthPlate, setLocalizedLengthPlate] = useState<{ key: string; tex: THREE.CanvasTexture } | null>(null);
-  const lengthPlateTex = localizedLengthPlate?.key === lengthPlateKey ? localizedLengthPlate.tex : lengthPlatePlaceholder;
   const [tvOffTex, setTvOffTex] = useState<THREE.CanvasTexture>(() => tvOffPlaceholder);
   const [dashTex, setDashTex] = useState<THREE.CanvasTexture>(() => dashPlaceholder);
   const [licensePlateTex, setLicensePlateTex] = useState<THREE.CanvasTexture>(() => platePlaceholder);
@@ -280,20 +273,6 @@ export default function useBusResources(busLengthMeters: number) {
   }, [locale, sideLabelReady]);
 
   useEffect(() => {
-    if (!sideLabelReady) return;
-    const tex = makeBusLengthPlateTexture({
-      lengthText: formattedBusLength,
-      label: pickLocale(locale, "LONGUEUR DU BUS", "BUS LENGTH"),
-    });
-    tex.anisotropy = 4;
-    const frame = window.requestAnimationFrame(() => setLocalizedLengthPlate({ key: lengthPlateKey, tex }));
-    return () => {
-      window.cancelAnimationFrame(frame);
-      tex.dispose();
-    };
-  }, [formattedBusLength, lengthPlateKey, locale, sideLabelReady]);
-
-  useEffect(() => {
     const owned = ownedTexturesRef.current;
     return () => {
       hatGeo.dispose();
@@ -301,7 +280,6 @@ export default function useBusResources(busLengthMeters: number) {
       strawPlaceholder.dispose();
       montCorvoPlaceholder.dispose();
       sideLabelPlaceholder.dispose();
-      lengthPlatePlaceholder.dispose();
       tvOffPlaceholder.dispose();
       dashPlaceholder.dispose();
       platePlaceholder.dispose();
@@ -314,7 +292,6 @@ export default function useBusResources(busLengthMeters: number) {
     strawPlaceholder,
     montCorvoPlaceholder,
     sideLabelPlaceholder,
-    lengthPlatePlaceholder,
     tvOffPlaceholder,
     dashPlaceholder,
     platePlaceholder,
@@ -325,7 +302,7 @@ export default function useBusResources(busLengthMeters: number) {
   const resourcesReady = proceduralStage >= 5 && strawReady && corvoReady && sideLabelDone;
   const resourcesProgress = (proceduralStage / 5) * 0.5 + (strawReady ? 0.2 : 0) + (corvoReady ? 0.2 : 0) + (sideLabelDone ? 0.1 : 0);
 
-  return { mats, montCorvoTex, hatGeo, ribbonGeo, sideLabel, lengthPlateTex, tvOffTex, dashTex, licensePlateTex, contactShadowTex, resourcesReady, resourcesProgress };
+  return { mats, montCorvoTex, hatGeo, ribbonGeo, sideLabel, tvOffTex, dashTex, licensePlateTex, contactShadowTex, resourcesReady, resourcesProgress };
 }
 
 export type BusMaterials = ReturnType<typeof useBusResources>["mats"];
