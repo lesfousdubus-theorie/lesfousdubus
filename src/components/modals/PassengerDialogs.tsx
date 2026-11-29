@@ -9,10 +9,11 @@ import { PassengerMessages } from "./PassengerMessages";
 import { PassengerListModal } from "./PassengerListModal";
 
 /** Présentation des fenêtres ; les hooks possèdent les requêtes et leurs annulations. */
-export function PassengerDialogs({ profile, directory, count, currentSeatIndex, onSubmitOnboarding }: {
+export function PassengerDialogs({ profile, directory, count, numRows, currentSeatIndex, onSubmitOnboarding }: {
   profile: ReturnType<typeof usePassengerProfile>;
   directory: ReturnType<typeof usePassengerDirectory>;
   count: number | null;
+  numRows: number;
   currentSeatIndex: number | null;
   onSubmitOnboarding: (submission: OnboardingSubmission) => void;
 }) {
@@ -49,7 +50,7 @@ export function PassengerDialogs({ profile, directory, count, currentSeatIndex, 
       onClose={directory.closePassengerCard}
     />
     <PassengerListModal
-      isOpen={directory.showPassengerList} count={count} passengers={directory.passengerManifest}
+      isOpen={directory.showPassengerList} count={count} numRows={numRows} passengers={directory.passengerManifest}
       loading={directory.manifestLoading} error={directory.manifestError} hasMore={directory.manifestHasMore}
       currentSeatIndex={currentSeatIndex}
       restoreFocusSeatIndex={directory.lastManifestSeatIndex}

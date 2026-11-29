@@ -57,6 +57,42 @@ export function getBusRearWallZ(numRows: number): number {
   return getSeatRowZ(Math.max(0, numRows - 1)) + SEAT_ROW_SPACING;
 }
 
+// Pare-chocs avant (BusFront : z = -6,05, profondeur 0,30 → -6,20)
+// et pare-chocs arrière (BusExterior : rearWallZ + 0,10, profondeur 0,25 → +0,225).
+export const BUS_FRONT_BUMPER_Z = -6.2;
+export const BUS_REAR_BUMPER_OFFSET = 0.225;
+
+/** Longueur hors-tout du bus en mètres (échelle 3D 1 unité = 1 m). */
+export function getBusLengthMeters(numRows: number): number {
+  return getBusRearWallZ(numRows) + BUS_REAR_BUMPER_OFFSET - BUS_FRONT_BUMPER_Z;
+}
+
+/** Formate la longueur réelle du bus en mètres sous 1 km, puis en kilomètres. */
+export function formatBusLength(
+  lengthMeters: number,
+  locale: "fr" | "en" = "fr",
+  unitSeparator = "\u00a0",
+): string {
+  const safe = Math.max(0, Number.isFinite(lengthMeters) ? lengthMeters : 0);
+  const numberLocale = locale === "en" ? "en-US" : "fr-FR";
+  if (safe >= 99_950) {
+    return `${Math.round(safe / 1000).toLocaleString(numberLocale)}${unitSeparator}km`;
+  }
+  if (safe >= 999.5) {
+    return `${(safe / 1000).toLocaleString(numberLocale, {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    })}${unitSeparator}km`;
+  }
+  if (safe >= 99.95) {
+    return `${Math.round(safe).toLocaleString(numberLocale)}${unitSeparator}m`;
+  }
+  return `${safe.toLocaleString(numberLocale, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  })}${unitSeparator}m`;
+}
+
 /** Nombre total de portes pour `numRows` rangées (porte d'entrée + 1 par section de 9 rangées). */
 export function getBusDoorCount(numRows: number): number {
   return 1 + Math.floor(Math.max(0, numRows) / DOOR_SECTION_ROWS);

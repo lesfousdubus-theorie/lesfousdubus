@@ -6,7 +6,7 @@ import { COMPACT_HUD_MEDIA_QUERY, useHudLayout } from "./useHudLayout";
 import { emitBusAudioEvent, INITIAL_MUSIC_PLAYBACK, onBusAudioEvent, type BusMusicPlayback } from "@/lib/bus-audio";
 import { countPeopleOnBoard } from "@/lib/bus-crew";
 import { formatOrdinalRank, pickLocale, useLocale } from "@/lib/i18n";
-import { getSeatCountInRow } from "@/lib/bus-layout";
+import { formatBusLength, getBusLengthMeters, getSeatCountInRow } from "@/lib/bus-layout";
 import MusicPlaybackControls from "./audio/MusicPlaybackControls";
 import TheorySettingsPanel from "./theory/TheorySettingsPanel";
 import {
@@ -232,6 +232,8 @@ export const BusHud = memo(function BusHud({
   partyOn, toggleParty,
 }: BusHudProps) {
   const locale = useLocale();
+  const busLengthMeters = getBusLengthMeters(numRows);
+  const busLengthLabel = formatBusLength(busLengthMeters, locale);
   const compactHud = useSyncExternalStore(subscribeCompactHud, getCompactHudSnapshot, () => false);
   const [immersive, setImmersive] = useState(false);
   useEffect(() => {
@@ -503,7 +505,7 @@ export const BusHud = memo(function BusHud({
           style={{ zIndex: 2147483647 }}
         >
         {/* Titre (côte à côte avec les compteurs en haut sur téléphone et ordinateur) */}
-        <div className="bus-title-panel pointer-events-none absolute left-2 top-2 sm:left-4 sm:top-4 lg:max-w-[calc(100vw-26rem)]">
+        <div className="bus-title-panel pointer-events-none absolute left-2 top-2 sm:left-4 sm:top-4 lg:max-w-[calc(100vw-32rem)]">
           <div
             className="bus-title-copy bus-case bus-glass pointer-events-auto inline-block select-text cursor-text rounded-2xl px-2.5 py-1.5 backdrop-blur-md min-[375px]:px-3.5 min-[375px]:py-2 sm:px-4 sm:py-2.5"
             onPointerDown={(event) => event.stopPropagation()}
@@ -600,12 +602,18 @@ export const BusHud = memo(function BusHud({
                 <span className="text-[10px] font-bold uppercase tracking-[0.04em] text-[#c4b5fd] sm:text-xs">
                   {pickLocale(locale, "Passagers", "Passengers")}
                 </span>
-                <span title={pickLocale(locale, `${numRows} rangées`, `${numRows} rows`)} className="bus-landscape-hide hidden rounded-full border border-[#947eef]/30 bg-[#6141e8]/20 px-1.5 text-xs font-semibold text-[#dfe5ff] md:inline">
+                <span title={pickLocale(locale, `${numRows} rangées`, `${numRows} rows`)} className="bus-landscape-hide hidden rounded-full border border-[#947eef]/30 bg-[#6141e8]/20 px-1.5 text-xs font-semibold text-[#dfe5ff] xl:inline">
                   {numRows} r.
                 </span>
               </span>
               <span className="bus-stats-value block text-sm font-black tabular-nums text-white sm:text-xl">
                 {count === null ? (statsLoadError ? pickLocale(locale, "Liste", "List") : "…") : countPeopleOnBoard(count).toLocaleString(locale === "en" ? "en-US" : "fr-FR")}
+                <span
+                  title={pickLocale(locale, `Longueur du bus : ${busLengthLabel} (${numRows} rangées)`, `Bus length: ${busLengthLabel} (${numRows} rows)`)}
+                  className="bus-landscape-hide ml-1 hidden text-[10px] font-bold tabular-nums text-[#dfe5ff] min-[375px]:inline sm:text-xs md:hidden"
+                >
+                  · {busLengthLabel}
+                </span>
               </span>
             </span>
           </button>
@@ -622,6 +630,25 @@ export const BusHud = memo(function BusHud({
               <span>{pickLocale(locale, "Réessayer", "Try again")}</span>
             </button>
           )}
+          <div className="my-1 hidden w-px bg-[#947eef]/25 md:block" aria-hidden="true" />
+          <div
+            data-bus-length-stat
+            title={pickLocale(
+              locale,
+              `Longueur totale du bus : ${busLengthLabel} (${numRows.toLocaleString("fr-FR")} rangées · échelle 1:1 pare-chocs à pare-chocs)`,
+              `Total bus length: ${busLengthLabel} (${numRows.toLocaleString("en-US")} rows · 1:1 bumper-to-bumper scale)`,
+            )}
+            className="hidden min-h-11 min-w-0 flex-none items-center rounded-[1rem] px-2.5 py-1 text-left leading-tight md:flex sm:px-3 sm:py-2"
+          >
+            <span>
+              <span className="block text-[10px] font-bold uppercase tracking-[0.04em] text-[#c4b5fd] sm:text-xs">
+                {pickLocale(locale, "Longueur", "Length")}
+              </span>
+              <span className="bus-stats-value block text-sm font-black tabular-nums text-white sm:text-xl">
+                {busLengthLabel}
+              </span>
+            </span>
+          </div>
           <div className="my-1 w-px bg-[#947eef]/25" aria-hidden="true" />
           <button
             type="button"

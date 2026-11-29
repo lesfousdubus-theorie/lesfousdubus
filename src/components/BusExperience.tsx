@@ -964,7 +964,7 @@ export default function BusExperience() {
         />
       )}
       {loadingPhase === "hidden" && (
-        <PassengerDialogs profile={profile} directory={directory} count={count} currentSeatIndex={currentPassengerSeatIndex} onSubmitOnboarding={handleSubmitOnboarding} />
+        <PassengerDialogs profile={profile} directory={directory} count={count} numRows={numRows} currentSeatIndex={currentPassengerSeatIndex} onSubmitOnboarding={handleSubmitOnboarding} />
       )}
       {profile.showAvatarModal && <AvatarSelectionModal avatarId={profile.savedAvatarId} seatIndex={currentPassengerSeatIndex} hasRegisteredPlace={currentPassengerSeatIndex !== null}
         saving={profile.profileSaving} error={profile.avatarError} onClose={profile.closeAvatarModal}

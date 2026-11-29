@@ -7,7 +7,7 @@ async function load(path) {
   return import(`data:text/javascript;base64,${Buffer.from(compiled.outputFiles[0].text).toString("base64")}`);
 }
 const { getBusOccupancy, getVisibleBusRowRange, getAvatarSeat, getPhysicalSeat, getVisitorRows, getBusPhysicalRows, getRegisteredSeat, getRegisteredSeatIndex, isSeatIndexVacant, PASSENGER_SEAT_X } = await load("src/lib/bus-occupancy.ts");
-const { getRenderedRowIndices, getNearestBusDoor, getSeatCountInRow, getSeatRowZ, getBusDoors, getBusDoorCount, getWindowedBusDoors, getBusRearWallZ, getBusDoorBounds, getWheelPositions } = await load("src/lib/bus-layout.ts");
+const { getRenderedRowIndices, getNearestBusDoor, getSeatCountInRow, getSeatRowZ, getBusDoors, getBusDoorCount, getWindowedBusDoors, getBusRearWallZ, getBusLengthMeters, formatBusLength, getBusDoorBounds, getWheelPositions } = await load("src/lib/bus-layout.ts");
 const { BUS_CREW, countPeopleOnBoard } = await load("src/lib/bus-crew.ts");
 const { createJourneyState, beginJourney, getPassengerWalkPath, updateJourney } = await load("src/lib/bus-journey.ts");
 const { formatPassengerJoinedAt } = await load("src/lib/i18n-shared.ts");
@@ -276,5 +276,15 @@ assert.equal(oneMillionDoors.at(-1).index, expectedTotalDoors - 1, "Rear door st
 const nearestMidDoor = getNearestBusDoor(midFocusZ, oneMillionRows).index;
 assert(oneMillionDoors.some((d) => d.index === nearestMidDoor), "Camera-local door stays mounted.");
 assert(windowMs < 50, `Windowed door computation for 1M seats took ${windowMs.toFixed(2)}ms (<50ms).`);
+
+// Longueur hors-tout du bus (échelle 1:1 en mètres) et formatage FR / EN
+assert(Math.abs(getBusLengthMeters(6) - 12.075) < 1e-6, "Base 6-row bus measures 12.075 m bumper-to-bumper.");
+assert(getBusLengthMeters(15) > getBusLengthMeters(6), "Bus length strictly grows with row count.");
+assert.equal(formatBusLength(12.075, "fr", " "), "12,1 m");
+assert.equal(formatBusLength(12.075, "en", " "), "12.1 m");
+assert.equal(formatBusLength(333.4, "fr", " "), "333 m");
+assert.equal(formatBusLength(999.6, "fr", " "), "1,0 km");
+assert.equal(formatBusLength(3320, "en", " "), "3.3 km");
+assert.equal(formatBusLength(125_400, "en", " "), "125 km");
 
 console.log("Bus occupancy passed: no artificial passengers, unchanged visitor IDs, real avatar columns, local visitor swaps, max two per bench, sparse vacancies and bounded rendering through 100000000 visitors.");

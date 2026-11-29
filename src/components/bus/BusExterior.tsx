@@ -93,6 +93,7 @@ interface BusExteriorProps {
   leftTarget: RefObject<THREE.Object3D | null>;
   rightTarget: RefObject<THREE.Object3D | null>;
   sideLabel: THREE.Texture;
+  lengthPlateTex: THREE.Texture;
   reducedMotion: boolean;
   freeView: boolean;
   journey:RefObject<JourneyState>;
@@ -109,7 +110,7 @@ interface BusExteriorProps {
 const BusExterior = memo(function BusExterior({
   headlights, phase, journey, mats, cabinLength, cabinCenterZ, hullStartZ = BUS_FRONT_Z, hullEndZ, rearWallZ, doors, totalDoorCount, numRows, focusZ, lowPower,
   wheelPositions, wheels, leftWiper, rightWiper, leftTarget, rightTarget,
-  sideLabel, reducedMotion, freeView, licensePlateTex, montCorvoTex, hatGeo, ribbonGeo, hat,
+  sideLabel, lengthPlateTex, reducedMotion, freeView, licensePlateTex, montCorvoTex, hatGeo, ribbonGeo, hat,
   hatBasePos, hatBaseRot, contactShadowTex,
 }: BusExteriorProps) {
   const spanEndZ = hullEndZ ?? rearWallZ;
@@ -186,6 +187,25 @@ const BusExterior = memo(function BusExterior({
           )}
           {/* Panneau latéral haut extensible */}
           <mesh geometry={stretchGeos.upperSide} material={mats.body} castShadow position={[sx * 1.3, 2.975, cabinCenterZ]} scale={[1, 1, cabinLength]} dispose={null} />
+          {/* Plaque de gabarit indiquant la longueur hors-tout du bus sur le bandeau supérieur avant */}
+          {startsAtFront && (
+            <group name={`bus-length-plate-side-${sx}`} position={[sx * 1.344, 2.975, -2.25]} rotation={[0, (sx * Math.PI) / 2, 0]}>
+              <mesh material={mats.bodyDark} position={[0, 0, 0.002]}>
+                <boxGeometry args={[2.12, 0.34, 0.012]} />
+              </mesh>
+              <mesh position={[0, 0, 0.011]} raycast={() => null}>
+                <planeGeometry args={[2.08, 0.32]} />
+                <meshStandardMaterial
+                  map={lengthPlateTex}
+                  roughness={0.3}
+                  metalness={0.1}
+                  polygonOffset
+                  polygonOffsetFactor={-2}
+                  polygonOffsetUnits={-2}
+                />
+              </mesh>
+            </group>
+          )}
           <BusSpanMeshes spans={splitAtDoors(hullStartZ, spanEndZ, doors, sx > 0)} material={mats.windowGlass} x={sx * 1.3} y={2.25} width={0} height={1} planeSide={sx} />
           <BusSpanMeshes spans={splitAtDoors(hullStartZ, spanEndZ, doors, sx > 0)} material={mats.yellow} x={sx * 1.356} y={1.72} width={0.024} height={0.08} />
 
@@ -265,6 +285,23 @@ const BusExterior = memo(function BusExterior({
           <planeGeometry args={[1.8, 0.38]} />
           <meshStandardMaterial map={sideLabel} roughness={0.3} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1} />
         </mesh>
+        {/* Plaque de gabarit de longueur sur le bandeau supérieur arrière */}
+        <group name="bus-length-plate-rear" position={[0, 2.975, 0.044]}>
+          <mesh material={mats.bodyDark}>
+            <boxGeometry args={[1.84, 0.3, 0.014]} />
+          </mesh>
+          <mesh position={[0, 0, 0.009]} raycast={() => null}>
+            <planeGeometry args={[1.8, 0.277]} />
+            <meshStandardMaterial
+              map={lengthPlateTex}
+              roughness={0.3}
+              metalness={0.1}
+              polygonOffset
+              polygonOffsetFactor={-2}
+              polygonOffsetUnits={-2}
+            />
+          </mesh>
+        </group>
       </group>
 
       {/* ---------- Toit et plancher extensibles ---------- */}

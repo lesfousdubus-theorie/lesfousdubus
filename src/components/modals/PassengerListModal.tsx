@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import type { PassengerManifestEntry } from "@/types/passenger";
 import { countPeopleOnBoard, getBusCrew } from "@/lib/bus-crew";
+import { formatBusLength, getBusLengthMeters } from "@/lib/bus-layout";
 import { formatPassengerDisplayName, pickLocale, useLocale } from "@/lib/i18n";
 import { BusFrontIcon, ChevronRightIcon, CloseIcon, ExternalArrowIcon, PersonIcon, SearchIcon } from "../ui/BusIcons";
 import { useModalAccessibility } from "./useModalAccessibility";
@@ -16,6 +17,7 @@ function normalizeSearchText(value: string) {
 export function PassengerListModal({
   isOpen,
   count,
+  numRows = 6,
   passengers,
   loading,
   error,
@@ -38,6 +40,7 @@ export function PassengerListModal({
 }: {
   isOpen: boolean;
   count: number | null;
+  numRows?: number;
   passengers: PassengerManifestEntry[];
   loading: boolean;
   error: string;
@@ -136,7 +139,13 @@ export function PassengerListModal({
               <BusFrontIcon className="h-5 w-5" />
             </span>
             <div className="min-w-0">
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#c4b5fd]">{pickLocale(locale, "Le convoi", "The convoy")}</p>
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#c4b5fd]">
+                {pickLocale(
+                  locale,
+                  `Le convoi · ${formatBusLength(getBusLengthMeters(numRows), "fr")} · ${numRows.toLocaleString("fr-FR")} rangées`,
+                  `The convoy · ${formatBusLength(getBusLengthMeters(numRows), "en")} · ${numRows.toLocaleString("en-US")} rows`,
+                )}
+              </p>
               <h2 ref={titleRef} tabIndex={-1} id="passenger-list-title" className="mt-0.5 text-xl font-black focus:outline-none sm:text-2xl">
                 {count === null
                   ? pickLocale(locale, "Passagers", "Passengers")
