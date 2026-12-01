@@ -37,6 +37,29 @@ const DUSK_FOG = new THREE.Color("#ffb88a");
 const MOON_LIGHT = new THREE.Color("#9fb4ff");
 const DUSK_LIGHT = new THREE.Color("#ffcf9a");
 const SUN_LIGHT = new THREE.Color("#ffffff");
+const ISLAND_HORIZONS = [
+  "#e8d4af", "#b3d4df", "#dbd6fa", "#e2cedf", "#c3d6f1", "#aee1e2", "#c9ddca", "#d6e8ed",
+].map((color) => new THREE.Color(color));
+
+const skyVertex = `
+  varying vec3 skyDirection;
+  void main() {
+    skyDirection = position;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const skyFragment = `
+  uniform vec3 zenith;
+  uniform vec3 horizon;
+  varying vec3 skyDirection;
+  void main() {
+    float height = normalize(skyDirection).y;
+    float blend = smoothstep(-0.02, 0.62, height);
+    gl_FragColor = vec4(mix(horizon, zenith, blend), 1.0);
+    #include <colorspace_fragment>
+  }
+`;
 
 function smoothstep(a: number, b: number, x: number) {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -95,6 +118,11 @@ const DayNight = memo(function DayNight({
 
   const skyColor = useMemo(() => new THREE.Color(), []);
   const fogColor = useMemo(() => new THREE.Color(), []);
+  const islandHorizon = useMemo(() => DAY_FOG.clone(), []);
+  const skyUniforms = useMemo(() => ({
+    zenith: { value: skyColor },
+    horizon: { value: fogColor },
+  }), [skyColor, fogColor]);
   const lightColor = useMemo(() => new THREE.Color(), []);
   const sunPosition = useMemo(() => new THREE.Vector3(), []);
   const shadowFraming = useMemo<ShadowCameraFraming>(() => ({
@@ -262,6 +290,9 @@ const DayNight = memo(function DayNight({
     skyColor.lerp(DUSK_SKY, dusk * 0.7 * (0.3 + daylight));
     fogColor.copy(NIGHT_FOG).lerp(DAY_FOG, daylight);
     fogColor.lerp(DUSK_FOG, dusk * 0.6 * (0.3 + daylight));
+    const targetHorizon = ISLAND_HORIZONS[worldRef.current?.zone] ?? DAY_FOG;
+    islandHorizon.lerp(targetHorizon, reducedMotion ? 1 : 1 - Math.exp(-Math.min(dt, .1) * 1.7));
+    fogColor.lerp(islandHorizon, daylight * (1 - dusk * .85) * .46);
 
     if (state.scene.background instanceof THREE.Color) state.scene.background.copy(skyColor);
     else state.scene.background = skyColor.clone();
@@ -418,7 +449,7 @@ const DayNight = memo(function DayNight({
       starsRef.current.scale.setScalar(skyDist / 900);
       starsRef.current.rotation.y = reducedMotion ? 0 : state.clock.elapsedTime * 0.004;
     }
-  });
+  }, -0.3); // Après les îles (-0.4) et avant que l'océan lise la couleur du brouillard.
 
   return (
     <>
@@ -444,6 +475,18 @@ const DayNight = memo(function DayNight({
         shadow-normalBias={0.014}
       />
       <group ref={celestial}>
+        <mesh scale={skyDist} frustumCulled={false} renderOrder={-100} raycast={() => null}>
+          <sphereGeometry args={[1, 16, 8]} />
+          <shaderMaterial
+            side={THREE.BackSide}
+            depthTest={false}
+            depthWrite={false}
+            toneMapped={false}
+            uniforms={skyUniforms}
+            vertexShader={skyVertex}
+            fragmentShader={skyFragment}
+          />
+        </mesh>
         <mesh ref={sunMesh} renderOrder={-1}>
           <sphereGeometry args={[38, 24, 24]} />
           <meshBasicMaterial color="#fff2b0" fog={false} depthWrite={false} />

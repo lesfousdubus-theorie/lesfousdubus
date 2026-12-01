@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { setSceneryParts } from "./world-visibility";
+import { islandTerrainHeight, sampleIslandTerrain } from "./one-piece-terrain";
+import { mirrorSceneryPartsX, setSceneryParts } from "./world-visibility";
 
 type Point = [number, number, number];
 type MaterialKey = keyof typeof SCENERY_MATERIALS;
@@ -11,20 +12,9 @@ export function setElbafWaterTime(time: number) {
   elbafFlowTime.value = time;
 }
 
-const TERRAIN_RELIEF = [1.1, 0.32, 0.55, 0.65, 1.05, 0.45, 0.64, 0.25];
-
-function smoothstep(start: number, end: number, value: number) {
-  const t = THREE.MathUtils.clamp((value - start) / (end - start), 0, 1);
-  return t * t * (3 - 2 * t);
-}
-
 function sceneryTerrainHeight(zone: number, x: number, z: number) {
-  const wave = Math.sin(z * 0.11 + x * 0.21 + zone) * 0.5 + Math.sin(z * 0.23 - x * 0.13) * 0.27;
-  const shoulder = smoothstep(7, 17, Math.abs(x));
-  const shore = 1 - smoothstep(38, 48, Math.abs(x));
-  const canal = zone === 1 ? 1 - smoothstep(1.4, 3.5, Math.abs(Math.abs(x) - 22)) : 0;
-  const oasis = zone === 0 ? 1 - smoothstep(4.8, 9.2, Math.hypot((x + 28) / 1.2, z + 32)) : 0;
-  return 0.008 + shoulder * shore * Math.max(0, 0.35 + wave) * TERRAIN_RELIEF[zone] * (1 - canal) * (1 - oasis) - canal * 0.06;
+  const renderedHeight = sampleIslandTerrain(zone, -x, z);
+  return Number.isFinite(renderedHeight) ? renderedHeight : islandTerrainHeight(zone, -x, z);
 }
 
 function sampleMaxTerrainHeight(zone: number, x0: number, x1: number, z0: number, z1: number, step = 1.0) {
@@ -37,11 +27,18 @@ function sampleMaxTerrainHeight(zone: number, x0: number, x1: number, z0: number
   return Math.max(max, sceneryTerrainHeight(zone, x1, z1));
 }
 
+export const SCENERY_BAKED_MATTE = new THREE.MeshStandardMaterial({
+  vertexColors: true,
+  roughness: 0.92,
+  metalness: 0,
+});
+
 // Shared materials keep façade details in the same meshes without allocating
 // textures or lights for each destination.
 export const SCENERY_MATERIALS = {
   sandstone: new THREE.MeshStandardMaterial({ color: "#c9894d", roughness: 1 }),
   sandLight: new THREE.MeshStandardMaterial({ color: "#f3d49a", roughness: 0.94 }),
+  sandDune: SCENERY_BAKED_MATTE,
   cream: new THREE.MeshStandardMaterial({ color: "#fff0ca", roughness: 0.91 }),
   turquoise: new THREE.MeshStandardMaterial({ color: "#358f9f", roughness: 0.62 }),
   water: new THREE.MeshStandardMaterial({ color: "#43bdd7", roughness: 0.25, metalness: 0.08 }),
@@ -114,12 +111,6 @@ SCENERY_MATERIALS.elbafFalls.onBeforeCompile = (shader) => {
     `);
 };
 
-export const SCENERY_BAKED_MATTE = new THREE.MeshStandardMaterial({
-  vertexColors: true,
-  roughness: 0.92,
-  metalness: 0,
-});
-
 export const SCENERY_BAKED_SHINY = new THREE.MeshStandardMaterial({
   vertexColors: true,
   roughness: 0.38,
@@ -127,10 +118,17 @@ export const SCENERY_BAKED_SHINY = new THREE.MeshStandardMaterial({
 });
 
 function isBakeableOpaque(material: THREE.MeshStandardMaterial): boolean {
+  // Batch compatible finishes. Water and coloured glass keep their individual response to light.
+  const { r, g, b } = material.emissive;
+  const similarFinish = material.metalness >= 0.3
+    ? Math.abs(material.metalness - SCENERY_BAKED_SHINY.metalness) <= .075
+      && Math.abs(material.roughness - SCENERY_BAKED_SHINY.roughness) <= .045
+    : material.metalness === 0 && material.roughness >= .88;
   return !material.transparent
     && !material.vertexColors
-    && material.emissiveIntensity === 0
-    && material.emissive.getHex() === 0
+    && (material.emissiveIntensity === 0 || (r === 0 && g === 0 && b === 0))
+    && material.side === THREE.FrontSide
+    && similarFinish
     && material.opacity >= 1;
 }
 
@@ -165,7 +163,7 @@ class Builder {
     const plain = geometry.index ? geometry.toNonIndexed() : geometry;
     if (plain !== geometry) geometry.dispose();
     for (const attr of Object.keys(plain.attributes)) {
-      if (attr !== "position" && attr !== "normal" && !(material === "elbafRainbow" && attr === "color")) {
+      if (attr !== "position" && attr !== "normal" && !(SCENERY_MATERIALS[material].vertexColors && attr === "color")) {
         plain.deleteAttribute(attr);
       }
     }
@@ -319,30 +317,101 @@ function palaceTower(b: Builder, x: number, y: number, z: number, height: number
 }
 
 function oasisPalm(b: Builder, x: number, y: number, z: number, height: number, lowPower: boolean) {
-  b.cylinder("wood", [x, y + height / 2, z], 0.14, 0.24, height, 7, [0.06, 0, 0.08]);
-  const topX = x + height * 0.04;
-  const topY = y + height;
-  const fronds = lowPower ? 5 : 7;
+  const lean = Math.sin(z * 0.4) * height * 0.12;
+  const crown: Point = [x + lean, y + height, z + height * 0.05];
+  b.curve("wood", [[x, y - 0.12, z], [x + lean * 0.35, y + height * 0.55, z], crown], 0.15, 5);
+  b.cylinder("sandstone", [x, y + 0.17, z], 0.18, 0.29, 0.58, 6);
+  b.sphere("foliageDeep", crown, 0.3, [0.85, 1, 0.85], 7);
+
+  const fronds = b.distantLod ? 4 : lowPower ? 5 : 8;
+  const sections = b.distantLod ? 3 : lowPower ? 4 : 7;
   for (let i = 0; i < fronds; i++) {
-    const a = (i / fronds) * Math.PI * 2;
-    b.box(
-      i % 2 ? "leaf" : "leafLight",
-      [topX + Math.cos(a) * 0.95, topY + 0.15, z + Math.sin(a) * 0.95],
-      [1.75, 0.12, 0.42],
-      [0, -a, -0.32],
-    );
+    const angle = i / fronds * Math.PI * 2 + z * 0.16;
+    const length = height * (0.36 + i % 3 * 0.06);
+    const droop = 0.38 + i % 3 * 0.19;
+    const at = (t: number, side: number): Point => {
+      const serration = Math.round(t * sections) % 2 === 0 ? 1 : 0.72;
+      const cross = side * length * 0.15 * Math.sin(Math.PI * t) * serration;
+      return [
+        Math.cos(angle) * length * t - Math.sin(angle) * cross,
+        length * (0.22 * Math.sin(Math.PI * t) - droop * t * t * 0.63) - Math.abs(cross) * 0.52,
+        Math.sin(angle) * length * t + Math.cos(angle) * cross,
+      ];
+    };
+    const points: number[] = [];
+    for (let segment = 0; segment < sections; segment++) {
+      const start = segment / sections;
+      const end = (segment + 1) / sections;
+      const rib = at(start, 0), nextRib = at(end, 0);
+      for (const edge of [-1, 1]) {
+        const outer = at(start, edge), nextOuter = at(end, edge);
+        const faces = edge === -1 ? [rib, nextRib, nextOuter, rib, nextOuter, outer] : [rib, nextOuter, nextRib, rib, outer, nextOuter];
+        points.push(...faces.flat(), ...[faces[2], faces[1], faces[0], faces[5], faces[4], faces[3]].flat());
+      }
+    }
+    const leaf = new THREE.BufferGeometry();
+    leaf.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
+    b.add(leaf, i % 3 === 0 ? "leafLight" : "leaf", crown);
+  }
+}
+
+function erodedRockLayers(b: Builder, x: number, z: number, depthScale: number,
+  rings: Array<[height: number, radius: number, material: MaterialKey]>, lowPower: boolean) {
+  const count = b.distantLod ? 11 : lowPower ? 16 : 25;
+  const point = (angle: number, layer: number): Point => {
+    const [y, radius] = rings[layer];
+    const edge = radius * (1 + Math.sin(angle * 5 + 0.7) * 0.06 + Math.cos(angle * 9) * 0.035);
+    const ridge = Math.sin(angle * 3 + layer * 0.25) * (layer === rings.length - 1 ? 0 : 0.23);
+    return [edge * Math.cos(angle), y + ridge, edge * Math.sin(angle) * depthScale];
+  };
+  for (let layer = 1; layer < rings.length; layer++) {
+    const vertices: number[] = [];
+    for (let i = 0; i < count; i++) {
+      const start = i / count * Math.PI * 2, end = ((i + 1) % count) / count * Math.PI * 2;
+      const a = point(start, layer - 1), d = point(start, layer);
+      const c = point(end, layer), e = point(end, layer - 1);
+      vertices.push(...a, ...d, ...c, ...a, ...c, ...e);
+      if (layer === rings.length - 1) vertices.push(0, rings[layer][0], 0, ...c, ...d);
+    }
+    const rock = new THREE.BufferGeometry();
+    rock.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+    b.add(rock, rings[layer][2], [x, 0, z]);
+  }
+}
+
+function alabastaPortal(b: Builder, x: number, y: number, z: number, span: number, rise: number, lowPower: boolean) {
+  const archShape = (radius: number, footing: number) => {
+    const shape = new THREE.Shape();
+    shape.moveTo(-radius, footing);
+    shape.lineTo(radius, footing);
+    shape.lineTo(radius, rise);
+    shape.absarc(0, rise, radius, 0, Math.PI, false);
+    shape.closePath();
+    return shape;
+  };
+  const detail = lowPower ? 4 : 8;
+  b.add(new THREE.ShapeGeometry(archShape(span * 0.64, -0.12), detail), "turquoise", [x, y, z], [0, -Math.PI / 2, 0]);
+  b.add(new THREE.ShapeGeometry(archShape(span * 0.53, 0.04), detail), "cream", [x - 0.035, y, z], [0, -Math.PI / 2, 0]);
+  b.add(new THREE.ShapeGeometry(archShape(span * 0.45, 0.1), detail), "dark", [x - 0.065, y, z], [0, -Math.PI / 2, 0]);
+  if (!lowPower) {
+    for (const offset of [-0.23, 0, 0.23]) {
+      b.box("oldGold", [x - 0.09, y + rise * 0.53, z + offset * span], [0.055, rise * 0.87, 0.055]);
+    }
+    b.box("oldGold", [x - 0.09, y + rise * 0.68, z], [0.065, 0.08, span * 0.79]);
   }
 }
 
 function alabasta(b: Builder, lowPower: boolean) {
   // ALABASTA — Plateau d'Alubarna, Palais Royal des Nefertari, Tour de l'Horloge et grand escalier cérémoniel.
   // 1. Plateau rocheux en grès chaud avec contreforts sculptés.
-  b.cylinder("sandstone", [0, 4.2, 0], 15.4, 17.6, 8.4, 16);
-  b.cylinder("sandLight", [0, 8.45, 0], 15.9, 15.6, 0.65, 16);
-  for (let i = 0; i < 16; i++) {
-    const angle = (i / 16) * Math.PI * 2;
-    const x = Math.cos(angle) * 15.4, z = Math.sin(angle) * 15.4;
-    b.cylinder(i % 3 ? "sandstone" : "sandLight", [x, 3.85, z], 0.65, 1.35, 7.7 + Math.sin(i * 3) * 0.65, 6);
+  erodedRockLayers(b, 0, 0, 1.05, [
+    [-0.18, 17.1, "sandstone"], [1.35, 16.9, "sandstone"], [2.7, 16.0, "peach"],
+    [3.1, 16.1, "sandLight"], [5.55, 15.3, "sandstone"], [6.15, 15.4, "peach"],
+    [7.85, 14.7, "sandstone"], [8.78, 15.45, "sandLight"],
+  ], lowPower);
+  for (const [x, z, width, height] of [[-13.5, 9.5, 3.7, 4.2], [-15.5, -8.7, 2.8, 3.4], [-7.8, 15, 3.2, 2.6], [6.3, -15.9, 4.2, 4.1]]) {
+    erodedRockLayers(b, x, z, 0.79, [[-0.18, width, "sandstone"], [height * 0.63, width * 0.63, "sandstone"],
+      [height * 0.77, width * 0.63, "peach"], [height, width * 0.44, "sandLight"]], lowPower);
   }
 
   // 2. Palais Royal d'Alubarna (marbre crème, coupoles turquoise royales, incrustations géométriques et or).
@@ -354,6 +423,17 @@ function alabasta(b: Builder, lowPower: boolean) {
   b.box("cream", [-1.2, 18.0, 0], [7.2, 3.0, 8.2]);
   b.dome("turquoise", [-1.2, 19.55, 0], 4.35, [1, 1.28, 1]);
   b.ring("gold", [-1.2, 19.65, 0], 4.3, 0.14);
+  if (!lowPower) {
+    for (let rib = 0; rib < 10; rib++) {
+      const angle = rib * Math.PI / 5;
+      const ribPoints = [0.02, 0.38, 0.76, 1.14, 1.47].map((p): Point => [
+        -1.2 + Math.cos(angle) * Math.cos(p) * 4.37,
+        19.55 + Math.sin(p) * 5.59,
+        Math.sin(angle) * Math.cos(p) * 4.37,
+      ]);
+      b.curve("jadeRoof", ribPoints, 0.065, 8);
+    }
+  }
   b.cylinder("gold", [-1.2, 25.4, 0], 0, 0.24, 1.8, 8);
   b.sphere("gold", [-1.2, 26.35, 0], 0.36);
 
@@ -365,30 +445,47 @@ function alabasta(b: Builder, lowPower: boolean) {
     b.dome("turquoise", [-2.0, 12.95, side * 10.9], 1.7, [1.2, 0.88, 1]);
     b.cylinder("gold", [-2.0, 14.6, side * 10.9], 0, 0.1, 0.65, 6);
   }
-  // Arches de façade (une seule fois, dégagées du portail central z = 0 pour éviter tout z-fighting).
-  for (const z of [-4.2, -2.2, 2.2, 4.2]) {
-    arch(b, -5.88, 10.0, z, 0.85, 2.6);
-    if (!lowPower) b.box("lamp", [-5.94, 10.95, z], [0.05, 1.25, 0.48]);
+  b.box("sandstone", [-5.82, 13.12, 0], [0.18, 4.0, 11.6]);
+  for (const z of [-4.6, -2.6, 2.6, 4.6]) {
+    alabastaPortal(b, -6.03, 11.62, z, 0.98, 1.45, lowPower);
   }
-  // Incrustations géométriques turquoise et or caractéristiques d'Alubarna.
-  for (const z of [-4.8, -3.2, 3.2, 4.8]) {
-    b.box("turquoise", [-5.84, 14.15, z], [0.14, 3.9, 0.46]);
-    b.box("gold", [-5.94, 15.75, z], [0.16, 0.45, 0.72], [0, 0, 0.1]);
+  for (const z of [-5.68, -3.61, -1.56, 1.56, 3.61, 5.68]) {
+    b.box("cream", [-6.13, 12.64, z], [0.45, 5.6, 0.26]);
+    b.box("oldGold", [-6.16, 15.24, z], [0.55, 0.19, 0.43]);
   }
-  // Grand portail royal central + tapis turquoise.
-  arch(b, -5.92, 10.0, 0, 2.2, 4.8);
-  b.box("turquoise", [-6.2, 9.85, 0], [3.5, 0.18, 3.6]);
+  b.box("cream", [-6.12, 15.66, 0], [0.58, 0.52, 12.13]);
+  b.box("turquoise", [-6.46, 15.68, 0], [0.18, 0.14, 11.75]);
+  b.box("cream", [-5.99, 12.16, 0], [0.55, 4.92, 3.0]);
+  alabastaPortal(b, -6.31, 9.82, 0, 2.12, 3.58, lowPower);
+  b.box("oldGold", [-6.41, 14.64, 0], [0.18, 0.51, 0.51], [Math.PI / 4, 0, 0]);
+  b.box("turquoise", [-7.4, 9.73, 0], [2.5, 0.10, 2.43]);
 
-  // 3. Grand escalier cérémoniel plein (rampe en pierre ancrée sans vide sous les marches).
-  for (let i = 0; i < 16; i++) {
-    const x = -7.6 - i * 0.62;
-    const topY = 9.4 - i * 0.56;
-    const stepH = Math.max(0.45, topY);
-    b.box(i % 3 ? "sandLight" : "cream", [x, stepH / 2, 0], [0.7, stepH, 4.2]);
-    for (const side of [-1, 1]) {
-      b.box("sandstone", [x, topY + 0.42, side * 2.35], [0.72, 0.85, 0.48]);
-    }
+  // L'escalier longe le flanc visible du plateau et rejoint la terrasse par un palier.
+  const stairCount = b.distantLod ? 8 : lowPower ? 14 : 22;
+  const stairLength = 21.2;
+  const stairStart = 15.8;
+  const treadDepth = stairLength / stairCount;
+  const stairWall = new THREE.Shape();
+  stairWall.moveTo(stairStart, -0.22);
+  for (let i = 0; i < stairCount; i++) {
+    const top = 0.22 + 8.63 * (i + 1) / stairCount;
+    const z = stairStart - (i + 0.5) * treadDepth;
+    b.box("sandstone", [-16.95, (top - 0.22) / 2, z], [3.5, top + 0.22, treadDepth]);
+    b.box(i % 2 ? "cream" : "sandLight", [-16.91, top, z], [3.62, 0.18, treadDepth - 0.018]);
+    b.box("sandLight", [-18.81, top + 0.59, z], [0.52, 0.19, treadDepth - 0.025]);
+    stairWall.lineTo(z + treadDepth / 2, top + 0.53);
+    stairWall.lineTo(z - treadDepth / 2, top + 0.53);
   }
+  stairWall.lineTo(stairStart - stairLength, -0.22);
+  stairWall.closePath();
+  b.add(new THREE.ExtrudeGeometry(stairWall, { depth: .39, bevelEnabled: false }), "peach", [-18.56, 0, 0], [0, -Math.PI / 2, 0]);
+  for (const height of [0.84, 2.26, 3.68, 5.1, 6.52]) {
+    const length = stairLength * (1 - (height - 0.31) / 8.63) - 0.52;
+    b.box("sandstone", [-18.956, height, stairStart - stairLength + (length + 0.26) / 2], [0.032, 0.085, length]);
+  }
+  b.box("sandstone", [-15.8, 7.95, -6.45], [6.3, 1.9, 3.8]);
+  b.box("cream", [-15.66, 8.9, -6.4], [6.42, 0.23, 3.95]);
+  b.box("sandLight", [-10.65, 8.88, -4.85], [4.1, 0.26, 3.3]);
 
   if (!lowPower) {
     // Quartier d'Alubarna ceinturant le plateau : maisons blanches/ocre à dômes et auvents de souk.
@@ -415,22 +512,32 @@ function alabasta(b: Builder, lowPower: boolean) {
       b.cylinder("sandstone", [-8.0, 9.65, side * 2.5], 0.44, 0.54, 1.1, 8);
       b.sphere("lamp", [-8.0, 10.45, side * 2.5], 0.42);
     }
-    // 4. La célèbre Tour de l'Horloge d'Alubarna (h = 17.5 m), bien visible sur la place ouest !
-    const cx = -16.8, cz = -10.4;
-    b.box("sandstone", [cx, 0.9, cz], [3.8, 1.8, 3.8]);
-    b.box("cream", [cx, 7.6, cz], [3.0, 11.8, 3.0]);
-    b.box("turquoise", [cx, 13.5, cz], [3.2, 0.4, 3.2]);
-    b.box("sandLight", [cx, 13.9, cz], [3.4, 0.38, 3.4]);
-    b.dome("turquoise", [cx, 14.15, cz], 1.72, [1, 1.22, 1]);
-    b.cylinder("gold", [cx, 16.9, cz], 0, 0.16, 1.5, 8);
-    // Cadran doré de l'horloge + aiguilles orientés vers le bus (-X).
-    b.cylinder("cream", [cx - 1.55, 11.2, cz], 0.95, 0.95, 0.14, 16, [0, 0, Math.PI / 2]);
-    b.ring("gold", [cx - 1.62, 11.2, cz], 0.95, 0.08, [0, Math.PI / 2, 0]);
-    b.box("dark", [cx - 1.65, 11.42, cz], [0.08, 0.56, 0.08]);
-    b.box("dark", [cx - 1.66, 11.2, cz + 0.26], [0.08, 0.08, 0.5]);
-    arch(b, cx - 1.52, 2.0, cz, 1.1, 2.5, "cream");
-    b.box("lamp", [cx - 1.56, 7.2, cz], [0.06, 1.4, 0.72]);
   }
+  const cx = -16.8, cz = -10.4;
+  b.box("sandstone", [cx, 0.9, cz], [3.8, 1.8, 3.8]);
+  b.box("cream", [cx, 7.6, cz], [3.0, 11.8, 3.0]);
+  b.box("turquoise", [cx, 13.5, cz], [3.2, 0.4, 3.2]);
+  b.box("sandLight", [cx, 13.9, cz], [3.4, 0.38, 3.4]);
+  b.dome("turquoise", [cx, 14.15, cz], 1.72, [1, 1.22, 1]);
+  b.cylinder("gold", [cx, 16.9, cz], 0, 0.16, 1.5, 8);
+  b.cylinder("cream", [cx - 1.55, 11.2, cz], 0.95, 0.95, 0.14, 16, [0, 0, Math.PI / 2]);
+  b.ring("oldGold", [cx - 1.62, 11.2, cz], 0.95, 0.08, [0, Math.PI / 2, 0]);
+  b.box("dark", [cx - 1.72, 11.42, cz], [0.08, 0.56, 0.08]);
+  b.box("dark", [cx - 1.72, 11.26, cz + 0.26], [0.08, 0.08, 0.52], [-0.27, 0, 0]);
+  alabastaPortal(b, cx - 1.52, 1.8, cz, 1.08, 2.05, lowPower);
+  alabastaPortal(b, cx - 1.52, 6.63, cz, 0.67, 1.10, lowPower);
+}
+
+function venetianWindow(b: Builder, material: MaterialKey, x: number, y: number, z: number,
+  width: number, height: number, facing: -1 | 1, lowPower: boolean) {
+  const radius = width / 2;
+  const shape = new THREE.Shape();
+  shape.moveTo(-radius, 0);
+  shape.lineTo(radius, 0);
+  shape.lineTo(radius, height - radius);
+  shape.absarc(0, height - radius, radius, 0, Math.PI, false);
+  shape.closePath();
+  b.add(new THREE.ShapeGeometry(shape, lowPower ? 3 : 6), material, [x, y, z], [0, facing * Math.PI / 2, 0]);
 }
 
 function venetianHouse(
@@ -443,8 +550,10 @@ function venetianHouse(
   color: MaterialKey,
   lowPower: boolean,
   domed = false,
+  facing: -1 | 1 = -1,
 ) {
   const depth = width * 0.84;
+  const façade = x + facing * width / 2;
   // Socle en pierre ancré dans le sol/la terrasse pour éviter tout flottement.
   b.box("cream", [x, y + 0.22, z], [width + 0.24, 0.56, depth + 0.24]);
   b.box(color, [x, y + height / 2, z], [width, height, depth]);
@@ -462,12 +571,17 @@ function venetianHouse(
   const floors = lowPower ? 2 : Math.max(2, Math.min(4, Math.floor(height / 2.2)));
   for (let floor = 0; floor < floors; floor++) {
     const wy = y + 0.9 + floor * (height - 1.9) / Math.max(1, floors - 1);
+    if (floor > 0) b.box("cream", [façade + facing * 0.035, wy - 0.27, z], [0.12, 0.11, depth]);
     for (const side of [-1, 1]) {
-      // Façades est/ouest (tournées vers le bus) avec fenêtres vénitiennes et lueurs chaudes.
+      // Fenêtres vénitiennes en pierre claire, volets et appuis en saillie côté canal.
       const lit = (floor + (side > 0 ? 1 : 0)) % 2 === 0;
-      arch(b, x - width / 2 - 0.05, wy, z + side * width * 0.23, 0.52, 1.05);
-      if (lit && !lowPower) {
-        b.box("lamp", [x - width / 2 - 0.09, wy + 0.38, z + side * width * 0.23], [0.04, 0.62, 0.36]);
+      const wz = z + side * width * 0.23;
+      const opening = Math.min(0.52, width * 0.22);
+      venetianWindow(b, "cream", façade + facing * 0.06, wy - 0.10, wz, opening + 0.18, 1.09, facing, lowPower);
+      venetianWindow(b, lit && !lowPower ? "lamp" : "dark", façade + facing * 0.075, wy - 0.04, wz, opening, 0.9, facing, lowPower);
+      if (!lowPower) {
+        b.box(color === "blueHouse" ? "jadeRoof" : "turquoise", [façade + facing * 0.08, wy + 0.29, wz + side * (opening / 2 + 0.12)], [0.15, 0.75, 0.18]);
+        b.box("cream", [façade + facing * 0.13, wy - 0.07, wz], [0.21, 0.10, opening + 0.33]);
       }
       // Façades nord/sud.
       b.box(lit ? "lamp" : "dark", [x + side * width * 0.23, wy + 0.38, z - depth / 2 - 0.04], [0.5, 0.92, 0.07]);
@@ -476,9 +590,11 @@ function venetianHouse(
       }
     }
     if (!lowPower && floor === 1) {
-      b.box("cream", [x - width / 2 - 0.32, wy - 0.08, z], [0.68, 0.14, depth * 0.72]);
-      b.box("cream", [x - width / 2 - 0.62, wy + 0.18, z], [0.09, 0.38, depth * 0.72]);
-      b.box("turquoise", [x - width / 2 - 0.32, wy + 1.05, z], [0.52, 0.08, depth * 0.68], [0, 0, -0.25]);
+      b.box("cream", [façade + facing * 0.32, wy - 0.12, z], [0.68, 0.14, depth * 0.72]);
+      b.box("dark", [façade + facing * 0.64, wy + 0.29, z], [0.075, 0.08, depth * 0.72]);
+      for (const rail of [-0.31, -0.15, 0, 0.15, 0.31]) {
+        b.box("dark", [façade + facing * 0.62, wy + 0.1, z + rail * depth], [0.075, 0.38, 0.075]);
+      }
     }
   }
 }
@@ -518,37 +634,67 @@ function yagaraGondola(
 }
 
 function venetianBridge(b: Builder, centerX: number, z: number, lowPower: boolean) {
-  const steps = lowPower ? 9 : 13;
-  const span = 8.4;
-  // Culées massives en pierre ancrées sur chaque berge du canal.
-  for (const edge of [-1, 1]) {
-    b.box("cream", [centerX + edge * (span / 2 + 0.25), 0.38, z], [1.2, 0.96, 3.2]);
-    b.box("sandLight", [centerX + edge * (span / 2 + 0.25), 0.9, z], [1.3, 0.14, 3.32]);
-  }
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const bx = centerX - span / 2 + t * span;
-    const archH = Math.sin(t * Math.PI);
-    const y = 0.58 + archH * 1.55;
-    b.box("cream", [bx, y, z], [span / steps + 0.12, 0.34, 2.9]);
-    // Garde-corps vénitiens avec colonnettes.
-    for (const side of [-1, 1]) {
-      b.box("cream", [bx, y + 0.68, z + side * 1.38], [span / steps + 0.14, 0.16, 0.22]);
-      if (i % 2 === 0) {
-        b.box("sandLight", [bx, y + 0.38, z + side * 1.38], [0.18, 0.58, 0.18]);
-      }
-    }
+  const archProfile = new THREE.Shape();
+  archProfile.moveTo(-4.65, -0.05);
+  archProfile.lineTo(-2.51, -0.05);
+  archProfile.lineTo(-2.51, 0.29);
+  archProfile.absellipse(0, 0.29, 2.51, 1.43, Math.PI, 0, true, 0);
+  archProfile.lineTo(2.51, -0.05);
+  archProfile.lineTo(4.65, -0.05);
+  archProfile.lineTo(4.65, 0.47);
+  archProfile.quadraticCurveTo(2.1, 1.48, 1.36, 1.95);
+  archProfile.quadraticCurveTo(0, 2.66, -1.36, 1.95);
+  archProfile.quadraticCurveTo(-2.1, 1.48, -4.65, 0.47);
+  archProfile.closePath();
+  b.add(new THREE.ExtrudeGeometry(archProfile, { depth: 2.68, bevelEnabled: false, curveSegments: lowPower ? 5 : 10 }),
+    "sandLight", [centerX, 0.08, z - 1.34]);
+
+  const profile: Array<[number, number]> = [[-4.6, .55], [-3.1, 1.23], [-1.52, 2.0], [0, 2.36], [1.52, 2.0], [3.1, 1.23], [4.6, .55]];
+  for (const side of [-1, 1]) {
+    const edgeZ = z + side * 1.35;
+    b.curve("cream", profile.map(([x, h]): Point => [centerX + x, h + 0.55, edgeZ]), 0.12, lowPower ? 8 : 14);
+    b.curve("cream", profile.map(([x, h]): Point => [centerX + x, h + 0.03, edgeZ]), 0.11, lowPower ? 8 : 14);
+    for (const [x, h] of profile) b.box("cream", [centerX + x, h + 0.3, edgeZ], [0.18, 0.57, 0.18]);
+    const stoneArch = [Math.PI, Math.PI * .83, Math.PI * .67, Math.PI * .5, Math.PI * .33, Math.PI * .17, 0];
+    b.curve("cream", stoneArch.map((angle): Point => [centerX + Math.cos(angle) * 2.55, 0.42 + Math.sin(angle) * 1.43, edgeZ]), 0.11, lowPower ? 7 : 12);
+    if (!lowPower) b.box("oldGold", [centerX, 1.88, z + side * 1.39], [0.28, 0.45, 0.13]);
   }
   if (!lowPower) {
     // 4 lanternes vénitiennes aux entrées du pont.
     for (const edge of [-1, 1]) {
       for (const side of [-1, 1]) {
-        const lx = centerX + edge * (span / 2 + 0.15);
+        const lx = centerX + edge * 4.35;
         const lz = z + side * 1.45;
-        b.cylinder("dark", [lx, 1.75, lz], 0.06, 0.09, 1.8, 6);
-        b.sphere("lamp", [lx, 2.75, lz], 0.24);
+        b.cylinder("dark", [lx, 1.58, lz], 0.06, 0.09, 2.02, 6);
+        b.sphere("lamp", [lx, 2.67, lz], 0.20, [0.85, 1.24, 0.85], 7);
       }
     }
+  }
+}
+
+function coastalCascade(b: Builder, centerX: number, centerZ: number, angle: number, startRadius: number,
+  endRadius: number, top: number, bottom: number, width: number, lowPower: boolean) {
+  const lengths = b.distantLod ? 3 : lowPower ? 5 : 8;
+  const bands = b.distantLod ? 1 : lowPower ? 3 : 5;
+  const radX = Math.cos(angle), radZ = Math.sin(angle);
+  const point = (t: number, u: number): Point => {
+    const fan = 0.7 + 0.18 * t + 0.36 * Math.pow(t, 3);
+    const edgeWaver = 1 + Math.sin(angle * 7 + t * 9) * 0.10;
+    const offset = (u - 0.5) * width * fan * edgeWaver;
+    const radius = THREE.MathUtils.lerp(startRadius, endRadius, Math.pow(t, 0.78)) + Math.sin(u * Math.PI) * 0.045;
+    return [centerX + radX * radius - radZ * offset, THREE.MathUtils.lerp(top, bottom, t * (0.62 + 0.38 * t)), centerZ + radZ * radius + radX * offset];
+  };
+  for (let i = 0; i < bands; i++) {
+    const vertices: number[] = [];
+    for (let n = 0; n < lengths; n++) {
+      const start = n / lengths, end = (n + 1) / lengths;
+      const left = i / bands, right = (i + 1) / bands;
+      const a = point(start, left), d = point(end, left), c = point(end, right), e = point(start, right);
+      vertices.push(...a, ...e, ...c, ...a, ...c, ...d, ...a, ...c, ...e, ...a, ...d, ...c);
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+    b.add(geometry, i === 1 ? "foam" : i === 0 && bands > 1 ? "turquoise" : "water", [0, 0, 0]);
   }
 }
 
@@ -572,8 +718,9 @@ function waterSeven(b: Builder, lowPower: boolean) {
   for (let ti = 0; ti < tiers.length; ti++) {
     const { r, bottom, h } = tiers[ti];
     // Mur de soutènement en pierre calcaire + corniche supérieure + parapet.
-    b.cylinder("cream", [cx, bottom + h / 2, 0], r, r + 0.55, h, 28);
+    b.cylinder(ti % 2 ? "sandLight" : "cream", [cx, bottom + h / 2, 0], r, r + 0.55, h, 28);
     b.cylinder("sandLight", [cx, bottom + h - 0.18, 0], r + 0.24, r + 0.24, 0.34, 28);
+    b.cylinder("cream", [cx, bottom + h - 0.65, 0], r + 0.15, r + 0.19, 0.14, 28);
     // Canal annulaire bleu turquoise + écume sur chaque terrasse.
     b.cylinder("water", [cx, bottom + h + 0.06, 0], r - 0.08, r - 0.08, 0.16, 28);
     b.ring("foam", [cx, bottom + h + 0.18, 0], r - 0.26, 0.13);
@@ -581,25 +728,25 @@ function waterSeven(b: Builder, lowPower: boolean) {
     b.cylinder("turquoise", [cx, bottom + 0.32, 0], r + 0.48, r + 0.54, 0.44, 28);
 
     // Arches d'aqueduc et cascades d'eau plongeant d'un étage à l'autre.
-    const flowCount = lowPower ? 6 : 10;
+    const flowCount = lowPower ? 5 : 8;
     for (let flow = 0; flow < flowCount; flow++) {
-      const angle = (flow / flowCount) * Math.PI * 2 + ti * 0.22;
+      const angle = (flow / flowCount) * Math.PI * 2 + Math.PI + Math.sin(ti) * 0.17;
       const ca = Math.cos(angle), sa = Math.sin(angle);
-      const rEdge = r + 0.22;
-      // Bec d'aqueduc en pierre au sommet de chaque chute.
-      b.box("sandLight", [cx + ca * (r + 0.08), bottom + h - 0.12, sa * (r + 0.08)], [0.55, 0.38, 1.35], [0, -angle, 0]);
-      // Rideau d'eau légèrement incliné vers l'extérieur + filet d'écume.
-      b.box("water", [cx + ca * (rEdge + 0.18), bottom + h / 2, sa * (rEdge + 0.18)], [0.22, h + 0.12, 1.05], [0, -angle, 0.06]);
+      b.box("cream", [cx + ca * (r + 0.12), bottom + h - 0.15, sa * (r + 0.12)], [0.87, 0.38, 1.54], [0, -angle, 0]);
+      coastalCascade(b, cx, 0, angle, r + 0.08, r + 0.74, bottom + h + 0.09, bottom + 0.20, flow === 0 ? 1.49 : 1.11, lowPower);
       if (!lowPower) {
-        b.box("foam", [cx + ca * (rEdge + 0.28), bottom + h * 0.48, sa * (rEdge + 0.28)], [0.08, h * 0.82, 0.22], [0, -angle, 0.06]);
-        b.sphere("foam", [cx + ca * (rEdge + 0.34), bottom + 0.28, sa * (rEdge + 0.34)], 0.42, [0.9, 0.42, 1.25]);
+        b.sphere("foam", [cx + ca * (r + 0.73), bottom + 0.28, sa * (r + 0.73)], 0.39, [1.35, 0.37, 1.35], 8);
       }
-      // Arches sombres sculptées dans la muraille entre les chutes.
-      if (!lowPower && ti < 3) {
-        const midA = angle + Math.PI / flowCount;
-        const rWall = r + 0.24;
-        b.box("dark", [cx + Math.cos(midA) * rWall, bottom + h * 0.46, Math.sin(midA) * rWall], [0.16, h * 0.52, 1.05], [0, -midA, 0]);
-      }
+      const midA = angle + Math.PI / flowCount;
+      const rWall = r + 0.53;
+      const wallX = cx + Math.cos(midA) * rWall, wallZ = Math.sin(midA) * rWall;
+      const shape = new THREE.Shape();
+      shape.moveTo(-0.49, 0);
+      shape.lineTo(0.49, 0);
+      shape.lineTo(0.49, 0.91);
+      shape.absarc(0, 0.91, 0.49, 0, Math.PI, false);
+      shape.closePath();
+      b.add(new THREE.ShapeGeometry(shape, lowPower ? 3 : 6), "jadeRoof", [wallX, bottom + 0.48, wallZ], [0, Math.PI / 2 - midA, 0]);
     }
   }
 
@@ -615,8 +762,8 @@ function waterSeven(b: Builder, lowPower: boolean) {
   b.cylinder("cream", [cx, 23.6, 0], 0.65, 1.05, 1.6, 12);
   b.cylinder("gold", [cx, 24.55, 0], 0.18, 0.42, 0.45, 10);
   // Panache d'eau jaillissant du sommet + 6 arcs d'eau retombant dans la vasque.
-  b.sphere("water", [cx, 25.4, 0], 1.15, [0.75, 1.45, 0.75]);
-  b.sphere("foam", [cx, 26.25, 0], 0.72, [1.1, 0.65, 1.1]);
+  b.curve("water", [[cx, 24.7, 0], [cx - 0.11, 25.55, 0.08], [cx + 0.28, 26.55, 0.19], [cx + 0.7, 26.32, 0.31]], 0.29, 12);
+  b.sphere("foam", [cx + 0.6, 26.43, 0.32], 0.45, [1.4, 0.62, 1], 9);
   const jetCount = lowPower ? 4 : 8;
   for (let j = 0; j < jetCount; j++) {
     const a = (j / jetCount) * Math.PI * 2;
@@ -647,6 +794,8 @@ function waterSeven(b: Builder, lowPower: boolean) {
   }
 
   // 3. Maisons vénitiennes et palais densément étagés sur CHAQUE terrasse (posés proprement sur les rebords sans clipping).
+  const mx = cx - 4.9, mz = -3.1, my = 11.0;
+  const tx = cx - 3.45, tz = 6.65;
   const terraceRing = (
     count: number,
     ringRadius: number,
@@ -664,21 +813,21 @@ function waterSeven(b: Builder, lowPower: boolean) {
       const hx = cx + Math.cos(a) * ringRadius;
       const hz = Math.sin(a) * ringRadius;
       const w = minW + (i % 3) * 0.28;
+      if (Math.hypot(hx - mx, hz - mz) < 1.8 + w * .55 || Math.hypot(hx - tx, hz - tz) < 1.84 + w * .55) continue;
       const h = minH + ((i * 7) % 4) * 0.65;
       const domed = !lowPower && i % 4 === 1;
       venetianHouse(b, hx, baseY, hz, w, h, palette[(i + Math.round(baseY)) % palette.length], lowPower, domed);
     }
   };
   // Terrasse 0 (y = 3.4, rebord entre r = 9.1 et 11.4 → r = 10.25)
-  terraceRing(12, 10.25, 3.4, 2.15, 3.6, 0.15);
+  terraceRing(12, 10.05, 3.5, 1.85, 3.25, 0.15, Math.PI);
   // Terrasse 1 (y = 7.1, rebord entre r = 6.9 et 9.1 → r = 8.0)
-  terraceRing(9, 8.0, 7.1, 1.95, 3.5, 0.45, -0.32);
+  terraceRing(9, 7.9, 7.2, 1.76, 3.2, 0.45, Math.PI);
   // Terrasse 2 (y = 11.0, rebord entre r = 4.8 et 6.9 → r = 5.85)
-  terraceRing(6, 5.85, 11.0, 1.75, 3.2, 0.85, -0.32);
+  terraceRing(6, 5.91, 11.1, 1.70, 2.9, 0.98, Math.PI);
 
   // 4. Siège de la Galley-La (Manoir d'Iceburg) + Tour de l'Horloge sur les hauteurs face au bus.
   // Manoir d'Iceburg sur la terrasse supérieure nord-ouest (bien visible depuis la route).
-  const mx = cx - 4.9, mz = -3.1, my = 11.0;
   b.box("cream", [mx, my + 2.1, mz], [2.9, 4.2, 3.2]);
   b.box("sandLight", [mx, my + 4.3, mz], [3.2, 0.34, 3.5]);
   b.cylinder("cream", [mx, my + 5.05, mz], 1.15, 1.3, 1.2, 12);
@@ -694,8 +843,9 @@ function waterSeven(b: Builder, lowPower: boolean) {
   }
 
   // Tour de l'Horloge Galley-La dominant la cité-fontaine.
-  const tx = cx + 5.1, tz = -1.7;
-  b.cylinder("coral", [tx, 12.6, tz], 1.32, 1.68, 12.2, 8);
+  b.cylinder("coral", [tx, 12.98, tz], 1.32, 1.68, 11.8, 8);
+  for (const level of [8.28, 13.16, 15.8]) b.cylinder("cream", [tx, level, tz], 1.68, 1.68, 0.19, 8);
+  b.cylinder("sandLight", [tx, 7.45, tz], 1.8, 1.9, 0.67, 8);
   b.cylinder("cream", [tx, 18.85, tz], 1.82, 1.82, 0.48, 8);
   b.dome("turquoise", [tx, 19.1, tz], 1.85, [1, 1.15, 1]);
   b.cylinder("gold", [tx, 21.85, tz], 0, 0.14, 1.4, 6);
@@ -738,18 +888,105 @@ function waterSeven(b: Builder, lowPower: boolean) {
   }
 }
 
-function skypiea(b: Builder, lowPower: boolean) {
-  // 1. Mer Blanche-Blanche : socle de nuages épais et vaporeux soutenant Upper Yard.
-  const cloudCount = lowPower ? 8 : 14;
-  for (let i = 0; i < cloudCount; i++) {
-    const a = (i / cloudCount) * Math.PI * 2;
-    b.sphere(i % 3 ? "cloud" : "cloudShade", [Math.cos(a) * 10.2, 3.6 + Math.sin(i * 1.3) * 0.55, Math.sin(a) * 9.2], 5.4, [1.08, 0.54, 0.94]);
-  }
-  b.sphere("cloud", [0, 4.1, 0], 11.2, [1.22, 0.44, 1.05]);
+type CragBand = [height: number, radius: number, edgeVariation: number, material: MaterialKey];
 
-  // 2. Upper Yard (le Vearth, fragment de Jaya projeté dans le ciel) : terre réelle + jungle tropicale dense.
-  b.cylinder("elbafCliff", [0.4, 6.2, 0.4], 9.2, 10.6, 2.2, 12);
-  b.cylinder("foliageDeep", [0.4, 7.45, 0.4], 9.4, 9.5, 0.55, 12);
+/** Contiguous rock layers with a shared irregular edge at every seam. */
+function sculptedCrag(b: Builder, x: number, z: number, depth: number, phase: number, bands: CragBand[], sides: number) {
+  const rings = bands.map(([y, radius, uneven], ring) => Array.from({ length: sides }, (_, side): Point => {
+    const angle = side * Math.PI * 2 / sides;
+    const fold = Math.sin(angle * 3 + phase) * .075 + Math.cos(angle * 7 - phase) * .055;
+    const r = radius * (1 + fold + Math.sin(angle * 5 + ring * .65 + phase) * .025);
+    return [x + Math.cos(angle) * r, y + Math.sin(angle * 5 + phase + ring * .32) * uneven, z + Math.sin(angle) * r * depth];
+  }));
+  const faces = new Map<MaterialKey, number[]>();
+  function face(material: MaterialKey, ...points: Point[]) {
+    const vertices = faces.get(material) ?? [];
+    for (const point of points) vertices.push(...point);
+    faces.set(material, vertices);
+  }
+  const top = rings.length - 1;
+  for (let side = 0; side < sides; side++) {
+    const next = (side + 1) % sides;
+    for (let ring = 0; ring < top; ring++) {
+      const lower = rings[ring], upper = rings[ring + 1];
+      face(bands[ring][3], lower[side], upper[next], lower[next], lower[side], upper[side], upper[next]);
+    }
+    face(bands[top][3], [x, bands[top][0], z], rings[top][next], rings[top][side]);
+  }
+  for (const [material, vertices] of faces) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+    b.add(geometry, material, [0, 0, 0]);
+  }
+}
+
+function skyVineLeaf(b: Builder, root: Point, angle: number, length: number) {
+  const [x, y, z] = root;
+  const dx = Math.cos(angle), dz = Math.sin(angle);
+  const tip: Point = [x + dx * length, y + length * .12, z + dz * length];
+  const ridge: Point = [x + dx * length * .54, y + length * .25, z + dz * length * .54];
+  const left: Point = [ridge[0] - dz * length * .3, y + length * .07, ridge[2] + dx * length * .3];
+  const right: Point = [ridge[0] + dz * length * .24, y + length * .04, ridge[2] - dx * length * .24];
+  const facets: Array<[MaterialKey, Point, Point]> = [["leafLight", left, root], ["leaf", root, right], ["leafLight", tip, left], ["leaf", right, tip]];
+  for (const [material, a, c] of facets) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute([...a, ...ridge, ...c, ...c, ...ridge, ...a], 3));
+    b.add(geometry, material, [0, 0, 0]);
+  }
+}
+
+function sceneryRibbon(b: Builder, material: MaterialKey, points: Point[], width: number, segments: number) {
+  const curve = new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
+  const edges = Array.from({ length: segments + 1 }, (_, step) => {
+    const position = curve.getPoint(step / segments);
+    const tangent = curve.getTangent(step / segments);
+    const halfWidth = width * (.45 + Math.sin(step * .42) * .05);
+    const left: Point = [position.x - tangent.z * halfWidth, position.y, position.z + tangent.x * halfWidth];
+    const right: Point = [position.x + tangent.z * halfWidth, position.y, position.z - tangent.x * halfWidth];
+    return [left, right];
+  });
+  const vertices: number[] = [];
+  for (let i = 0; i < segments; i++) {
+    const [a, d] = edges[i], [c, e] = edges[i + 1];
+    vertices.push(...a, ...c, ...d, ...d, ...c, ...e);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+  b.add(geometry, material, [0, 0, 0]);
+}
+
+function skyPortGate(b: Builder, x: number, z: number, lowPower: boolean) {
+  const at = (u: number, y: number, front = 0): Point => [x + u * .59 + front * .81, y, z + u * .81 - front * .59];
+  for (const side of [-1, 1]) {
+    const u = side * 4.12;
+    b.cylinder("cloudShade", at(u, 1.3), .87, 1.04, 2.6, 10);
+    b.cylinder("cloud", at(u, 4.22), .55, .72, 5.84, 10);
+    b.ring("oldGold", at(u, 3.14), .72, .11);
+    b.ring("gold", at(u, 6.62), .68, .10);
+    b.sphere("cloud", at(u, 7.12), .69, [1.08, .73, 1.05], 9);
+    for (let feather = 0; feather < (lowPower ? 2 : 3); feather++) {
+      b.curve("cloud", [at(side * 4.42, 4.9 + feather * .25), at(side * (5.6 + feather * .22), 6.4 + feather * .4), at(side * (6.2 + feather * .46), 7.9 + feather * .54)], .27 - feather * .04, 7);
+    }
+  }
+  b.curve("cloud", [at(-4.12, 6.61), at(-2.61, 8.13), at(0, 8.89), at(2.61, 8.13), at(4.12, 6.61)], .48, 14);
+  b.curve("oldGold", [at(-4.08, 6.75, .36), at(-2.5, 8.26, .36), at(0, 9.02, .36), at(2.5, 8.26, .36), at(4.08, 6.75, .36)], .105, 14);
+  b.sphere("lamp", at(0, 8.66, .53), .32, [1, 1.06, 1], 8);
+}
+
+function skypiea(b: Builder, lowPower: boolean) {
+  // The lower cloud bank recedes in large, shaded masses instead of a uniform ring.
+  b.sphere("cloudShade", [1.0, 2.4, 0.7], 10.8, [1.17, .27, 1.05], 14);
+  const cloudBank = [[-9.6, 3.8, -9.5, 5.1], [-10.2, 3.1, 1.2, 5.8], [-7.4, 4.2, 10, 5.4], [1.6, 3.2, 12.2, 4.6], [7, 3.6, 6.4, 3.9], [6.8, 3.4, -7, 4.6]];
+  for (const [i, [x, y, z, radius]] of cloudBank.entries()) {
+    b.sphere("cloud", [x, y, z], radius, [1.12, .51, .93], 10);
+    if (!lowPower) b.sphere(i % 2 ? "snow" : "cloudShade", [x - 2.0, y - .78, z + 1.9], radius * .53, [1.15, .55, 1], 9);
+  }
+
+  // Upper Yard is a broken shelf of real earth above the White Sea.
+  sculptedCrag(b, .35, .4, .94, 1.1, [
+    [2.4, 4.7, .35, "elbafCliff"], [4.1, 8.6, .75, "wood"], [5.8, 10.55, .4, "elbafCliff"],
+    [7.05, 9.7, .34, "foliageDeep"], [7.65, 9.3, .11, "leaf"],
+  ], lowPower ? 10 : 18);
   const jungleMounds: Array<[number, number, number, number, MaterialKey]> = [
     [-6.2, 8.2, -4.6, 3.2, "foliageDeep"],
     [-7.6, 8.0, 2.8, 2.9, "leaf"],
@@ -761,110 +998,125 @@ function skypiea(b: Builder, lowPower: boolean) {
   for (const [jx, jy, jz, jr, mat] of jungleMounds) {
     b.sphere(mat, [jx, jy, jz], jr, [1.2, 0.62, 1.1]);
   }
-  if (!lowPower) {
-    // Arbres géants de la jungle d'Upper Yard autour des ruines.
-    for (const [tx, tz, th] of [[-7.4, -3.5, 5.4], [-6.8, 5.2, 4.8], [8.2, -4.2, 4.6], [7.8, 4.8, 5.0]]) {
-      b.cylinder("elbafBark", [tx, 7.6 + th * 0.45, tz], 0.35, 0.62, th, 7);
-      b.sphere("foliageDeep", [tx, 7.8 + th, tz], 2.25, [1.28, 0.62, 1.18]);
-      b.sphere("leafLight", [tx + 0.7, 8.4 + th, tz - 0.5], 1.45, [1.1, 0.55, 1.05]);
-    }
+  const jungleTrees = [[-5.8, 7.2, 5.3], [6.5, -4.2, 6.2], [6.9, 4.2, 4.2], [-3.6, -7.6, 3.8]];
+  for (const [tx, tz, th] of jungleTrees.slice(0, lowPower ? 2 : 4)) {
+    b.curve("elbafBark", [[tx, 7.4, tz], [tx - .48, 7.4 + th * .6, tz], [tx + .5, 7.4 + th, tz + .4]], .38, 6);
+    b.sphere("foliageDeep", [tx, 7.6 + th, tz], 2.24, [1.12, .60, 1.32], 9);
+    b.sphere("leaf", [tx + .75, 8.4 + th, tz - .5], 1.48, [1.0, .61, 1.22], 9);
+    if (!lowPower) b.sphere("leafLight", [tx - .45, 8.65 + th, tz + .6], .85, [1.12, .5, 1.11], 8);
   }
 
-  // 3. Cité antique de Shandora : pyramide mésoaméricaine à degrés en pierre et or + escalier central + Ponéglyphe.
+  // Shandora's stone terraces and gilded friezes stay visible below the temple.
+  const templeX = 1.15, templeZ = -1.55;
   for (let i = 0; i < 4; i++) {
     const w = 10.6 - i * 1.75;
     const d = 10.2 - i * 1.65;
     const y = 8.15 + i * 1.05;
-    b.box(i % 2 === 0 ? "rock" : "oldGold", [3.6, y, 0], [w, 1.0, d]);
-    b.box("gold", [3.6, y + 0.52, 0], [w + 0.14, 0.14, d + 0.14]);
-  }
-  // Escalier monumental orienté vers la route (-x) pour grimper la pyramide.
-  for (let s = 0; s < 6; s++) {
-    b.box(s % 2 === 0 ? "rockLight" : "oldGold", [-1.6 + s * 0.48, 8.0 + s * 0.68, 0], [1.15, 0.68, 2.7]);
-  }
-  // Colonnes dorées sculptées et vestiges de Shandora.
-  if (!lowPower) {
-    for (const z of [-6.4, 6.4]) {
-      for (let i = 0; i < 3; i++) {
-        const x = 0.2 + i * 3.1;
-        const h = 3.2 + (i % 2) * 1.3;
-        b.cylinder("rock", [x, 7.7 + h * 0.5, z], 0.42, 0.62, h, 8);
-        b.box("gold", [x, 7.8 + h, z], [1.3, 0.34, 1.3]);
-      }
-      b.box("oldGold", [3.3, 11.4, z], [7.6, 0.5, 1.05]);
-    }
-    // Ponéglyphe de Shandora (monolithe sombre gravé d'or) et braseros sacrés au pied de l'escalier.
-    b.box("dark", [-3.2, 8.85, 0], [1.65, 2.3, 1.65]);
-    b.box("gold", [-4.05, 8.85, 0], [0.08, 1.55, 1.05]);
+    b.box(i % 2 ? "peach" : "sandstone", [templeX, y, templeZ], [w, 1.0, d]);
+    b.box("oldGold", [templeX, y + 0.48, templeZ], [w + .28, .22, d + .28]);
     for (const side of [-1, 1]) {
-      b.cylinder("oldGold", [-2.7, 8.35, side * 3.4], 0.48, 0.34, 1.35, 8);
-      b.sphere("lamp", [-2.7, 9.25, side * 3.4], 0.44);
+      b.box("oldGold", [templeX - w / 2 - .09, y, templeZ + side * d * .39], [.19, .8, d * .16]);
+      if (!lowPower) b.box("gold", [templeX - w / 2 - .18, y + .05, templeZ + side * d * .39], [.17, .38, .44], [Math.PI / 4, 0, 0]);
     }
   }
-
-  // 4. Giant Jack : haricot géant colossal jaillissant du cœur d'Upper Yard jusque très haut dans les nuages.
-  for (let strand = 0; strand < 3; strand++) {
-    const points: Point[] = [];
-    for (let i = 0; i <= 18; i++) {
-      const a = i * 0.46 + (strand * Math.PI * 2) / 3;
-      const swayX = Math.sin(i * 0.22) * 1.35;
-      const swayZ = Math.cos(i * 0.18) * 0.9;
-      points.push([-3.4 + swayX + Math.cos(a) * 1.25, 5.2 + i * 1.85, 1.6 + swayZ + Math.sin(a) * 1.25]);
-    }
-    const mat: MaterialKey = strand === 0 ? "foliageDeep" : strand === 1 ? "leafLight" : "leaf";
-    b.curve(mat, points, strand === 1 ? 0.78 : 1.08, 42);
-  }
-  for (let i = 0; i < (lowPower ? 6 : 9); i++) {
-    const a = i * 1.72;
-    const y = 10.5 + i * 2.95;
-    const x = -3.4 + Math.cos(a) * 4.4;
-    const z = 1.6 + Math.sin(a) * 4.4;
-    b.sphere(i % 2 ? "leaf" : "leafLight", [x, y, z], 2.35, [1.75, 0.18, 0.78]);
-    b.curve("foliageDeep", [[-3.4, y - 1.1, 1.6], [x * 0.55 - 1.5, y - 0.35, z * 0.55 + 0.7], [x, y, z]], 0.24, 7);
-  }
-
-  // 5. Beffroi d'Or et Cloche d'Or de Shandora : hissés tout en haut dans une couronne de nuages au sommet du Giant Jack.
-  const bx = 2.4;
-  const by = 22.4;
-  const bz = 0.6;
-  b.sphere("cloud", [bx, by - 0.9, bz], 6.4, [1.18, 0.42, 1.05]);
-  b.sphere("cloudShade", [bx - 3.6, by - 1.4, bz + 2.2], 3.5, [1.1, 0.48, 0.95]);
-  b.sphere("cloud", [bx + 3.8, by - 1.2, bz - 1.8], 3.6, [1.1, 0.48, 0.95]);
-  // Socle doré à degrés du beffroi céleste.
-  for (let i = 0; i < 3; i++) {
-    b.box(i % 2 ? "gold" : "oldGold", [bx, by + i * 0.48, bz], [7.8 - i * 1.1, 0.48, 6.8 - i * 1.0]);
+  for (let s = 0; s < 10; s++) {
+    const height = .28 + s * .36;
+    b.box(s % 3 ? "sandLight" : "peach", [-6.6 + s * .49, 7.63 + height / 2, templeZ], [.55, height, 2.55]);
   }
   for (const side of [-1, 1]) {
-    b.cylinder("oldGold", [bx + side * 2.9, by + 5.6, bz], 0.46, 0.64, 8.6, 8);
-    b.box("gold", [bx + side * 2.9, by + 2.8, bz], [1.4, 0.48, 1.4]);
-    b.box("gold", [bx + side * 2.9, by + 9.6, bz], [1.6, 0.46, 1.6]);
-    b.curve("gold", [[bx + side * 3.8, by + 10.3, bz], [bx + side * 2.5, by + 11.2, bz], [bx + side * 1.6, by + 10.6, bz]], 0.22, 10);
+    b.box("sandstone", [-4.3, 9.63, templeZ + side * 1.47], [5.75, .37, .42], [0, 0, .63]);
+    b.cylinder("oldGold", [-6.82, 8.2, templeZ + side * 1.54], .28, .38, 1.05, 8);
   }
-  b.box("oldGold", [bx, by + 10.0, bz], [8.2, 0.6, 1.15]);
-  b.box("gold", [bx, by + 10.5, bz], [7.2, 0.28, 1.4]);
-  b.cylinder("oldGold", [bx, by + 8.5, bz], 0.13, 0.13, 2.5, 8);
-  const bellProfile = [[0.0, 0], [2.45, 0], [2.5, 0.22], [2.05, 0.55], [1.55, 1.35], [1.4, 3.15], [1.05, 3.6], [0.45, 3.8], [0, 3.8]];
-  b.add(new THREE.LatheGeometry(bellProfile.map(([r, y]) => new THREE.Vector2(r, y)), 20), "gold", [bx, by + 2.5, bz]);
-  b.ring("oldGold", [bx, by + 2.8, bz], 2.38, 0.14);
-  b.ring("oldGold", [bx, by + 4.95, bz], 1.48, 0.12);
-  b.sphere("oldGold", [bx, by + 2.2, bz], 0.4);
-
-  // 6. Rubans de nuages blancs s'enroulant autour du Giant Jack.
-  b.curve("cloud", [[-10.5, 6.2, -4.5], [-12.2, 11.5, -6.5], [-8.8, 17.2, -7.2], [-3.2, 22.0, -5.8], [2.5, 24.8, -4.2]], 0.75, 24);
+  b.box("sandstone", [templeX, 12.69, templeZ], [3.05, 1.75, 4.05]);
+  b.box("oldGold", [templeX, 13.64, templeZ], [3.55, .28, 4.55]);
+  arch(b, templeX - 1.54, 11.83, templeZ, 1.15, 1.62, "oldGold");
   if (!lowPower) {
-    b.curve("cloudShade", [[-9.5, 13.5, 5.5], [-5.2, 18.0, 7.6], [1.2, 21.8, 6.2], [6.8, 25.4, 2.4]], 0.58, 18);
+    for (const [x, z, h] of [[-1.6, 5.45, 2.4], [1.65, 5.8, 2.4], [4.5, 5.3, 1.2]]) {
+      b.box("sandstone", [x, 7.8 + h / 2, z], [1.05, h, 1.05]);
+      b.box("oldGold", [x, 7.87 + h, z], [1.29, .3, 1.29]);
+    }
+    b.box("sandstone", [0, 10.3, 5.61], [4.2, .5, 1.2]);
+    b.box("dark", [-5.45, 8.63, 3.85], [1.45, 1.9, 1.65]);
+    for (let mark = 0; mark < 9; mark++) {
+      b.box("oldGold", [-6.19, 8.25 + .34 * Math.floor(mark / 3), 3.51 + .32 * (mark % 3)], [.04, .12, .17], [mark * .74, 0, 0]);
+    }
+  }
+
+  const jackCenter = (t: number): Point => [-2.4 + Math.sin(t * 7.1) * 2.0, 6 + t * 32.7, 3.55 + Math.sin(t * 5.1) * 1.5];
+  const stalk = Array.from({ length: 14 }, (_, i) => jackCenter(i / 13));
+  b.curve("foliageDeep", stalk, 1.13, 30);
+  for (let strand = 0; strand < 2; strand++) {
+    const points: Point[] = [];
+    for (let i = 0; i <= 20; i++) {
+      const t = i / 20;
+      const [x, y, z] = jackCenter(t);
+      const a = t * 14 + strand * Math.PI;
+      points.push([x + Math.cos(a) * .94, y, z + Math.sin(a) * .94]);
+    }
+    b.curve(strand ? "leafLight" : "leaf", points, strand ? .36 : .57, lowPower ? 24 : 36);
+  }
+  const [tipX, tipY, tipZ] = jackCenter(1);
+  b.sphere("foliageDeep", [tipX, tipY - .15, tipZ], 1.12, [1, .61, 1], 9);
+  b.curve("leaf", [[tipX, tipY, tipZ], [tipX + .56, tipY + 1.18, tipZ + .16], [tipX + 1.85, tipY + 2.06, tipZ + .77], [tipX + 2.66, tipY + 1.25, tipZ + 1.78]], .35, 10);
+  skyVineLeaf(b, [tipX + .6, tipY + .61, tipZ - .36], -1.03, 3.2);
+  skyVineLeaf(b, [tipX - .25, tipY + .17, tipZ + .25], 2.70, 2.8);
+  for (let i = 0; i < (lowPower ? 6 : 9); i++) {
+    const a = .8 + i * 2.36;
+    const [x, y, z] = jackCenter(.16 + i * (lowPower ? .135 : .089));
+    const dx = Math.cos(a), dz = Math.sin(a);
+    const root: Point = [x + dx * 1.85, y + 1.04, z + dz * 1.85];
+    b.curve("foliageDeep", [[x, y - .5, z], [x + dx * .82, y + .54, z + dz * .82], root], .19, 5);
+    skyVineLeaf(b, root, a, 3.25 + i % 3 * .55);
+  }
+
+  // The belfry faces the road, with its supporting piers visible on both sides of the bell.
+  const bx = -2.2, by = 22.8, bz = -8.2;
+  b.sphere("cloudShade", [bx + .3, by - 2.10, bz + .35], 5.5, [1.04, .36, 1.08], 11);
+  b.sphere("cloud", [bx - 2.3, by - 1.52, bz - 2.3], 3.6, [1.12, .43, .95], 11);
+  b.sphere("cloud", [bx + .8, by - 1.05, bz + 3.1], 3.0, [1.1, .41, 1.14], 11);
+  for (let i = 0; i < 3; i++) {
+    b.box(i % 2 ? "sandLight" : "oldGold", [bx, by + i * .38, bz], [6.4 - i * .65, .39, 9.2 - i * .55]);
+  }
+  for (const side of [-1, 1]) {
+    const pierZ = bz + side * 3.42;
+    b.box("sandstone", [bx, by + 5.26, pierZ], [1.22, 8.85, 1.32]);
+    b.box("oldGold", [bx - .62, by + 5.38, pierZ], [.26, 7.25, .94]);
+    for (const y of [by + 1.45, by + 2.47, by + 9.62]) b.box("gold", [bx, y, pierZ], [1.57, .33, 1.67]);
+    b.box("sandLight", [bx, by + 9.99, pierZ], [1.86, .3, 1.84]);
+    b.curve("gold", [[bx, by + 10.33, bz + side * 4.12], [bx, by + 11.42, bz + side * 3.42], [bx, by + 10.65, bz + side * 2.22]], .24, 8);
+    if (!lowPower) {
+      for (let relief = 0; relief < 4; relief++) {
+        b.box("gold", [bx - .81, by + 3.15 + relief * 1.34, pierZ], [.19, .45, .45], [Math.PI / 4, 0, 0]);
+      }
+    }
+  }
+  b.box("oldGold", [bx, by + 10.28, bz], [1.6, .54, 8.5]);
+  b.box("gold", [bx, by + 10.63, bz], [1.9, .22, 8.75]);
+  b.cylinder("oldGold", [bx, by + 8.85, bz], .15, .15, 2.58, 8);
+  const bellProfile = [[1.87, .1], [2.49, 0], [2.56, .26], [2.17, .63], [1.74, 1.48], [1.63, 3.14], [1.24, 3.92], [.46, 4.18], [0, 4.18]];
+  b.add(new THREE.LatheGeometry(bellProfile.map(([r, y]) => new THREE.Vector2(r, y)), b.distantLod ? 10 : 24), "gold", [bx, by + 3.08, bz]);
+  b.ring("oldGold", [bx, by + 3.28, bz], 2.48, .13);
+  b.ring("sandLight", [bx, by + 3.55, bz], 2.26, .08);
+  b.ring("oldGold", [bx, by + 5.24, bz], 1.69, .12);
+  b.sphere("oldGold", [bx, by + 2.81, bz], .39, [1, 1.35, 1], 8);
+
+  if (!lowPower) {
+    for (const [x, y, z, width] of [[3.5, 17.4, 10.6, 3.7], [5.4, 18.1, 7.2, 2.7], [3.65, 26.3, -13.6, 3.4], [4.1, 26.95, -16.3, 2.2]]) {
+      b.sphere("cloud", [x, y, z], 1, [1.35, .39, width], 9);
+    }
   }
 }
 
 function cherryTree(b: Builder, x: number, y: number, z: number, size: number, lowPower: boolean) {
-  b.curve("wood", [[x, y, z], [x - size * 0.15, y + size * 0.6, z], [x + size * 0.1, y + size * 1.4, z]], size * 0.12, 8);
-  for (const side of [-1, 1]) b.curve("wood", [[x, y + size * 0.6, z], [x + side * size * 0.5, y + size, z], [x + side * size * 0.9, y + size * 1.35, z]], size * 0.065, 7);
-  const lobes = lowPower ? 4 : 7;
-  for (let i = 0; i < lobes; i++) {
-    const a = i / lobes * Math.PI * 2;
-    b.sphere(i % 2 ? "blossom" : "blossomLight", [x + Math.cos(a) * size * 0.72, y + size * 1.4 + Math.sin(i * 4) * size * 0.15, z + Math.sin(a) * size * 0.5], size * 0.75, [1.15, 0.62, 0.9]);
+  b.curve("wood", [[x, y, z], [x - size * .13, y + size * .52, z + size * .12], [x + size * .05, y + size * 1.38, z]], size * .135, 8);
+  const crown: Array<[number, number, number, number]> = [[-.82, .98, -.28, .63], [.35, 1.24, -.58, .63], [-.10, 1.34, .43, .71], [.78, 1.08, .20, .58]];
+  for (const [i, [lx, ly, lz, mass]] of crown.entries()) {
+    const branchX = x + lx * size, branchZ = z + lz * size;
+    b.curve("wood", [[x - size * .08, y + size * .58, z], [x + lx * size * .58, y + size * ly * .78, z + lz * size * .38], [branchX, y + size * ly, branchZ]], size * .073, 5);
+    b.sphere(i % 2 === 0 ? "blossom" : "blossomLight", [branchX, y + size * (ly + .08), branchZ], size * mass, [1.18, .62, .96], 9);
+    if (!lowPower) b.sphere("blossomLight", [branchX - size * .19, y + size * (ly + .28), branchZ + size * .12], size * mass * .57, [1.12, .55, 1.08], 8);
   }
-  b.sphere("blossomLight", [x, y + size * 1.85, z], size * 0.77, [1.2, 0.55, 1]);
+  b.sphere("blossomLight", [x + size * .08, y + size * 1.58, z - size * .09], size * .60, [1.14, .57, 1.12], 10);
 }
 
 function machiyaHouse(
@@ -882,12 +1134,15 @@ function machiyaHouse(
   b.box("rockLight", [x, y + 0.25, z], [w + 0.3, 0.5, d + 0.3]);
   b.box("wood", [x, y + h * 0.32, z], [w, h * 0.58, d]);
   b.box("cream", [x, y + h * 0.78, z], [w * 0.96, h * 0.42, d * 0.96]);
+  b.roof("dark", [x, y + h - .15, z], w + 1.27, d + 1.27, 1.33);
   b.roof("jadeRoof", [x, y + h, z], w + 1.2, d + 1.2, 1.35);
-  b.box("gold", [x, y + h + 1.36, z], [0.14, 0.14, d * 0.52]);
-  const fx = x + facingX * (w / 2 + 0.05);
+  b.box("dark", [x, y + h + 1.36, z], [0.16, 0.14, d * 0.52]);
+  const fx = x + facingX * (w / 2 + .05);
   // Fenêtres shoji chaudes + auvent vermillon orientés vers le bus.
   b.box("lamp", [fx, y + h * 0.42, z], [0.08, h * 0.38, d * 0.58]);
   b.box("vermilion", [fx + facingX * 0.22, y + h * 0.66, z], [0.55, 0.12, d * 0.78], [0, 0, facingX * -0.22]);
+  for (const offset of [-.25, 0, .25]) b.box("wood", [fx + facingX * .05, y + h * .42, z + offset * d], [.11, h * .4, .11]);
+  b.box("wood", [fx + facingX * .05, y + h * .42, z], [.11, .13, d * .59]);
   if (!lowPower) {
     b.box("lamp", [fx, y + h * 0.82, z], [0.08, h * 0.22, d * 0.42]);
     // Petites lanternes rouges chochin suspendues sous l'auvent.
@@ -898,37 +1153,45 @@ function machiyaHouse(
 }
 
 function wano(b: Builder, lowPower: boolean) {
-  // WANO KUNI — La Capitale des Fleurs (Hana no Miyako), le Château du Shogun sur son cerisier-rocher géant,
-  // et le majestueux Mont Fuji enneigé en arrière-plan (palette ukiyo-e : vermillon, jade, crème, or et sakura rose).
-
-  // 1. Le Mont Fuji de Wano (Fuji-yama) en arrière-plan nord-est, couronné de neige et entouré de nuages ukiyo-e.
-  const fx = 6.8, fz = -10.5;
-  b.cylinder("dark", [fx, 9.5, fz], 3.4, 12.2, 19.0, 16);
-  b.cylinder("rock", [fx, 22.8, fz], 1.5, 4.1, 8.2, 16);
-  b.cylinder("snow", [fx, 28.4, fz], 1.15, 2.55, 4.2, 16);
-  b.dome("snow", [fx, 30.45, fz], 1.18, [1, 0.35, 1]);
-  // Nuages blancs stylisés ukiyo-e flottant à mi-pente du Mont Fuji.
+  // The snow line follows Fuji's gullies and leaves a distinct profile beside the castle.
+  const fx = 9.0, fz = -27;
+  sculptedCrag(b, fx, fz, .9, .8, [
+    [-.25, 14.8, .25, "dark"], [3.8, 12.5, .82, "dark"], [9.4, 8.7, 1.25, "rock"],
+    [16.4, 5.85, 1.14, "rock"], [22.9, 3.45, 1.65, "rockLight"], [23.9, 3.16, 1.62, "snow"],
+    [28.85, 1.42, .38, "snow"], [30.5, .34, .10, "snow"],
+  ], lowPower ? 10 : 24);
   if (!lowPower) {
-    for (const [cx, cy, cz, sx, sz] of [
-      [fx - 6.8, 17.5, fz + 3.2, 3.8, 1.9],
-      [fx + 4.8, 19.2, fz + 4.0, 3.2, 1.8],
-      [fx - 2.5, 22.8, fz + 3.8, 2.8, 1.5],
+    for (const [cx, cy, cz, width] of [
+      [fx + 1.2, 15.65, fz - 9.1, 5.45], [fx - 1.85, 15.9, fz - 4.8, 4.9],
+      [fx + 2.7, 19.1, fz + 7.3, 3.8], [fx + 4.2, 19.32, fz + 10.1, 3.55],
     ]) {
-      b.sphere("cloud", [cx, cy, cz], 1.0, [sx, 0.72, sz]);
+      b.sphere("cloud", [cx, cy, cz], 1, [1.75, .35, width], 9);
     }
   }
 
   // 2. Douves turquoise et colline-forteresse ishigaki au pied du Château du Shogun.
   const cx = -1.6;
-  b.cylinder("water", [cx, 0.16, 1.0], 12.4, 12.6, 0.28, 20);
-  b.ring("foam", [cx, 0.34, 1.0], 11.8, 0.2);
+  const moatY = sampleMaxTerrainHeight(3, SET_PIECE_OFFSET_X + cx - 12.8, SET_PIECE_OFFSET_X + cx + 12.8, -11.8, 13.8) + .09;
+  b.cylinder("rockLight", [cx, moatY / 2 - .03, 1], 12.56, 12.82, moatY + .15, 23);
+  b.cylinder("water", [cx, moatY + .04, 1], 12.36, 12.45, .11, 23);
+  b.ring("rock", [cx, moatY + .07, 1], 12.38, .20);
   // Remparts en pierre en pente (ishigaki) + pelouse verte.
-  b.cylinder("rock", [cx, 1.9, 1.0], 9.4, 11.4, 3.8, 12);
-  b.cylinder("rockLight", [cx, 3.9, 1.0], 9.7, 9.5, 0.35, 12);
-  b.cylinder("elbafGrass", [cx, 4.2, 1.0], 9.3, 9.5, 0.38, 12);
+  sculptedCrag(b, cx, 1, 1, .6, [
+    [.42, 10.75, .04, "dark"], [1.48, 10.32, .14, "rock"], [2.67, 9.91, .16, "rockLight"],
+    [3.64, 9.564, .07, "rock"], [3.99, 9.47, .08, "leaf"], [4.23, 9.35, .02, "elbafGrass"],
+  ], lowPower ? 12 : 22);
+  if (!lowPower) {
+    for (let i = 0; i < 12; i++) {
+      const a = Math.PI * (.57 + i * .079);
+      const distance = 10.08 + Math.sin(a * 3 + .6) * .75 + Math.cos(a * 7 - .6) * .55;
+      b.box(i % 3 ? "rock" : "rockLight", [cx + Math.cos(a) * distance, 2.12 + (i % 3 - 1) * .65, 1 + Math.sin(a) * distance], [.55, .54, 1.24 + i % 2 * .38], [.04 * i, -a, 0]);
+    }
+  }
 
   // 3. Arbre-rocher Sakura géant portant le Château du Shogun + 4 grandes branches fleuries.
   b.curve("wood", [[cx, 3.2, 1.0], [cx + 1.2, 8.0, 1.8], [cx - 0.8, 13.5, 0.6], [cx, 17.8, 1.0]], 4.0, 18);
+  b.curve("elbafBark", [[cx - 3.18, 4.0, 1.42], [cx - 1.98, 8.2, 2.4], [cx - 4.65, 12.35, 1.15], [cx - 2.50, 16.9, 2.8]], .46, 13);
+  if (!lowPower) b.curve("elbafBark", [[cx - 3.1, 4.3, -.65], [cx - 2.12, 8.65, -.78], [cx - 3.96, 12.57, -1.14]], .27, 8);
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;
     b.curve(
@@ -943,7 +1206,7 @@ function wano(b: Builder, lowPower: boolean) {
     );
   }
   const branchSpecs: Array<[number, number, number, number]> = [
-    [-8.2, 13.8, -2.5, 4.8],
+    [-8.2, 13.8, -2.5, 4.25],
     [8.0, 14.2, 3.8, 4.6],
     [-6.2, 15.2, 6.2, 4.2],
     [5.8, 13.2, -5.8, 4.0],
@@ -953,28 +1216,38 @@ function wano(b: Builder, lowPower: boolean) {
     cherryTree(b, cx + bx, by - 1.1, 1.0 + bz, size, lowPower);
   }
 
-  // 4. Château du Shogun (4 étages féodaux : rempart ishigaki, murs crème, piliers vermillon, toits jade et Shachihoko d'or).
-  b.box("rock", [cx, 17.5, 1.0], [9.8, 2.2, 9.0]);
-  b.box("cream", [cx, 18.7, 1.0], [10.2, 0.45, 9.4]);
+  // Pale plaster, paired shoji and deep eaves make the four stories legible from the road.
+  b.box("rock", [cx, 17.5, 1], [9.8, 2.2, 9]);
+  b.box("rockLight", [cx, 18.55, 1], [10.1, .32, 9.25]);
+  b.box("cream", [cx, 18.8, 1], [10.2, .26, 9.4]);
   for (let tier = 0; tier < 4; tier++) {
     const y = 18.9 + tier * 2.85;
     const width = 9.0 - tier * 1.55;
     const depth = 8.0 - tier * 1.25;
-    b.box("cream", [cx, y + 1.15, 1.0], [width, 2.35, depth]);
-    // Balcon vermillon ceinturant chaque étage.
-    b.box("vermilion", [cx, y + 0.28, 1.0], [width + 0.35, 0.24, depth + 0.35]);
+    const faceX = cx - width / 2;
+    b.box("cream", [cx, y + 1.15, 1], [width, 2.35, depth]);
+    b.box("vermilion", [cx, y + .28, 1], [width + .35, .24, depth + .35]);
+    b.box("wood", [faceX - .11, y + .63, 1], [.28, .15, depth + .42]);
+    b.box("sandLight", [faceX - .05, y + 2.09, 1], [.14, .21, depth]);
     for (const side of [-1, 1]) {
-      // Piliers vermillon et fenêtres shoji lumineuses face au bus (-X).
-      b.box("vermilion", [cx - width / 2 - 0.08, y + 1.18, 1.0 + side * depth * 0.38], [0.22, 2.4, 0.22]);
-      b.box("lamp", [cx - width / 2 - 0.04, y + 1.28, 1.0 + side * depth * 0.17], [0.12, 1.1, 0.72]);
-      b.box("gold", [cx - width / 2 - 0.12, y + 1.28, 1.0 + side * depth * 0.17], [0.14, 0.08, 0.82]);
-      // Fenêtres lumineuses aussi sur les côtés nord/sud.
+      b.box("vermilion", [faceX - .11, y + 1.18, 1 + side * depth * .44], [.25, 2.4, .26]);
+      const wz = 1 + side * depth * .20;
+      b.box("wood", [faceX - .08, y + 1.37, wz], [.17, 1.26, depth * .27]);
+      b.box("lamp", [faceX - .17, y + 1.37, wz], [.11, .95, depth * .22]);
+      b.box("wood", [faceX - .23, y + 1.37, wz], [.09, .11, depth * .22]);
+      b.box("wood", [faceX - .23, y + 1.37, wz], [.09, .95, .1]);
       if (!lowPower) {
-        b.box("lamp", [cx, y + 1.28, 1.0 + side * (depth / 2 + 0.04)], [width * 0.36, 1.0, 0.1]);
+        b.box("lamp", [cx, y + 1.37, 1 + side * (depth / 2 + .04)], [width * .36, .86, .1]);
       }
     }
-    b.roof("jadeRoof", [cx, y + 2.35, 1.0], width + 4.0, depth + 3.5, 1.7);
-    b.box("gold", [cx, y + 4.1, 1.0], [0.18, 0.18, depth * 0.58]);
+    b.roof("dark", [cx, y + 2.23, 1], width + 4.08, depth + 3.55, 1.72);
+    b.roof("jadeRoof", [cx, y + 2.4, 1], width + 4, depth + 3.5, 1.7);
+    b.box(tier === 3 ? "gold" : "dark", [cx, y + 4.11, 1], [.23, .18, (depth + 3.5) * .53]);
+    if (!lowPower) {
+      for (const side of [-1, 1]) {
+        b.box("gold", [faceX - 1.8, y + 2.7, 1 + side * (depth / 2 + 1.58)], [.52, .16, .43], [side * .19, 0, -.16]);
+      }
+    }
   }
   // Shachihoko dorés emblématiques au sommet du donjon.
   for (const side of [-1, 1]) {
@@ -982,18 +1255,22 @@ function wano(b: Builder, lowPower: boolean) {
   }
 
   // 5. Pont arqué vermillon (Taiko-bashi) au-dessus d'un ruisseau fleuri + Grand Torii vermillon.
-  b.box("water", [-12.5, 0.14, -9.5], [4.2, 0.14, 14.0]);
+  const brookY = sampleMaxTerrainHeight(3, SET_PIECE_OFFSET_X - 15.1, SET_PIECE_OFFSET_X - 10.1, -17.5, -4.5) + .08;
+  b.box("rock", [-12.65, brookY / 2 - .04, -11.2], [4.9, brookY + .15, 12.8]);
+  b.box("water", [-12.65, brookY + .03, -11.2], [4.35, .09, 12.5]);
+  const rails: [Point[], Point[]] = [[], []];
   for (let i = 0; i < 11; i++) {
     const x = -16.2 + i * 0.72, y = 0.78 + Math.sin((i / 10) * Math.PI) * 1.35;
-    b.box("wood", [x, y, -9.5], [0.78, 0.22, 3.2]);
+    b.box(i % 3 ? "wood" : "elbafBark", [x, y, -9.5], [.78, .22, 3.2], [0, 0, Math.cos(i * Math.PI / 10) * .42]);
     for (const side of [-1, 1]) {
-      b.box("vermilion", [x, y + 1.08, -9.5 + side * 1.56], [0.76, 0.16, 0.18]);
+      rails[side === -1 ? 0 : 1].push([x, y + 1.12, -9.5 + side * 1.56]);
       if (i % 2 === 0) {
         b.box("vermilion", [x, y + 0.58, -9.5 + side * 1.56], [0.16, 1.28, 0.16]);
         if (!lowPower && (i === 0 || i === 10)) b.sphere("gold", [x, y + 1.26, -9.5 + side * 1.56], 0.15);
       }
     }
   }
+  for (const rail of rails) b.curve("vermilion", rail, .14, 13);
   for (const ax of [-16.2, -9.0]) {
     b.box("rockLight", [ax, 0.4, -9.5], [0.95, 0.85, 3.3]);
   }
@@ -1037,26 +1314,55 @@ function wano(b: Builder, lowPower: boolean) {
   }
 }
 
+function drumCottage(b: Builder, x: number, y: number, z: number, size: number, facingX: 1 | -1, lowPower: boolean, plaster: boolean) {
+  const frontX = x + facingX * size * 1.68;
+  b.box("rock", [x, y + size * .14, z], [size * 3.48, size * .48, size * 3.64]);
+  b.box(plaster ? "castle" : "wood", [x, y + size * 1.45, z], [size * 3.3, size * 2.45, size * 3.5]);
+  b.roof("dark", [x, y + size * 2.66, z], size * 4.24, size * 4.48, size * 1.62);
+  b.roof("snow", [x - size * .04, y + size * 2.79, z - size * .03], size * 4.12, size * 4.34, size * 1.61);
+  b.box("wood", [frontX, y + 1.08 * size, z - .62 * size], [.15, 1.55 * size, .75 * size]);
+  b.box("wood", [frontX, y + 1.54 * size, z + .59 * size], [.14, .87 * size, .98 * size]);
+  b.box("lamp", [frontX + facingX * .08, y + 1.54 * size, z + .59 * size], [.10, .63 * size, .74 * size]);
+  b.box("wood", [frontX + facingX * .13, y + 1.54 * size, z + .59 * size], [.08, .68 * size, .10]);
+  b.box("rock", [x - facingX * .75 * size, y + 3.77 * size, z + .85 * size], [.46 * size, 1.16 * size, .54 * size]);
+  b.box("snow", [x - facingX * .75 * size, y + 4.37 * size, z + .85 * size], [.56 * size, .15, .65 * size]);
+  if (!lowPower) {
+    b.sphere("cloudShade", [x - facingX * .69 * size, y + 4.95 * size, z + .91 * size], .35 * size, [1.12, .7, 1.08], 8);
+    b.sphere("cloud", [x - facingX * .35 * size, y + 5.32 * size, z + 1.23 * size], .45 * size, [1.2, .60, 1.04], 8);
+  }
+}
+
 function drum(b: Builder, lowPower: boolean) {
-  // The Drum Rockies have narrow walls, flared snow crowns and vertical
-  // buttresses. Their unequal heights leave a clear outline for the castle.
+  // Sheer cliff stacks with slate bands, flared cornices and irregular ice tongues.
   const mesas: [number, number, number, number][] = [[0, 0, 26, 5.4], [-10.5, 7, 17.5, 4.6], [10, -6, 21.5, 4.9], [9, 10, 13.5, 4.1]];
-  for (const [x, z, height, radius] of mesas) {
-    b.cylinder("rock", [x, height / 2, z], radius * 0.9, radius * 1.1, height, 11);
-    b.cylinder("rockLight", [x, height - 1.3, z], radius * 1.08, radius * 0.87, 2.2, 11);
-    b.cylinder("snow", [x, height + 0.15, z], radius * 1.15, radius * 1.13, 0.85, 12);
-    b.dome("snow", [x, height + 0.55, z], radius * 1.12, [1, 0.12, 1]);
-    const ribs = lowPower ? 6 : 11;
-    for (let rib = 0; rib < ribs; rib++) {
-      const a = rib / ribs * Math.PI * 2;
-      const offset = radius * 0.9;
-      b.cylinder(rib % 3 ? "rock" : "rockLight", [x + Math.cos(a) * offset, height * 0.44, z + Math.sin(a) * offset], 0.3, 0.65, height * 0.84, 5);
-      if (!lowPower) b.cylinder("snow", [x + Math.cos(a) * radius, height - 1.0 - (rib % 3) * 0.3, z + Math.sin(a) * radius], 0.13, 0, 2 + rib % 3, 5);
+  for (const [i, [x, z, height, radius]] of mesas.entries()) {
+    const phase = i * 1.4 + .55;
+    const depth = 1.05 - i * .06;
+    sculptedCrag(b, x, z, depth, phase, [
+      [-.36, radius * 1.32, .03, "dark"], [height * .17, radius * 1.05, .72, "rock"],
+      [height * .39, radius * .96, .64, "rock"], [height * .57, radius * .92, .8, "rockLight"],
+      [height * .62, radius * .89, .78, "rock"], [height * .81, radius * .9, .55, "rockLight"],
+      [height - 1.46, radius * 1.035, .68, "castle"], [height - .73, radius * 1.12, .35, "snow"],
+      [height + .35, radius * 1.15, .24, "snow"], [height + .59, radius * .95, .12, "snow"],
+    ], lowPower ? 10 : 24);
+    if (!lowPower) {
+      for (let talus = 0; talus < 3; talus++) {
+        const a = 1.8 + talus * .91 + i * .67;
+        const rx = x + Math.cos(a) * radius * 1.14, rz = z + Math.sin(a) * radius * 1.14 * depth;
+        sculptedCrag(b, rx, rz, 1, phase + talus, [
+          [-.33, radius * .5, .15, "rock"], [.82 + .25 * talus, radius * .39, .2, "castle"],
+          [1.57 + .30 * talus, radius * .12, .08, "snow"],
+        ], 7);
+      }
     }
   }
   // Kureha's isolated castle, perched on the tallest snowy mesa.
-  const base = 26.8;
+  const base = 26.49;
+  b.box("rockLight", [0, base + .23, 0], [8.35, .63, 6.65]);
   b.box("castle", [0, base + 2.2, 0], [7.1, 4.4, 5.8]);
+  b.box("rockLight", [-3.6, base + 3.98, 0], [.38, .31, 5.95]);
+  b.box("castle", [-3.62, base + 4.4, 0], [.42, .39, 5.9]);
+  for (const z of [-2.4, -1.2, 0, 1.2, 2.4]) b.box("castle", [-3.65, base + 4.72, z], [.52, .47, .56]);
   b.roof("dark", [0, base + 4.5, 0], 8.3, 6.8, 2.2);
   b.roof("snow", [0, base + 4.62, 0], 7.8, 6.5, 2.1);
   const towers: [number, number, number][] = [[-3.4, -2.3, 7.4], [-3.4, 2.3, 6.6], [3.4, -2.3, 8.5], [3.4, 2.3, 7.3]];
@@ -1065,13 +1371,16 @@ function drum(b: Builder, lowPower: boolean) {
     b.cylinder("snow", [x, base + height - 0.2, z], 1.4, 1.4, 0.4, 10);
     b.cylinder("dark", [x, base + height + 1.15, z], 0, 1.65, 2.5, 10);
     b.cylinder("snow", [x, base + height + 1.6, z], 0, 1.2, 1.7, 10);
-    arch(b, x - 1.08, base + height * 0.63, z, 0.44, 1.3, "castle");
-    if (!lowPower) b.box("lamp", [x - 1.12, base + height * 0.66, z], [0.06, 0.78, 0.3]);
+    b.cylinder("rockLight", [x, base + height * .44, z], 1.27, 1.31, .23, 10);
+    arch(b, x - 1.13, base + height * .61, z, .6, 1.37, "rockLight");
+    b.box("lamp", [x - 1.18, base + height * .61 + .55, z], [.065, .7, .38]);
+    if (!lowPower) b.cylinder("metal", [x, base + height + 2.7, z], .07, .11, .65, 6);
   }
   b.cylinder("castle", [1, base + 5.5, 0], 1.35, 1.6, 11, 10);
+  b.cylinder("rockLight", [1, base + 10.77, 0], 1.57, 1.37, .44, 10);
   b.cylinder("dark", [1, base + 12.3, 0], 0, 2.0, 3.5, 10);
   b.cylinder("snow", [1, base + 12.9, 0], 0, 1.45, 2.5, 10);
-  if (!lowPower) b.box("lamp", [-0.46, base + 8.6, 0], [0.08, 1.1, 0.55]);
+  b.box("lamp", [-.45, base + 8.65, 0], [.12, 1.15, .55]);
   // Drapeau pirate de sakura du Dr. Hiriluk au sommet du donjon.
   b.cylinder("metal", [1, base + 15.8, 0], 0.08, 0.1, 3.8, 6);
   b.box("dark", [1, base + 16.6, 1.25], [0.1, 1.65, 2.4]);
@@ -1079,54 +1388,41 @@ function drum(b: Builder, lowPower: boolean) {
   for (const [py, pz] of [[0.38, 0], [-0.38, 0], [0, 0.38], [0, -0.38]]) {
     b.sphere("blossomLight", [0.92, base + 16.6 + py, 1.25 + pz], 0.2);
   }
-  // Le Miracle des Cerisiers du Dr. Hiriluk : nuage géant de neige rose en fleurs couronnant les Monts Drum !
-  const sakuraPuffs: Array<[number, number, number, number, number, MaterialKey]> = [
-    [-4.5, base + 13.5, -5.2, 4.4, 2.1, "blossomLight"],
-    [4.8, base + 14.2, -4.6, 4.8, 2.2, "blossom"],
-    [-3.8, base + 14.8, 5.4, 4.2, 2.0, "blossom"],
-    [5.2, base + 13.2, 5.2, 4.6, 2.1, "blossomLight"],
-    [0.5, base + 16.5, -6.5, 3.8, 1.8, "blossomLight"],
-    [-6.8, base + 11.2, 0.8, 3.6, 1.7, "blossom"],
-    [7.2, base + 11.8, 0.5, 3.9, 1.8, "blossomLight"],
-  ];
-  for (const [px, py, pz, pr, ph, mat] of sakuraPuffs.filter((_, i) => !lowPower || i % 2 === 0)) {
-    b.sphere(mat, [px, py, pz], pr, [1.25, ph / pr, 1.15]);
+  // Hiriluk's blossom snow drifts behind the keep; the roof and flag stay unobstructed.
+  for (const [px, py, pz, width] of [[5.6, 12.82, -11.8, 2.15], [6.2, 13.37, -8.8, 2.68], [7, 14.11, -5.7, 3.05], [8.4, 13.91, -2.1, 2.74], [8.4, 13.24, 1.8, 2.40]]) {
+    b.sphere("blossomLight", [px, base + py, pz], 1, [1.63, .77, width], 9);
+    if (!lowPower) b.sphere("blossom", [px + .39, base + py - .26, pz + 1.05], 1, [1.23, .42, width * .64], 9);
+  }
+  if (!lowPower) {
+    for (let i = 0; i < 13; i++) {
+      const z = i * 1.85 - 11.3;
+      const y = base + 12.6 - Math.abs(z) * .19 + Math.sin(i * 3.17) * 1.58;
+      b.box(i % 3 ? "blossomLight" : "blossom", [-5.7 + Math.sin(i * 2.3) * .89, y, z], [.09, .18 + i % 2 * .10, .25], [i * .68, i * .57, 0]);
+    }
   }
   arch(b, -3.62, base + 0.2, 0, 1.6, 3.1, "castle");
   for (const z of [-2.2, 2.2]) {
     arch(b, -3.64, base + 2.3, z, 0.62, 1.6, "castle");
     if (!lowPower) b.box("lamp", [-3.68, base + 2.75, z], [0.06, 0.85, 0.42]);
   }
-  // A winding, pale path and little snowbound village (Bighorn) give the sheer heights scale.
-  b.curve("snow", [[-16, 0.4, -14], [-13, 0.5, -7], [-16, 0.4, 0], [-12, 0.6, 11]], 1.0, 20);
+  // Compact Bighorn cottages give the mountains and the cable car a visible sense of scale.
+  const cottages: Array<[number, number, number, boolean]> = [[-11.2, -12.6, 1.08, false], [-6.0, -14.4, .94, true], [-13.9, 12.6, .96, false], [-7.3, 15.3, .88, true]];
+  for (const [x, z, size, plaster] of cottages.slice(0, lowPower ? 2 : 4)) {
+    const y = sceneryTerrainHeight(4, SET_PIECE_OFFSET_X + x, z) - .07;
+    drumCottage(b, x, y, z, size, -1, lowPower, plaster);
+  }
   if (!lowPower) {
-    // 5 chalets enneigés du village de Bighorn avec fenêtres chaleureuses et cheminées fumantes.
-    const cottages: Array<[number, number, boolean]> = [
-      [-10.2, -12.4, false],
-      [-5.4, -10.8, true],
-      [-0.6, -12.6, false],
-      [-12.8, 9.6, true],
-      [-7.6, 12.8, false],
-    ];
-    for (const [x, z, woodWall] of cottages) {
-      b.box(woodWall ? "wood" : "castle", [x, 1.3, z], [3.3, 2.6, 3.5]);
-      b.roof("dark", [x, 2.6, z], 4.1, 4.4, 1.6);
-      b.roof("snow", [x, 2.74, z], 4.0, 4.3, 1.6);
-      b.box("lamp", [x - 1.68, 1.4, z], [0.1, 0.72, 0.8]);
-      b.box("rock", [x + 0.8, 3.7, z + 0.6], [0.45, 1.2, 0.55]);
-      b.sphere("cloudShade", [x + 0.8, 4.7, z + 0.6], 0.48, [1.1, 0.8, 1.1]);
-    }
-    // Pétales de neige rose d'Hiriluk déposés sur les sommets des Monts Drum voisins.
-    b.sphere("blossomLight", [-10.5, 18.25, 7], 3.8, [1.15, 0.14, 1.15]);
-    b.sphere("blossomLight", [10, 22.25, -6], 4.0, [1.15, 0.14, 1.15]);
     // Téléphérique du mont Drum : gare de départ, câble, bras porteur et cabine rouge éclairée.
-    b.box("rock", [-13.5, 2.1, -5.5], [2.0, 4.2, 2.0]);
-    b.box("metal", [-13.5, 4.3, -5.5], [2.2, 0.32, 2.2]);
-    b.sphere("lamp", [-14.55, 3.6, -5.5], 0.24);
+    b.box("rock", [-13.5, 2.1, -5.5], [2.7, 4.2, 2.6]);
+    b.roof("dark", [-13.5, 4.05, -5.5], 3.1, 3.05, .72);
+    b.roof("snow", [-13.5, 4.12, -5.5], 3.06, 3.01, .72);
+    b.sphere("lamp", [-14.88, 3.1, -5.5], .24, [1, 1, 1], 8);
     b.curve("metal", [[-13.5, 4.3, -5.5], [-8.5, 15.2, -2.5], [-3.8, base + 1.5, -0.5]], 0.08, 16);
-    b.cylinder("metal", [-8.5, 14.85, -2.5], 0.08, 0.08, 0.75, 6);
-    b.box("vermilion", [-8.5, 13.7, -2.5], [1.65, 1.65, 1.85]);
-    b.box("lamp", [-9.35, 13.8, -2.5], [0.08, 0.6, 1.05]);
+    b.cylinder("metal", [-8.5, 14.85, -2.5], .08, .08, .75, 6);
+    b.box("vermilion", [-8.5, 13.7, -2.5], [1.73, 1.57, 1.99]);
+    b.box("dark", [-8.5, 14.46, -2.5], [1.92, .23, 2.16]);
+    b.box("lamp", [-9.4, 13.9, -2.5], [.09, .60, 1.37]);
+    b.box("vermilion", [-9.48, 13.9, -2.5], [.12, .65, .18]);
   }
 }
 
@@ -1140,8 +1436,8 @@ function eggheadTower(b: Builder, x: number, z: number, radius: number, height: 
   drum(body, .62, .96, 1.02, .18);
   drum(trim, .71, 1, .96, .04);
   b.dome(body, [x, height * .7, z], radius * .97, [1, height * .29 / radius, 1]);
-  for (const y of [.23, .405, .555, .685]) b.ring(trim, [x, height * y, z], radius * .99, .052 * radius);
-  const pillars = lowPower ? 8 : 12;
+  for (const y of [.23, .405, .555, .685]) drum(trim, y, 1.035, 1.045, .023);
+  const pillars = lowPower ? 7 : 10;
   for (let i = 0; i < pillars; i++) {
     const a = i * Math.PI * 2 / pillars;
     b.box(trim, [x + Math.cos(a) * radius * 1.01, height * .48, z + Math.sin(a) * radius * 1.01],
@@ -1185,15 +1481,59 @@ function eggheadTube(b: Builder, points: Point[], radius: number, lowPower: bool
 
 function eggheadPalm(b: Builder, x: number, z: number, height: number, lowPower: boolean, yBase = 0) {
   b.curve("peach", [[x, yBase, z], [x + .22, yBase + height * .44, z - .13], [x + .65, yBase + height, z]], height * .064, 8);
-  const leaves = lowPower ? 4 : 6;
+  const leaves = lowPower ? 5 : 7;
   for (let i = 0; i < leaves; i++) {
     const a = i * Math.PI * 2 / leaves;
-    const dx = Math.cos(a), dz = Math.sin(a);
-    b.add(new THREE.SphereGeometry(1, b.distantLod ? 5 : 8, b.distantLod ? 3 : 5), i % 2 ? "leafLight" : "leaf",
-      [x + .65 + dx * height * .27, yBase + height + .1, z + dz * height * .27],
-      [0, -a, -.22], [height * .42, height * .044, height * .13]);
+    const length = height * (.46 + i % 3 * .075);
+    const points = [
+      0, 0, 0, length * .31, .18, -length * .13, length * .54, .33, 0,
+      0, 0, 0, length * .54, .33, 0, length * .31, .18, length * .13,
+      length * .31, .18, -length * .13, length * .75, .03, -length * .09, length * .54, .33, 0,
+      length * .31, .18, length * .13, length * .54, .33, 0, length * .75, .03, length * .09,
+      length * .54, .33, 0, length * .75, .03, -length * .09, length, -.38, 0,
+      length * .54, .33, 0, length, -.38, 0, length * .75, .03, length * .09,
+    ];
+    const geometry = new THREE.BufferGeometry();
+    const bothFaces = points.slice();
+    for (let face = 0; face < points.length; face += 9) {
+      bothFaces.push(...points.slice(face, face + 3), ...points.slice(face + 6, face + 9), ...points.slice(face + 3, face + 6));
+    }
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(bothFaces, 3));
+    b.add(geometry, i % 2 ? "leafLight" : "leaf", [x + .65, yBase + height, z], [0, -a, (i % 3 - 1) * .2]);
   }
-  b.sphere("eggOrange", [x + .64, yBase + height - .1, z], height * .08);
+}
+
+function eggheadResearchWing(b: Builder, x: number, y: number, z: number, length: number, height: number,
+  accent: MaterialKey, front: number, lowPower: boolean) {
+  const segments = lowPower ? 10 : 14;
+  const footprint = (material: MaterialKey, level: number, thickness: number, width: number, depth: number) =>
+    b.add(new THREE.CylinderGeometry(.96, 1, thickness, segments), material,
+      [x, y + level, z], [0, 0, 0], [depth, 1, width]);
+  footprint("eggIndigo", height * .15, height * .3, length * .51, length * .23);
+  footprint("snow", height * .43, height * .39, length * .52, length * .245);
+  footprint("eggWindow", height * .67, height * .24, length * .5, length * .231);
+  footprint(accent, height * .82, height * .11, length * .52, length * .248);
+  b.dome("snow", [x, y + height * .86, z], 1, [length * .245, height * .23, length * .50]);
+  for (const fraction of lowPower ? [-.64, .64] : [-.75, -.38, .38, .75]) {
+    const face = x + front * length * .237 * Math.sqrt(1 - fraction * fraction);
+    b.box(accent, [face, y + height * .68, z + fraction * length * .48], [.23, height * .26, .21]);
+  }
+  const entrance = x + front * length * .236;
+  b.box("eggIndigo", [entrance, y + height * .2, z], [.25, height * .4, length * .14]);
+  b.box("snow", [entrance + front * .38, y + height * .425, z], [1.32, .25, length * .25]);
+  b.box("eggAqua", [entrance + front * .63, y + height * .31, z], [.47, .12, length * .21]);
+  if (!lowPower) {
+    b.box("dark", [x, y + height * 1.02, z - length * .17], [length * .16, .15, length * .32], [0, 0, -.12 * front]);
+    for (const panel of [-.27, -.19, -.11, -.03]) {
+      b.box("eggAqua", [x, y + height * 1.04, z + length * panel], [length * .146, .105, length * .07], [0, 0, -.12 * front]);
+    }
+  }
+}
+
+function eggheadWalkLight(b: Builder, x: number, y: number, z: number) {
+  b.cylinder("eggIndigo", [x, y + .24, z], .23, .3, .48, 8);
+  b.cylinder("eggWindow", [x, y + .54, z], .17, .205, .2, 8);
+  b.cylinder("snow", [x, y + .7, z], .24, .26, .14, 8);
 }
 
 const VEGAPUNK_LETTERS = {
@@ -1225,18 +1565,43 @@ function vegapunkSign(b: Builder, x: number, y: number, z: number, unit: number)
 }
 
 function egghead(b: Builder, lowPower: boolean) {
-  b.box("snow", [-5.9, .21, 0], [13, .42, 44]);
-  // Au fond, le laboratoire sur son nuage dépasse la Fabriophase.
-  for (let i = 0; i < (lowPower ? 8 : 12); i++) {
-    const a = i * Math.PI * 2 / (lowPower ? 8 : 12);
-    b.sphere(i % 3 ? "cloud" : "cloudShade", [5.4 + Math.cos(a) * 5.3, 20.6 + Math.sin(i * 1.8) * .5,
-      -2 + Math.sin(a) * 8], 3.35, [1, .63, 1.1]);
+  b.add(new THREE.CylinderGeometry(.98, 1, .68, 20), "eggIndigo", [-1.6, .14, 0], [0, 0, 0], [13.7, 1, 24.1]);
+  b.add(new THREE.CylinderGeometry(.97, 1, .31, 20), "snow", [-1.6, .56, 0], [0, 0, 0], [13.45, 1, 23.8]);
+  b.add(new THREE.CylinderGeometry(1, 1, .19, 20), "eggMint", [-3.6, .77, 0], [0, 0, 0], [9.5, 1, 18.5]);
+  b.cylinder("eggIndigo", [-7.1, .91, 0], 5.85, 6, .29, 20);
+  b.cylinder("snow", [-7.1, 1.09, 0], 5.62, 5.78, .23, 20);
+  b.ring("eggAqua", [-7.1, 1.23, 0], 4.73, .09);
+  for (let i = 0; i < 4; i++) {
+    b.box(i % 2 ? "eggAqua" : "eggIndigo", [-12.03 - i * .83, .67 - i * .135, 0],
+      [1.05, .45, 5.7 - i * .64]);
   }
-  b.sphere("cloud", [5.2, 21.2, -2], 7.1, [1, .49, 1.25]);
-  b.sphere("snow", [5, 26, -2], 4.75, [1, 1.36, 1.05], 18);
-  b.ring("eggAqua", [5, 24.2, -2], 4.56, .12, [1.48, .15, -.16]);
-  b.dome("eggRed", [5, 31.8, -2], 1.34, [1, .74, 1]);
-  b.curve("eggYellow", [[5, 32.25, -2], [5.1, 33.35, -2.02], [5.58, 33.8, -2.21]], .14, 8);
+  for (const z of [-17, -11, 11, 17]) {
+    const x = Math.abs(z) > 15 ? -10.2 : -12.4;
+    eggheadWalkLight(b, x, .71, z);
+  }
+
+  // Le laboratoire forme la silhouette haute, avec sa passerelle suspendue et sa verrière.
+  const labX = 3.3, labZ = -1.6;
+  for (const [dx, dy, dz, size] of [
+    [1, -.62, -6.9, 3.5], [-2.5, -.8, -3.2, 3.1], [-3.5, -.82, 2.5, 3.5], [.43, -.6, 6.7, 3.35],
+    [4.3, .04, 4.1, 3], [4.1, .1, -3.8, 3.4],
+  ]) {
+    b.sphere(dy < -.5 ? "cloudShade" : "cloud", [labX + dx, 20.9 + dy, labZ + dz], size, [1.18, .52, 1.24], 10);
+  }
+  b.sphere("cloud", [labX, 21.5, labZ], 6.65, [1.12, .43, 1.41], 14);
+  b.add(new THREE.CylinderGeometry(.93, 1, .56, 18), "eggIndigo", [labX, 23.64, labZ], [0, 0, 0], [6.8, 1, 7.1]);
+  b.add(new THREE.CylinderGeometry(.98, 1, .37, 18), "eggAqua", [labX, 24.05, labZ], [0, 0, 0], [6.98, 1, 7.24]);
+  b.sphere("snow", [labX, 27.1, labZ], 4.9, [1, 1.43, 1.01], 20);
+  b.ring("eggIndigo", [labX, 25.8, labZ], 4.88, .18, [1.56, .05, -.14]);
+  b.ring("eggAqua", [labX, 26.2, labZ], 4.855, .105, [1.56, .05, -.14]);
+  b.cylinder("eggIndigo", [labX - 4.65, 27.65, labZ], 1.38, 1.38, .49, 14, [0, 0, Math.PI / 2]);
+  b.cylinder("eggWindow", [labX - 4.95, 27.65, labZ], 1.08, 1.08, .18, 14, [0, 0, Math.PI / 2]);
+  for (const z of [-.78, -.39, 0, .39, .78]) {
+    b.box("eggAqua", [labX - 5.06, 27.65, labZ + z], [.09, 1.94 * Math.sqrt(1 - z * z), .07]);
+  }
+  b.dome("eggRed", [labX, 33.62, labZ], 1.68, [1, .74, 1]);
+  b.curve("eggYellow", [[labX, 34, labZ], [labX + .02, 35, labZ], [labX - .58, 35.6, labZ - .65]], .13, 8);
+  b.sphere("eggRed", [labX - .58, 35.6, labZ - .65], .22, [1, 1, 1], 8);
 
   eggheadTower(b, -6.6, -15.5, 4.8, 14.8, "eggCobalt", "eggIndigo", lowPower);
   b.cylinder("eggYellow", [-6.6, 16.1, -15.5], .22, 1.18, 2.95, 12);
@@ -1251,10 +1616,18 @@ function egghead(b: Builder, lowPower: boolean) {
   b.ring("eggWindow", [-5.2, 19.6, 16], 3.41, .13);
 
   // Le globe et sa signalétique Vegapunk donnent un repère au milieu des tours.
-  b.cylinder("eggRed", [-4.5, 2.8, 0], 2.1, 2.75, 5.6, 16);
-  b.cylinder("eggIndigo", [-4.5, 5.8, 0], 2.56, 2.1, 1.2, 16);
+  b.cylinder("eggIndigo", [-4.5, 1.68, 0], 3.03, 3.25, .48, 16);
+  b.cylinder("eggRed", [-4.5, 3.63, 0], 2.1, 2.75, 3.43, 16);
+  b.cylinder("eggIndigo", [-4.5, 5.42, 0], 2.56, 2.1, .92, 16);
+  b.cylinder("eggWindow", [-4.5, 5.93, 0], 2.3, 2.53, .42, 16);
+  b.cylinder("snow", [-4.5, 6.26, 0], 1.86, 2.39, .32, 16);
   b.cylinder("snow", [-4.5, 10.25, 0], .72, 1.08, 8.3, 12);
-  b.curve("eggRed", [[-5.48, 6.6, .62], [-5.5, 8.85, -.72], [-5.24, 11.1, .66], [-5.15, 14.0, -.48]], .21, 16);
+  for (const z of [-1.42, 1.42]) {
+    b.curve("eggIndigo", [[-5.68, 6.24, z], [-5.4, 8.43, z * .68], [-5.05, 11.1, z * .55],
+      [-5.36, 13.86, z]], .21, 10);
+    b.curve("eggAqua", [[-5.84, 6.4, z], [-5.57, 8.43, z * .68], [-5.22, 11.1, z * .55],
+      [-5.52, 13.82, z]], .068, 10);
+  }
   b.cylinder("eggOrange", [-4.5, 14.2, 0], 3.16, 1.1, 1.28, 16);
   b.sphere("eggAqua", [-4.5, 17.1, 0], 3.24, [1, 1.04, 1], 18);
   b.ring("eggIndigo", [-4.5, 15.0, 0], 3.07, .2);
@@ -1263,28 +1636,27 @@ function egghead(b: Builder, lowPower: boolean) {
   b.cylinder("eggYellow", [-4.5, 20.68, 0], .08, .15, 1.4, 8);
   b.ring("eggOrange", [-4.5, 21.1, 0], .7, .055, [1.08, .18, .22]);
 
-  // Un anneau suspendu encadre une capsule et rappelle les enseignes de la ville.
-  b.ring("eggAqua", [-6.6, 18.7, 8.6], 3.45, .22, [1.1, .28, -.21]);
-  b.ring("eggWindow", [-6.6, 18.7, 8.6], 3.5, .063, [1.1, .28, -.21]);
-  b.sphere("eggRed", [-6.6, 18.65, 8.6], 1.22, [1, .81, 1]);
-  b.dome("snow", [-6.6, 18.83, 8.6], 1.2, [1, .55, 1]);
-  b.box("eggWindow", [-7.76, 18.64, 8.6], [.12, .22, .63]);
-
-  eggheadTower(b, 3.9, -27, 3.65, 10.8, "eggMint", "eggAqua", lowPower);
-  eggheadTower(b, 3.7, 28.2, 3.6, 10.8, "snow", "eggAqua", lowPower);
-  eggheadTower(b, 6.5, -11.2, 3.05, 11.4, "eggOrange", "eggYellow", lowPower);
-  eggheadTower(b, 7, -.6, 3.2, 13.2, "eggMint", "eggAqua", lowPower);
-  eggheadTower(b, 7.6, 17, 3.25, 10, "eggAqua", "eggIndigo", lowPower);
+  // Les ailes basses et allongées laissent les deux tours colorées dominer la Fabriophase.
+  eggheadResearchWing(b, 3.7, .07, -27.6, 10.8, 8.1, "eggAqua", -1, lowPower);
+  eggheadResearchWing(b, 3.8, .06, 27.8, 11.8, 8.6, "eggOrange", -1, lowPower);
+  eggheadResearchWing(b, 6, .72, -10.2, 10.5, 10.65, "eggCobalt", -1, lowPower);
+  eggheadResearchWing(b, 6.7, .72, 7.35, 12.5, 9.4, "eggMint", -1, lowPower);
   if (!lowPower) {
-    eggheadTower(b, 6.1, 7.3, 2.9, 11.2, "eggRed", "eggOrange", lowPower);
-    eggheadTower(b, 1.3, -34, 2.65, 7.8, "eggOrange", "eggYellow", lowPower);
-    eggheadTower(b, -.4, -7.1, 2.05, 6.6, "eggRed", "eggOrange", lowPower);
+    eggheadResearchWing(b, -.7, .08, -37, 7.3, 4.55, "eggOrange", -1, false);
+    eggheadResearchWing(b, -.3, .08, 38.2, 8.65, 5.3, "eggCobalt", -1, false);
   }
 
-  eggheadTube(b, [[-6.7, 10.8, -18.4], [-10, 10.82, -12.2], [-10.6, 13.5, -6], [-8.9, 13, 2.2],
-    [-9.2, 10.1, 10.2], [-7.25, 10.1, 14.2]], .72, lowPower);
-  eggheadTube(b, [[2.4, 8.6, -27], [-2.55, 9.65, -23], [-6.7, 11.4, -18.6]], .64, lowPower);
-  eggheadTube(b, [[-5.3, 15, 16], [-9.3, 14.9, 21], [-6, 12.8, 26], [.7, 8.55, 28]], .65, lowPower);
+  eggheadTube(b, [[-6.7, 10.8, -18.4], [-10, 10.82, -12.2], [-10.6, 12.62, -6], [-8.9, 12.3, 2.2],
+    [-9.2, 10.1, 10.2], [-7.25, 10.1, 14.2]], .78, lowPower);
+  eggheadTube(b, [[2.4, 7.33, -27], [-2.55, 9.65, -23], [-6.7, 11.4, -18.6]], .64, lowPower);
+  eggheadTube(b, [[-5.3, 15, 16], [-9.3, 14.9, 21], [-6, 12.8, 26], [1.35, 7.72, 28]], .65, lowPower);
+  for (const [x, y, z] of [[-10, 10.16, -12.2], [-9.2, 9.45, 10.2], [-6, 12.19, 26]]) {
+    b.cylinder("snow", [x, y / 2, z], .24, .38, y, 10);
+    b.box("eggIndigo", [x, y, z], [1.26, .27, .7]);
+    b.cylinder("eggAqua", [x, .85, z], .39, .52, 1.17, 10);
+  }
+  b.sphere("eggRed", [-10.6, 12.62, -6], .66, [.78, .85, 1.54], 10);
+  b.sphere("eggWindow", [-10.67, 12.8, -6], .48, [.83, .81, 1.48], 10);
 }
 
 function elbafBeam(b: Builder, material: MaterialKey, start: Point, end: Point, radius: number, taper = .8) {
@@ -1298,19 +1670,52 @@ function elbafBeam(b: Builder, material: MaterialKey, start: Point, end: Point, 
 function elbafTerrace(b: Builder, x: number, z: number, floor: number, top: number,
   width: number, length: number, lowPower: boolean) {
   const height = top - floor;
-  const sides = lowPower ? 9 : 13;
-  b.add(new THREE.CylinderGeometry(.92, 1.07, height, sides), "elbafCliff",
-    [x, floor + height / 2, z], [0, .12, 0], [width, 1, length]);
-  b.add(new THREE.CylinderGeometry(.94, .98, .5, sides), "foliageDeep",
-    [x, top - .2, z], [0, .12, 0], [width, 1, length]);
-  b.add(new THREE.CylinderGeometry(.93, .94, .23, sides), "elbafGrass",
-    [x, top + .055, z], [0, .12, 0], [width, 1, length]);
-  for (let i = 0; i < sides; i++) {
-    const angle = (i + .35) * Math.PI * 2 / sides;
-    const ridge = i % 3;
-    b.add(new THREE.CylinderGeometry(.65, 1.13, height * (.73 + ridge * .08), 5), ridge ? "elbafCliff" : "sandstone",
-      [x + Math.cos(angle) * width * .93, floor + height * (.43 + ridge * .024), z + Math.sin(angle) * length * .93],
-      [.07 * Math.sin(angle), -angle, .2 * Math.cos(angle)], [width * .13, 1, length * .115]);
+  const sides = b.distantLod ? 9 : lowPower ? 11 : 17;
+  const profile = [
+    { y: floor, radius: 1.11, relief: .12 },
+    { y: floor + height * .21, radius: 1.035, relief: .115 },
+    { y: floor + height * .33, radius: .968, relief: .09 },
+    { y: floor + height * .62, radius: .94, relief: .068 },
+    { y: floor + height * .73, radius: .975, relief: .077 },
+    { y: top - .38, radius: .948, relief: .055 },
+    { y: top - .18, radius: .959, relief: .048 },
+    { y: top + .15, radius: .935, relief: .043 },
+  ];
+  const point = (layer: number, edge: number): Point => {
+    const angle = edge * Math.PI * 2 / sides;
+    const { y, radius, relief } = profile[layer];
+    const rib = Math.cos(angle * 5 + z * .089) * .68 + Math.sin(angle * 8 + x * .15) * .32;
+    const span = radius + rib * relief;
+    const uneven = layer > 0 && layer < 5 ? Math.sin(angle * 2 + z + layer * .32) * height * .038 : 0;
+    return [x + Math.cos(angle) * width * span, y + uneven, z + Math.sin(angle) * length * span];
+  };
+  const faces = new Map<MaterialKey, number[]>();
+  const addFace = (material: MaterialKey, ...points: Point[]) => {
+    const vertices = faces.get(material) ?? [];
+    for (const vertex of points) vertices.push(...vertex);
+    faces.set(material, vertices);
+  };
+  for (let layer = 0; layer < profile.length - 1; layer++) {
+    for (let edge = 0; edge < sides; edge++) {
+      const a = point(layer, edge), d = point(layer + 1, edge);
+      const c = point(layer + 1, edge + 1), e = point(layer, edge + 1);
+      let material: MaterialKey = "elbafCliff";
+      if (layer >= 5) material = layer === 5 ? "foliageDeep" : "leaf";
+      else if (layer === 1 && edge % 4 === 1) material = "rockLight";
+      else if (layer === 1 && edge % 4 === 2) material = "rock";
+      else if (layer === 3 && edge % 4 < 2) material = "sandstone";
+      else if ((edge + layer) % 7 === 0) material = "rock";
+      addFace(material, a, d, e, e, d, c);
+    }
+  }
+  for (let edge = 0; edge < sides; edge++) {
+    const layer = profile.length - 1;
+    addFace("elbafGrass", [x, top + .15, z], point(layer, edge + 1), point(layer, edge));
+  }
+  for (const [material, vertices] of faces) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+    b.add(geometry, material, [0, 0, 0]);
   }
 }
 
@@ -1349,44 +1754,69 @@ function elbafLodge(b: Builder, x: number, y: number, z: number, size: number, l
 function elbafPine(b: Builder, x: number, y: number, z: number, height: number) {
   b.cylinder("elbafBark", [x, y + height * .25, z], height * .045, height * .067, height * .5, 6);
   for (let i = 0; i < 3; i++) {
-    b.cylinder(i === 0 ? "foliageDeep" : "leaf", [x, y + height * (.37 + i * .19), z],
-      .05, height * (.26 - i * .054), height * (.48 - i * .067), 7);
+    const sway = i * height * .027;
+    b.cylinder(i === 0 ? "foliageDeep" : "leaf", [x + sway, y + height * (.37 + i * .19), z - sway * .38],
+      .05, height * (.25 - i * .052), height * (.48 - i * .065), 7, [.04, .27 * i, -.055]);
   }
 }
 
 function elbafTree(b: Builder, x: number, y: number, z: number, size: number, lowPower: boolean) {
   const point = (dx: number, dy: number, dz: number): Point => [x + dx * size, y + dy * size, z + dz * size];
-  const split = point(-.4, 16, -.25);
-  elbafBeam(b, "elbafBark", point(0, 0, 0), split, 3.7 * size, .62);
-  elbafBeam(b, "elbafBark", split, point(.7, 28, .3), 2.36 * size, .53);
-  b.sphere("elbafBark", split, 2.34 * size, [1, .8, 1]);
-  for (const side of [-1, 1]) {
-    elbafBeam(b, "elbafBark", split, point(-1.2, 25, side * 5.3), size * 1.42, .28);
-    elbafBeam(b, "wood", point(-2.1, 2, side * 2), point(-2, 17, side * 1.7), size * .66, .48);
-    b.curve("elbafBark", [point(-.15, 8, side * 1.5), point(-4.7, 2.7, side * 4.4), point(-7.4, -.3, side * 5.4)],
-      size * 1.13, 10);
-    b.sphere("foliageDeep", point(-2.1, 26.4, side * 5.6), size * 5.2, [1.02, .52, 1.24]);
-    b.sphere("leaf", point(-1.2, 28.1, side * 6.3), size * 4.8, [.96, .56, 1.22]);
+  const lowFork = point(-.65, 10.1, -.28);
+  const highFork = point(.1, 20.25, .65);
+  elbafBeam(b, "elbafBark", point(.45, -.25, 0), lowFork, 4.25 * size, .65);
+  elbafBeam(b, "elbafBark", lowFork, highFork, 2.8 * size, .72);
+  elbafBeam(b, "elbafBark", highFork, point(1.1, 31.7, 1.9), 2.04 * size, .39);
+  b.sphere("elbafBark", lowFork, 2.79 * size, [1.03, .76, .98], 10);
+  b.sphere("elbafBark", highFork, 2.02 * size, [1.02, .84, 1.04], 10);
+
+  for (const [dz, width] of [[-5.8, 1.05], [4.42, .85], [.32, 1.08]]) {
+    const root = point(-6.8 + dz * .23, -.28, dz);
+    const ridge = point(-4.25, 2.3, dz * .74);
+    elbafBeam(b, "elbafBark", point(-1.4, 5.1, dz * .37), ridge, size * 1.56 * width, .7);
+    elbafBeam(b, "elbafBark", ridge, root, size * 1.1 * width, .37);
+    if (!b.distantLod) {
+      b.curve("wood", [root, ridge, point(-3.28, 5.8, dz * .43), point(-2.61, 10.8, dz * .25),
+        point(-2.73, 16.9, dz * .25)], size * .24 * width, 10);
+    }
   }
-  b.sphere("foliageDeep", point(0, 28.2, 0), size * 6.7, [1, .55, 1.22]);
-  b.sphere("leaf", point(.1, 30.3, 0), size * 6.25, [1, .57, 1.26]);
-  b.sphere("elbafGrass", point(-.25, 32, -1.9), size * 4.7, [1.04, .48, 1.38]);
+  for (const [side, level, reach] of [[-1, 24.7, 7.7], [1, 28.2, 8.6]]) {
+    const end = point(-2.35, level, side * reach);
+    const elbow = point(-1.4, level - 4.9, side * reach * .54);
+    elbafBeam(b, "elbafBark", side < 0 ? lowFork : highFork, elbow, size * 1.72, .58);
+    elbafBeam(b, "elbafBark", elbow, end, size * 1.04, .36);
+    elbafBeam(b, "elbafBark", elbow, point(-4.82, level, side * reach * .69), size * .69, .31);
+  }
+  const canopy = (material: MaterialKey, dx: number, dy: number, dz: number, scale: Point) =>
+    b.add(new THREE.IcosahedronGeometry(size, b.distantLod ? 0 : 1), material, point(dx, dy, dz),
+      [dy * .09, dz * .17, dx * .14], scale);
+  canopy("foliageDeep", -.1, 28.9, .8, [6.8, 3.1, 7.5]);
+  canopy("leaf", .5, 32.25, .65, [6.55, 3.63, 7.3]);
+  canopy("foliageDeep", -2.55, 25.85, -7.15, [4.9, 2.8, 5.75]);
+  canopy("leaf", -2.85, 28.3, -7.85, [4.85, 3, 5.94]);
+  canopy("foliageDeep", -2.35, 29.1, 7.8, [4.85, 2.9, 5.6]);
+  canopy("leaf", -1.9, 32.2, 8.9, [4.8, 3.05, 5.85]);
+  canopy("elbafGrass", -.25, 34.35, -1.95, [4.3, 2.6, 4.7]);
   if (!lowPower) {
-    for (const side of [-1, 1]) b.sphere("elbafGrass", point(-1.65, 29.7, side * 8.2), size * 3.25, [1, .55, 1.13]);
+    canopy("leafLight", -3.2, 30.7, -9.1, [2.65, 1.8, 3.3]);
+    canopy("elbafGrass", -2.75, 33.25, 10.2, [3, 1.87, 3.7]);
+    canopy("leaf", 2.75, 30.9, 5.85, [3.2, 2.5, 4.15]);
   }
 }
 
 function elbafFalls(b: Builder, x: number, z: number, top: number, bottom: number, width: number) {
-  const rim: Point[] = [[x + 1.55, top + .2, width], [x + .1, top + .15, width * .94],
-    [x - 1.12, top - .94, width * .86], [x - 1.58, bottom + .86, width * .76], [x - 1.92, bottom + .08, width]];
+  const rim: Point[] = [[x + 1.55, top + .2, width * 1.11], [x + .05, top + .13, width * .89],
+    [x - 1.12, top - .67, width * .82], [x - 1.54, bottom + .66, width * .69], [x - 1.92, bottom + .06, width]];
+  const columns = b.distantLod ? 4 : 6;
   const vertices: number[] = [];
   const point = (row: number, column: number): Point => {
     const [px, y, w] = rim[row];
-    const side = column / 3 - 1;
-    return [px + side * side * .12 + column % 2 * .04, y, z + side * w / 2];
+    const side = column * 2 / columns - 1;
+    return [px + side * side * .2 + Math.sin(column * 1.95 + row * .72) * .075,
+      y + (column % 3) * .042 * Math.sin(row + 1), z + side * w / 2];
   };
   for (let row = 0; row < rim.length - 1; row++) {
-    for (let col = 0; col < 6; col++) {
+    for (let col = 0; col < columns; col++) {
       const left = point(row, col), right = point(row, col + 1);
       const nextLeft = point(row + 1, col), nextRight = point(row + 1, col + 1);
       vertices.push(...left, ...right, ...nextRight, ...left, ...nextRight, ...nextLeft);
@@ -1397,12 +1827,58 @@ function elbafFalls(b: Builder, x: number, z: number, top: number, bottom: numbe
   geometry.computeVertexNormals();
   b.add(geometry, "elbafFalls", [0, 0, 0]);
   if (bottom > 0.1 && bottom < 1.0) {
-    b.cylinder("elbafCliff", [x - 1.95, bottom / 2, z], width * .92, width * 1.05, bottom + .04, 12);
+    b.add(new THREE.CylinderGeometry(.93, 1.1, bottom + .06, 13), "elbafCliff",
+      [x - 1.63, bottom / 2, z], [0, -.17, 0], [width * .94, 1, width * .84]);
   }
-  b.sphere("water", [x - 1.95, bottom + .04, z], width * .95, [1.01, .052, .87]);
-  for (const side of [-1, 0, 1]) {
-    b.sphere("foam", [x - 2.03 - Math.abs(side) * .36, bottom + .13, z + side * width * .34],
-      width * .42, [1, .17, .68]);
+  b.sphere("water", [x - 1.62, bottom + .025, z], width * .95, [1.02, .041, .83], 12);
+  for (const [offset, scale, depth] of [[-.35, .43, .23], [-.13, .33, .54], [.19, .46, .33], [.45, .29, .21]]) {
+    b.add(new THREE.IcosahedronGeometry(width * scale, 0), "foam",
+      [x - 2.08 - depth, bottom + .135, z + offset * width], [0, offset, 0], [1, .14, .6]);
+  }
+}
+
+function elbafRiver(b: Builder, lowPower: boolean) {
+  const shape = new THREE.Shape().moveTo(-1.9, -.6)
+    .bezierCurveTo(-6, -2.2, -8.9, -.63, -13.1, -1.72)
+    .bezierCurveTo(-17.4, -3.08, -18.3, -7.87, -21.2, -8.48)
+    .bezierCurveTo(-23.73, -9.35, -24.24, -4.6, -22.91, -2.39)
+    .bezierCurveTo(-21.75, -.25, -19.54, .52, -16.37, 1.65)
+    .bezierCurveTo(-11.15, 3.26, -8.79, 1.77, -6.01, 2.42)
+    .bezierCurveTo(-3.72, 2.76, -.3, 3.4, .45, 1.47)
+    .quadraticCurveTo(1.37, -.35, -1.9, -.6).closePath();
+  const segments = lowPower || b.distantLod ? 5 : 10;
+  if (!b.distantLod) {
+    const bank = shape.getPoints(segments);
+    if (bank[0].equals(bank[bank.length - 1])) bank.pop();
+    if (THREE.ShapeUtils.isClockWise(bank)) bank.reverse();
+    const shore = bank.map((point, index) => {
+      const before = bank[(index + bank.length - 1) % bank.length], after = bank[(index + 1) % bank.length];
+      const tangent = after.clone().sub(before).normalize();
+      const width = .91 + .21 * Math.sin(point.x * .7 + point.y * 1.2);
+      const x = point.x + tangent.y * width, z = -point.y + tangent.x * width;
+      const y = sceneryTerrainHeight(6, x + SET_PIECE_OFFSET_X, z) - .065;
+      return { water: [point.x, .625, -point.y] as Point, bank: [x, y, z] as Point };
+    });
+    const vertices: number[] = [];
+    for (let i = 0; i < shore.length; i++) {
+      const start = shore[i], next = shore[(i + 1) % shore.length];
+      vertices.push(...start.water, ...next.bank, ...next.water, ...start.water, ...start.bank, ...next.bank);
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+    b.add(geometry, "elbafCliff", [0, 0, 0]);
+  }
+  b.add(new THREE.ShapeGeometry(shape, segments), "water", [0, .627, 0], [-Math.PI / 2, 0, 0]);
+  for (const [x, z, size] of [[-21.15, 8.6, 1.9], [-23.65, 5.85, 1.35], [-16.5, 3.72, 1.15], [-14.45, -1.65, 1.4]]) {
+    b.add(new THREE.IcosahedronGeometry(size, 0), "rockLight", [x, .38, z],
+      [.09 * z, z * .8, -.2], [.91, .44, .6]);
+    b.add(new THREE.IcosahedronGeometry(size * .8, 0), "leaf", [x + .07, .72, z - .04],
+      [.09 * z, z * .8, -.2], [.9, .18, .6]);
+  }
+  if (!lowPower) {
+    for (const [x, z] of [[-20.1, 6.45], [-17.15, 3.35], [-12.7, .45], [-4.6, -.35]]) {
+      b.sphere("foam", [x, .63, z], .76, [1.27, .034, .16], 8);
+    }
   }
 }
 
@@ -1448,10 +1924,40 @@ function elbafRopeBridge(b: Builder, x: number, z1: number, z2: number, startY: 
   }
 }
 
+function elbafFootbridge(b: Builder, x: number, lowPower: boolean) {
+  const startZ = -4.88, endZ = 9.94;
+  const startY = sampleMaxTerrainHeight(6, x - 1.4, x + 1.4, startZ - .5, startZ + .5) + .17;
+  const endY = sampleMaxTerrainHeight(6, x - 1.4, x + 1.4, endZ - .5, endZ + .5) + .17;
+  const height = (t: number) => THREE.MathUtils.lerp(startY, endY, t) + Math.sin(t * Math.PI) * .88;
+  const z = (t: number) => THREE.MathUtils.lerp(startZ, endZ, t);
+  const planks = b.distantLod ? 8 : lowPower ? 13 : 20;
+  for (let i = 0; i < planks; i++) {
+    const t = (i + .5) / planks;
+    const rise = height((i + 1) / planks) - height(i / planks);
+    const span = (endZ - startZ) / planks;
+    b.box(i % 4 === 2 ? "wood" : "elbafBark", [x, height(t), z(t)],
+      [2.83, .14, Math.hypot(rise, span) * .98], [-Math.atan2(rise, span), 0, 0]);
+  }
+  if (b.distantLod) return;
+  for (const side of [-1, 1]) {
+    const edge = x + side * 1.31;
+    b.curve("wood", [0, .25, .5, .75, 1].map(t => [edge, height(t) + .77, z(t)]), .081, 10);
+    for (const t of [0, .24, .5, .76, 1]) {
+      b.box("wood", [edge, height(t) + .2, z(t)], [.17, 1.1, .17]);
+    }
+  }
+}
+
 function elbafCastle(b: Builder, x: number, y: number, z: number, lowPower: boolean) {
+  b.box("elbafCliff", [x, y + .24, z], [6.36, .51, 8.44]);
   b.box("castle", [x, y + 2.05, z], [5.65, 4.1, 7.9]);
-  b.box("cream", [x, y + 4.18, z], [5.95, .39, 8.2]);
-  arch(b, x - 2.86, y + .15, z, 1.57, 2.8, "castle");
+  b.box("rockLight", [x, y + 3.92, z], [5.92, .42, 8.13]);
+  b.box("cream", [x, y + 4.25, z], [6.2, .28, 8.33]);
+  arch(b, x - 2.96, y + .12, z, 1.82, 2.8, "rockLight");
+  for (const side of [-1, 1]) {
+    b.cylinder("rockLight", [x - 3.02, y + 1.64, z + side * 1.16], .26, .36, 3.34, 8);
+    b.box("cream", [x - 3.08, y + 3.35, z + side * 1.16], [.73, .22, .62]);
+  }
   if (!lowPower) {
     // Fenêtres lumineuses et boucliers nordiques dorés sur la façade d'Aurust Castle.
     for (const fz of [-2.4, 2.4]) {
@@ -1462,8 +1968,11 @@ function elbafCastle(b: Builder, x: number, y: number, z: number, lowPower: bool
   for (const [dx, dz, h, radius] of [[-.6, -2.88, 9.8, 1.51], [-.3, 2.6, 7.3, 1.19], [2.05, .25, 12.55, 1.13]]) {
     const tx = x + dx, tz = z + dz;
     b.cylinder("castle", [tx, y + h / 2, tz], radius * .92, radius, h, 12);
-    b.cylinder("cream", [tx, y + h, tz], radius * 1.13, radius, .45, 12);
-    b.cylinder("roof", [tx, y + h + 1.57, tz], 0, radius * 1.17, 3.25, 12);
+    b.cylinder("rockLight", [tx, y + h * .62, tz], radius, radius, .22, 12);
+    b.cylinder("cream", [tx, y + h, tz], radius * 1.10, radius, .45, 12);
+    b.cylinder("wood", [tx, y + h + .29, tz], radius * .94, radius * 1.22, .32, 12);
+    b.cylinder("roof", [tx, y + h + 1.29, tz], radius * .44, radius * 1.18, 1.88, 12);
+    b.cylinder("roof", [tx, y + h + 2.66, tz], 0, radius * .46, 1.16, 12);
     b.sphere("gold", [tx, y + h + 3.25, tz], .2);
     arch(b, tx - radius * .98, y + h * .61, tz, .36, .93, "castle");
     if (!lowPower) {
@@ -1479,30 +1988,70 @@ function elbafCastle(b: Builder, x: number, y: number, z: number, lowPower: bool
 }
 
 function elbafColossalSword(b: Builder, x: number, y: number, z: number, lowPower: boolean) {
-  // La gigantesque épée mythique plantée en biais dans les falaises d'Elbaf :
-  // toutes les pièces suivent exactement le même axe local +Y de l'Euler (lame, garde, poignée, pommeau alignés).
-  const rot: Point = [-0.08, 0.15, 0.16];
-  const euler = new THREE.Euler(rot[0], rot[1], rot[2]);
-  const axis = new THREE.Vector3(0, 1, 0).applyEuler(euler);
-  const faceZ = new THREE.Vector3(0, 0, 1).applyEuler(euler);
-  const along = (dist: number, zOff = 0): Point => [
-    x + axis.x * dist + faceZ.x * zOff,
-    y + axis.y * dist + faceZ.y * zOff,
-    z + axis.z * dist + faceZ.z * zOff,
-  ];
-  // Lame monumentale en acier sombre + nervure centrale.
-  b.box("metal", along(7.6), [1.95, 15.2, .42], rot);
-  b.box("castle", along(7.6), [1.1, 14.4, .5], rot);
-  if (!lowPower) {
-    // Rune lumineuse cyan gravée le long de la lame géante.
-    b.box("neonCyan", along(9.0, 0.24), [.22, 5.2, .12], rot);
+  // Chapitre 1130 : épée inclinée, enfouie dans la terrasse, avec une garde droite à médaillon spiralé.
+  const rotation: Point = [0.08, 1.22, -0.46];
+  const euler = new THREE.Euler(...rotation);
+  const at = (u: number, v: number, w = 0): Point => {
+    const point = new THREE.Vector3(u, v, w).applyEuler(euler);
+    return [x + point.x, y + point.y, z + point.z];
+  };
+  const guardY = 9.2;
+  const segments = lowPower ? 8 : 14;
+  const blade = new THREE.Shape().moveTo(-.33, -1.65)
+    .lineTo(-.96, 7.98).lineTo(-1.07, guardY).lineTo(1.07, guardY)
+    .lineTo(.96, 7.98).lineTo(.33, -1.65).closePath();
+  const bladeGeometry = new THREE.ExtrudeGeometry(blade, {
+    depth: .39, bevelEnabled: true, bevelSize: .14, bevelThickness: .14, bevelSegments: 1,
+  }).translate(0, 0, -.195);
+  b.add(bladeGeometry, "metal", at(0, 0), rotation);
+  for (const face of [-1, 1]) {
+    b.box("rockLight", at(0, 4.7, face * .20), [.29, 8.6, .07], rotation);
   }
-  // Garde nordique massive en or vieilli exactement au sommet de la lame (dist = 15,2).
-  b.box("oldGold", along(15.2), [6.4, 1.05, 1.15], rot);
-  b.box("gold", along(15.2), [6.8, .38, 1.28], rot);
-  // Poignée en bois sombre + pommeau sphérique doré dans le prolongement exact de l'axe.
-  b.cylinder("wood", along(17.8), .42, .48, 5.2, 10, rot);
-  b.sphere("gold", along(20.6), .95);
+
+  const guard = new THREE.Shape().moveTo(-4.42, -.34).lineTo(-2.16, -.43)
+    .lineTo(-1.22, -.68).lineTo(1.22, -.68).lineTo(2.16, -.43).lineTo(4.42, -.34)
+    .lineTo(4.42, .34).lineTo(2.16, .43).lineTo(1.22, .62).lineTo(-1.22, .62)
+    .lineTo(-2.16, .43).lineTo(-4.42, .34).closePath();
+  const guardGeometry = new THREE.ExtrudeGeometry(guard, {
+    depth: .7, bevelEnabled: true, bevelSize: .13, bevelThickness: .14, bevelSegments: 1,
+  }).translate(0, 0, -.35);
+  b.add(guardGeometry, "oldGold", at(0, guardY), rotation);
+
+  const alongGuard = new THREE.Euler(...rotation);
+  const guardAxis = new THREE.Quaternion().setFromEuler(alongGuard)
+    .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2));
+  alongGuard.setFromQuaternion(guardAxis);
+  for (const side of [-1, 1]) {
+    b.cylinder("gold", at(side * 4.14, guardY), .53, .53, .22, segments, [alongGuard.x, alongGuard.y, alongGuard.z]);
+    b.add(new THREE.IcosahedronGeometry(.63, lowPower ? 0 : 1), "oldGold", at(side * 4.62, guardY), rotation, [.84, 1, .95]);
+    if (!lowPower) {
+      for (const distance of [2.4, 3.14]) {
+        b.box("gold", at(side * distance, guardY, -.49), [.19, .45, .11],
+          [rotation[0], rotation[1], rotation[2] + side * .25]);
+      }
+    }
+  }
+  // Le disque et sa spirale se lisent depuis les deux faces de la garde.
+  b.add(new THREE.SphereGeometry(1.28, segments, lowPower ? 6 : 8), "oldGold", at(0, guardY), rotation, [1, 1, .48]);
+  for (const face of [-1, 1]) {
+    b.ring("gold", at(0, guardY, face * .50), .94, .13, rotation);
+    const spiral = Array.from({ length: 10 }, (_, i): Point => {
+      const t = i / 9;
+      const a = face * (t * Math.PI * 2.45 + .4);
+      const r = .12 + .58 * t;
+      return at(Math.cos(a) * r, guardY + Math.sin(a) * r, face * (.642 - r * .12));
+    });
+    b.curve("gold", spiral, .094, lowPower ? 9 : 15);
+  }
+
+  b.cylinder("wood", at(0, 12.35), .61, .85, 5.65, segments, rotation);
+  for (const level of [9.97, 11.02, 12.14, 13.26, 14.45]) {
+    const radius = .86 - (level - 9.97) * .045;
+    b.cylinder("oldGold", at(0, level), radius, radius, .24, segments, rotation);
+  }
+  b.cylinder("oldGold", at(0, 15.18), .89, .58, .54, segments, rotation);
+  b.ring("oldGold", at(0, 15.92), .76, .23, rotation);
+  b.add(new THREE.IcosahedronGeometry(.29, lowPower ? 0 : 1), "rockLight", at(0, 15.92), rotation);
 }
 
 function elbafRainbow(b: Builder, lowPower: boolean) {
@@ -1540,15 +2089,10 @@ function elbaf(b: Builder, lowPower: boolean) {
 
   elbafFalls(b, -14.16, -23.8, 7.05, .28, 4.05);
   elbafFalls(b, -15.7, -33.4, 5, .28, 3.1);
-  elbafFalls(b, -13.2, 12, 6.68, .26, 3.65);
+  elbafFalls(b, -13.78, 12, 6.68, .26, 3.65);
   elbafFalls(b, -4.39, -26.5, 14.54, 6.93, 2.35);
   elbafFalls(b, -.15, -.15, 9.82, .65, 4.4);
-  const river = new THREE.Shape().moveTo(-21, -.95)
-    .bezierCurveTo(-11, -1.45, -8.2, 2.4, -2.1, -2)
-    .quadraticCurveTo(1.15, -.75, -.7, 1.65)
-    .bezierCurveTo(-9, 3.5, -12.6, 4.25, -21, 3.04).closePath();
-  b.add(new THREE.ExtrudeGeometry(river, { depth: .72, bevelEnabled: false, curveSegments: 14 }),
-    "water", [0, -.02, 0], [-Math.PI / 2, 0, 0]);
+  elbafRiver(b, lowPower);
   elbafStoneBridge(b, -9.7, -2.2, 5.85, 9.4);
 
   elbafTree(b, 8.1, 12, 17.6, 1, lowPower);
@@ -1595,6 +2139,33 @@ function worldGovEmblem(b: Builder, x: number, y: number, z: number, scale: numb
   }
 }
 
+function eniesOceanBand(b: Builder, centerX: number, rings: Array<[radius: number, y: number, material: MaterialKey]>, lowPower: boolean) {
+  const count = b.distantLod ? 22 : lowPower ? 34 : 56;
+  const at = (angle: number, r: number, y: number): Point => {
+    const edge = r + Math.sin(angle * 4 + 0.9) * 0.19 + Math.sin(angle * 11) * 0.07;
+    return [centerX + Math.cos(angle) * edge, y + Math.sin(angle * 9) * 0.045, Math.sin(angle) * edge];
+  };
+  for (let ring = 1; ring < rings.length; ring++) {
+    const [innerR, innerY] = rings[ring - 1], [outerR, outerY, material] = rings[ring];
+    const vertices: number[] = [];
+    for (let i = 0; i < count; i++) {
+      const start = i / count * Math.PI * 2, end = ((i + 1) % count) / count * Math.PI * 2;
+      const a = at(start, innerR, innerY), d = at(start, outerR, outerY);
+      const c = at(end, outerR, outerY), e = at(end, innerR, innerY);
+      vertices.push(...a, ...e, ...c, ...a, ...c, ...d);
+    }
+    const band = new THREE.BufferGeometry();
+    band.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+    b.add(band, material, [0, 0, 0]);
+  }
+}
+
+function eniesCypress(b: Builder, x: number, y: number, z: number, height: number) {
+  b.cylinder("wood", [x, y + height * 0.19, z], 0.11, 0.19, height * 0.42, 6);
+  b.sphere("foliageDeep", [x, y + height * 0.56, z], 1, [height * 0.14, height * 0.39, height * 0.14], 8);
+  b.sphere("leaf", [x - height * 0.045, y + height * 0.65, z], 1, [height * 0.095, height * 0.28, height * 0.12], 7);
+}
+
 function eniesLobby(b: Builder, lowPower: boolean) {
   // ENIES LOBBY — L'Île Judiciaire en plein après-midi perpétuel, suspendue au-dessus d'un gouffre océanique sans fond.
   // Palette canonique One Piece :
@@ -1605,42 +2176,57 @@ function eniesLobby(b: Builder, lowPower: boolean) {
 
   const chasmX = -2.0;
 
-  // 1. Le gouffre océanique circulaire sans fond (trou noir béant entouré d'un anneau de cascades).
-  b.cylinder("abyss", [chasmX, 0.22, 0], 13.6, 13.6, 0.28, 28);
-  // Anneau extérieur d'eau océanique se déversant dans le trou + rideau de chute d'eau + brume épaisse.
-  b.ring("water", [chasmX, 0.56, 0], 13.7, 0.85);
-  b.ring("foam", [chasmX, 0.68, 0], 13.2, 0.45);
-  const cascadeCount = lowPower ? 14 : 24;
+  // La crête d'écume et la paroi inclinée dégagent une vraie différence de hauteur à l'intérieur du cercle.
+  b.cylinder("abyss", [chasmX, 0.24, 0], 12.57, 12.57, 0.36, lowPower ? 28 : 42);
+  eniesOceanBand(b, chasmX, [
+    [12.13, 0.41, "abyss"], [12.72, 0.54, "turquoise"], [13.34, 1.59, "water"], [13.69, 1.77, "foam"],
+    [14.03, 1.69, "foam"], [14.35, 1.60, "water"], [15.16, 0.94, "water"], [15.93, 0.52, "turquoise"],
+    [16.43, 0.32, "water"], [16.64, 0.26, "foam"],
+  ], lowPower);
+  const cascadeCount = lowPower ? 12 : 22;
   for (let i = 0; i < cascadeCount; i++) {
     const a = (i / cascadeCount) * Math.PI * 2;
     const ca = Math.cos(a), sa = Math.sin(a);
-    // Dégager légèrement l'axe des Portes de la Justice (+X) pour montrer le courant Tarai.
-    if (ca > 0.78 && Math.abs(sa) < 0.52) continue;
-    const rx = chasmX + ca * 13.2, rz = sa * 13.2;
-    // Lèvre d'eau qui plonge vers le trou noir central.
-    b.box("water", [rx, 1.05, rz], [0.55, 1.45, 3.2], [0, -a, 0.22]);
+    const radius = 13.69 + Math.sin(a * 4 + 0.9) * 0.19;
+    coastalCascade(b, chasmX, 0, a, radius + 0.01, radius - 1.51, 1.82, 0.51, i % 3 === 0 ? 1.85 : 1.22, lowPower);
     if (!lowPower) {
-      b.box("foam", [chasmX + ca * 12.75, 0.9, sa * 12.75], [0.28, 1.25, 0.75], [0, -a, 0.22]);
       if (i % 2 === 0) {
-        b.sphere("cloud", [chasmX + ca * 12.2, 0.55, sa * 12.2], 0.95, [1.1, 0.48, 1.45]);
+        b.sphere("foam", [chasmX + ca * (radius - 1.4), 0.52, sa * (radius - 1.4)], 0.65, [1.32, 0.25, 1.5], 8);
       }
+      const tangent: Point = [-sa, 0, ca];
+      const outerRadius = 15.18 + Math.sin(a * 4 + 0.9) * 0.19;
+      const x = chasmX + ca * outerRadius, z = sa * outerRadius;
+      b.curve("foam", [[x - tangent[0] * 0.55, 1.0, z - tangent[2] * 0.55], [x, 1.04, z],
+        [x + tangent[0] * 0.79, 0.98, z + tangent[2] * 0.79]], 0.045, 4);
     }
   }
 
   // 2. L'Île suspendue en surplomb au-dessus du gouffre : pilier rocheux effilé vers le bas + plateau herbeux vert.
   // Pilier central s'enfonçant dans le vide noir (forme caractéristique en champignon/éperon rocheux).
-  b.cylinder("elbafCliff", [-5.8, 1.85, 0], 6.4, 3.3, 3.5, 16);
-  b.cylinder("sandstone", [-5.8, 3.55, 0], 6.8, 6.2, 0.75, 16);
-  // Pelouse vert ensoleillé sur le dessus de l'îlot suspendu.
-  b.cylinder("elbafGrass", [-5.8, 4.02, 0], 6.55, 6.65, 0.34, 16);
-  // Second éperon rocheux plus étroit supportant la Tour de la Justice juste au bord du vide.
-  b.cylinder("elbafCliff", [0.8, 1.9, 0], 3.8, 1.9, 3.6, 14);
-  b.cylinder("elbafGrass", [0.8, 3.82, 0], 3.7, 3.75, 0.3, 14);
+  erodedRockLayers(b, -5.8, 0, 1.01, [
+    [0.37, 2.67, "elbafCliff"], [1.24, 3.18, "rock"], [2.67, 4.91, "elbafCliff"],
+    [3.18, 5.57, "sandstone"], [3.91, 6.77, "elbafCliff"], [4.16, 6.66, "elbafGrass"],
+  ], lowPower);
+  erodedRockLayers(b, 0.8, 0, 1.28, [
+    [0.25, 1.22, "rock"], [1.61, 2.34, "elbafCliff"], [2.39, 3.18, "sandstone"],
+    [3.56, 3.9, "elbafCliff"], [3.95, 4.08, "leaf"],
+  ], lowPower);
 
   // Passerelle d'accès reliant le bord ouest du gouffre (côté bus) à l'île suspendue.
   b.box("snow", [-13.6, 3.75, 0], [5.8, 0.55, 3.8]);
-  for (const side of [-1, 1]) b.box("cream", [-13.6, 4.25, side * 1.75], [5.8, 0.48, 0.24]);
-  b.cylinder("elbafCliff", [-15.8, 1.9, 0], 1.1, 1.5, 3.8, 10);
+  b.box("castle", [-17.15, 2.0, 0], [2.35, 4.0, 4.4]);
+  for (const side of [-1, 1]) {
+    b.box("cream", [-13.6, 4.25, side * 1.75], [5.8, 0.48, 0.24]);
+    b.box("jadeRoof", [-13.6, 4.49, side * 1.75], [5.84, 0.09, 0.29]);
+    b.box("castle", [-17.14, 4.07, side * 1.8], [2.4, 0.51, 0.27]);
+    b.cylinder("snow", [-15.93, 2.25, side * 1.38], 0.33, 0.41, 3.4, 8);
+  }
+  for (let step = 0; step < (lowPower ? 8 : 13); step++) {
+    const count = lowPower ? 8 : 13;
+    const depth = 4.8 / count;
+    const top = 0.2 + 3.67 * (step + 1) / count;
+    b.box(step % 2 ? "castle" : "cream", [-23.08 + (step + 0.5) * depth, top / 2, 0], [depth, top, 3.47]);
+  }
 
   // 3. Quartier en terre cuite / brique rouge + Porte Principale sur l'avant de l'île suspendue (x = -11 .. -8).
   const clayHouses: Array<[number, number, number, number, MaterialKey]> = [
@@ -1656,6 +2242,9 @@ function eniesLobby(b: Builder, lowPower: boolean) {
       b.box("lamp", [hx - hw / 2 - 0.04, 4.15 + hh * 0.55, hz], [0.06, 0.75, 0.55]);
     }
   }
+  for (const [x, z, height] of [[-8.3, -3.58, 2.4], [-8.28, 3.57, 2.4], [-6.6, -5.67, 2.0], [-6.61, 5.6, 2.08]]) {
+    eniesCypress(b, x, 4.1, z, height);
+  }
   // Grande Porte d'Entrée blanche et jade devant le Tribunal.
   for (const side of [-1, 1]) {
     b.box("snow", [-11.2, 5.8, side * 1.9], [1.1, 3.4, 1.1]);
@@ -1666,16 +2255,25 @@ function eniesLobby(b: Builder, lowPower: boolean) {
 
   // 4. Le Grand Tribunal (Courthouse) en marbre blanc, toit vert jade et or, sur l'île suspendue (x = -6.2).
   b.box("snow", [-6.2, 6.9, 0], [5.4, 5.5, 8.6]);
+  b.box("castle", [-8.87, 6.63, 0], [0.17, 4.37, 7.64]);
+  b.box("snow", [-9.12, 4.33, 0], [0.64, 0.33, 7.68]);
+  b.box("cream", [-9.12, 9.05, 0], [0.73, 0.35, 7.82]);
   b.box("cream", [-6.2, 9.75, 0], [5.9, 0.42, 9.1]);
   b.roof("jadeRoof", [-6.2, 9.96, 0], 6.4, 9.6, 2.2);
   // Colonnade blanche face au bus (-X) + emblème doré à 5 points.
   for (const cz of [-3.4, -1.7, 1.7, 3.4]) {
-    b.cylinder("snow", [-9.05, 6.8, cz], 0.24, 0.28, 5.1, 8);
+    b.cylinder("snow", [-9.16, 6.75, cz], 0.22, 0.28, 4.53, 8);
+    b.box("cream", [-9.16, 4.60, cz], [0.64, 0.22, 0.64]);
+    b.box("cream", [-9.16, 8.96, cz], [0.59, 0.20, 0.59]);
   }
-  arch(b, -8.92, 4.2, 0, 1.9, 3.4, "snow");
-  worldGovEmblem(b, -9.02, 8.7, 0, 0.72);
+  arch(b, -9.02, 4.38, 0, 1.9, 3.4, "snow");
+  b.box("jadeRoof", [-8.99, 8.22, 0], [0.2, 1.07, 2.38]);
+  worldGovEmblem(b, -9.12, 8.22, 0, 0.72);
   if (!lowPower) {
-    for (const fz of [-2.55, 2.55]) b.box("lamp", [-8.94, 7.1, fz], [0.06, 1.0, 0.55]);
+    for (const fz of [-2.55, 2.55]) {
+      arch(b, -9.03, 5.3, fz, .54, 2.38, "snow");
+      b.box("lamp", [-9.1, 6.36, fz], [0.06, 1.17, 0.39]);
+    }
   }
 
   // Pont-levis au-dessus du vide entre le Tribunal et la Tour de la Justice.
@@ -1685,6 +2283,8 @@ function eniesLobby(b: Builder, lowPower: boolean) {
   // 5. La Tour de la Justice (QG du CP9) — marbre blanc éclatant, toits vert jade, coupole et tours jumelles (x = 0.8).
   const tx = 0.8;
   b.box("snow", [tx, 9.2, 0], [5.4, 10.6, 9.8]);
+  b.box("castle", [tx - 2.72, 9.02, 0], [0.22, 9.0, 8.77]);
+  for (const y of [5.43, 9.18, 12.03, 14.29]) b.box("cream", [tx - 2.83, y, 0], [0.44, 0.14, 9.22]);
   b.box("cream", [tx, 14.65, 0], [6.0, 0.55, 10.4]);
   b.roof("jadeRoof", [tx, 14.95, 0], 6.5, 10.9, 2.4);
   // Coupole blanche & jade couronnant la Tour de la Justice.
@@ -1709,12 +2309,17 @@ function eniesLobby(b: Builder, lowPower: boolean) {
     const tz = side * 6.5;
     b.cylinder("elbafCliff", [tx, 1.9, tz], 2.1, 1.1, 3.6, 10);
     b.box("snow", [tx, 11.4, tz], [3.6, 15.2, 3.6]);
+    b.box("castle", [tx - 1.82, 11.91, tz], [0.13, 12.61, 2.85]);
+    for (const edge of [-1, 1]) b.box("snow", [tx - 1.93, 11.47, tz + edge * 1.2], [0.24, 14.82, 0.22]);
+    for (const y of [5.58, 9.04, 13.52, 18.37]) b.box("cream", [tx, y, tz], [3.84, 0.16, 3.83]);
     b.box("cream", [tx, 19.15, tz], [4.1, 0.42, 4.1]);
     b.roof("jadeRoof", [tx, 19.36, tz], 4.5, 4.5, 2.4);
+    arch(b, tx - 1.92, 13.88, tz, 0.67, 1.55, "snow");
+    arch(b, tx - 1.92, 10.16, tz, 0.58, 1.28, "snow");
     if (!lowPower) {
-      b.box("lamp", [tx - 1.84, 15.5, tz], [0.06, 1.45, 0.75]);
-      b.box("lamp", [tx - 1.84, 10.8, tz], [0.06, 1.25, 0.68]);
-      b.sphere("lamp", [tx, 21.95, tz], 0.38);
+      b.box("lamp", [tx - 1.99, 14.42, tz], [0.06, 0.81, 0.41]);
+      b.box("lamp", [tx - 1.99, 10.61, tz], [0.06, 0.73, 0.36]);
+      b.sphere("gold", [tx, 21.95, tz], 0.25, [1, 1, 1], 8);
     }
   }
   // Mât et célèbre drapeau blanc du Gouvernement Mondial flottant sur la tour nord.
@@ -1733,29 +2338,33 @@ function eniesLobby(b: Builder, lowPower: boolean) {
     for (const pz of [-1.45, 1.45]) b.cylinder("snow", [px, 2.2, pz], 0.34, 0.44, 4.3, 8);
   }
 
-  // 7. Les colossales Portes de la Justice en acier blanc-argenté (h = 36 m), entrouvertes sur le courant Tarai.
+  // Les deux vantaux s'écartent sur le courant et encadrent la silhouette du palais.
   b.sphere("foam", [10.6, 0.6, 0], 2.0, [1.7, 0.38, 2.4]);
   for (const side of [-1, 1]) {
-    const gz = side * 7.2;
-    const tilt = side * -0.15;
+    const gz = side * 10.35;
+    const tilt = side * -0.28;
     const sinT = Math.sin(tilt), cosT = Math.cos(tilt);
-    // Vantail monumental blanc-argenté (couleur canonique lumineuse des Portes de la Justice).
-    b.box("snow", [10.6, 18.0, gz], [2.5, 36, 10.6], [0, tilt, 0]);
-    // Pilier-charnière massif sur le bord extérieur.
-    b.box("castle", [10.6 - side * 5.1 * sinT, 18.0, gz + side * 5.1 * cosT], [3.3, 36.6, 2.2], [0, tilt, 0]);
-    // Couronnement supérieur & flèche dorée.
-    b.box("cream", [10.6, 36.3, gz], [3.1, 1.15, 11.4], [0, tilt, 0]);
-    b.box("jadeRoof", [10.6, 37.1, gz], [2.8, 0.65, 10.8], [0, tilt, 0]);
-    b.cylinder("gold", [10.6, 38.9, gz], 0, 0.78, 3.0, 8);
-    // Nervures et traverses métalliques rivetées.
-    b.box("metal", [9.3, 18.0, gz], [0.28, 33, 0.9], [0, tilt, 0]);
-    for (const h of [5.5, 12.5, 19.5, 26.5, 33.0]) {
-      b.box("metal", [10.6, h, gz], [2.75, 0.7, 10.8], [0, tilt, 0]);
+    const at = (x: number, y: number, z: number): Point => [10.25 + x * cosT + z * sinT, y, gz - x * sinT + z * cosT];
+    const rotation: Point = [0, tilt, 0];
+    b.box("castle", at(0, 16.4, 0), [2.3, 32.5, 9.58], rotation);
+    b.box("snow", at(-1.11, 16.5, 0), [0.26, 30.9, 8.62], rotation);
+    b.box("rockLight", at(0, 17.12, side * 4.79), [3.5, 34.0, 1.62], rotation);
+    b.box("cream", at(0, 16.16, -side * 4.45), [3.02, 32.0, 1.02], rotation);
+    b.box("jadeRoof", at(-1.32, 27.1, 0), [0.23, 3.5, 5.53], rotation);
+    const emblem = at(-1.49, 27.1, 0);
+    worldGovEmblem(b, ...emblem, 1.43, tilt);
+    b.box("snow", at(0, 33.19, 0), [3.25, 0.92, 10.42], rotation);
+    b.box("jadeRoof", at(0, 33.83, 0), [3.0, 0.44, 9.95], rotation);
+    b.roof("jadeRoof", at(0, 34.12, side * 4.65), 4.1, 3.75, 1.48);
+    b.cylinder("gold", at(0, 36.11, side * 4.65), 0, 0.36, 1.3, 8);
+    for (const rail of [-2.85, 0, 2.85]) b.box("rockLight", at(-1.28, 16.29, rail), [0.22, 28.7, 0.45], rotation);
+    for (const h of [4.35, 10.21, 16.82, 23.12, 31.12]) {
+      b.box("rockLight", at(-1.37, h, 0), [0.34, 0.48, 9.19], rotation);
+      if (!lowPower) {
+        for (const rivet of [-3.65, -2.25, 0, 2.25, 3.65]) b.sphere("metal", at(-1.55, h, rivet), 0.14, [0.42, 1, 1], 6);
+      }
     }
-    b.box("foam", [10.2, 0.5, gz], [3.6, 0.7, 11.0], [0, tilt, 0]);
-    if (!lowPower) {
-      worldGovEmblem(b, 9.15, 23.6, gz, 1.85, tilt);
-    }
+    b.box("rock", at(0, 0.39, side * 4.77), [3.95, 1.04, 2.12], rotation);
   }
 }
 
@@ -1800,6 +2409,7 @@ function mirrorGeometryX(geometry: THREE.BufferGeometry): void {
       attr.needsUpdate = true;
     }
   }
+  mirrorSceneryPartsX(geometry);
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
 }
@@ -1816,9 +2426,72 @@ export function createOnePieceScenery(zone: number, lowPower = false, distantLod
   return mirrorBatchesX(builder.finish());
 }
 
-function dune(b: Builder, x: number, z: number, scale: Point, light = false) {
-  b.sphere(light ? "sandLight" : "sandstone", [x, 0.15, z], 1, scale);
-  b.curve("sandLight", [[x - scale[0] * 0.65, 0.3, z + scale[2] * 0.3], [x, scale[1] * 0.95, z], [x + scale[0] * 0.8, 0.25, z - scale[2] * 0.2]], 0.12, 10);
+function dune(b: Builder, x: number, z: number, scale: Point, lowPower: boolean) {
+  const [width, height, depth] = scale;
+  const samples = b.distantLod ? 4 : lowPower ? 10 : 14;
+  const lines = b.distantLod ? 6 : 14;
+  const crest = Math.sin(z * 0.054) * 0.82;
+  const baseColor = new THREE.Color("#e5bd6a");
+  const crestColor = new THREE.Color("#f1cb83");
+  const leeColor = new THREE.Color("#d8a75d");
+  const color = new THREE.Color();
+  const positions: number[] = [], colors: number[] = [], indices: number[] = [];
+
+  for (let i = 0; i <= samples; i++) {
+    const t = 2 * i / samples - 1;
+    const px = x + t * width;
+    const taper = Math.pow(Math.max(0, 1 - t * t), 0.7);
+    const crestZ = z + crest * t + depth * .27 * t * t;
+    for (let j = 0; j <= lines; j++) {
+      const u = 2 * j / lines - 1;
+      const pz = crestZ + u * depth * (u < 0 ? 1.16 : .61) * (.25 + .75 * taper);
+      const rise = taper * Math.pow(1 - Math.abs(u), u < 0 ? 1.4 : .72);
+      const y = sceneryTerrainHeight(0, px, pz) - .18 + height * rise;
+      positions.push(px, y, pz);
+      color.copy(baseColor).lerp(crestColor, rise * .75).lerp(leeColor, Math.max(0, u) * rise);
+      colors.push(color.r, color.g, color.b);
+
+      if (i === samples || j === lines) continue;
+      const a = i * (lines + 1) + j;
+      const next = a + lines + 1;
+      indices.push(a, a + 1, next + 1, a, next + 1, next);
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  b.add(geometry, "sandDune", [0, 0, 0]);
+}
+
+function alabastaMarketStall(b: Builder, x: number, z: number, angle: number, trade: MaterialKey, lowPower: boolean) {
+  const y = sampleMaxTerrainHeight(0, x - 1.6, x + 1.6, z - 1.8, z + 1.8) - 0.15;
+  b.box("sandstone", [x, y + 0.1, z], [3.8, 0.53, 3.25], [0, angle, 0]);
+  const point = (u: number, h: number, v: number): Point => [
+    x + Math.cos(angle) * u + Math.sin(angle) * v, y + h, z - Math.sin(angle) * u + Math.cos(angle) * v,
+  ];
+  for (const u of [-1.46, 1.46]) {
+    for (const v of [-1.31, 1.31]) b.cylinder("wood", point(u, 1.29, v), 0.075, 0.1, 2.26, 6);
+  }
+  const stripes = b.distantLod ? 3 : 7;
+  const stripeWidth = 3.43 / stripes;
+  for (let stripe = 0; stripe < stripes; stripe++) {
+    const u = (stripe - (stripes - 1) / 2) * stripeWidth;
+    for (const v of [-0.75, 0.75]) {
+      b.box(stripe % 2 ? "cream" : trade, point(u, 2.62, v), [stripeWidth - 0.003, 0.1, 1.64], [v < 0 ? -0.3 : 0.3, angle, 0]);
+    }
+    b.box(stripe % 2 ? "cream" : trade, point(u, 2.28, 1.48), [stripeWidth - 0.01, 0.24, 0.07], [0, angle, 0]);
+  }
+  b.box("wood", point(0, 1.03, 0.75), [2.28, 0.21, 0.75], [0, angle, 0]);
+  b.box("sandLight", point(0, 0.64, 0.75), [2.03, 0.64, 0.6], [0, angle, 0]);
+  if (!lowPower) {
+    for (const [u, v, material] of [[-0.65, 0.0, "coral"], [0.05, 0.4, "turquoise"], [0.62, -0.25, "peach"]] as const) {
+      b.cylinder(material, point(u, 1.36, v + 0.6), 0.16, 0.25, 0.39, 8);
+    }
+    b.sphere("lamp", point(-1.32, 2.05, 1.4), 0.15, [0.8, 1.2, 0.8], 7);
+  }
 }
 
 /** Low, authored terrain details retain the route's open sightlines. */
@@ -1827,7 +2500,14 @@ export function createOnePieceForeground(zone: number, side: number, lowPower = 
   if (zone === 0) {
     for (let i = 0; i < (lowPower ? 3 : 6); i++) {
       if (side < 0 && i === 1) continue;
-      dune(b, side * (27 + (i % 2) * 9), -55 + i * 22, [8 + i % 3, 1.0 + i % 2 * 0.65, 5.5], i % 2 === 0);
+      if (side > 0 && i === 3) continue;
+      dune(b, side * (28 + (i % 2) * 9), -55 + i * 22, [8 + i % 3, 1.65 + i % 2 * 0.8, 5.8], lowPower);
+    }
+    if (side > 0) {
+      alabastaMarketStall(b, 11.6, -13.1, -0.26, "coral", lowPower);
+      alabastaMarketStall(b, 13.9, -17.5, 0.14, "turquoise", lowPower);
+      oasisPalm(b, 17.1, sceneryTerrainHeight(0, 17.1, -20.1) - 0.1, -20.1, 4.65, lowPower);
+      oasisPalm(b, 15.1, sceneryTerrainHeight(0, 15.1, 21.3) - 0.1, 21.3, 3.85, lowPower);
     }
     if (side < 0) {
       // Oasis de Yuba / Nanohana : bassin turquoise, écume, vrais palmiers à palmes et tentes de bazar.
@@ -1837,34 +2517,29 @@ export function createOnePieceForeground(zone: number, side: number, lowPower = 
       if (!lowPower) {
         b.add(new THREE.TorusGeometry(4.85, 0.12, 5, oasisSeg), "foam", [-28, 0.27, -32], [Math.PI / 2, 0, 0], [1.2, 0.96, 1]);
       }
-      // Ruines antiques de Sandora : colonnade alignée portant solidement son linteau + Ponéglyphe.
+      // Ruines d'Alabasta : une travée entière et un pan effondré marquent l'entrée du sanctuaire.
       const ruinBaseY = sampleMaxTerrainHeight(0, -34, -22, 33, 37, 2) - 0.1;
       b.box("sandstone", [-28.1, ruinBaseY / 2 + 0.18, 35], [10.6, ruinBaseY + 0.36, 3.2]);
       for (let i = 0; i < 4; i++) {
         const rx = -32 + i * 2.6;
         const colH = i < 3 ? 4.8 : 2.9;
         b.cylinder("sandstone", [rx, ruinBaseY + 0.36 + colH / 2, 35], 0.42, 0.54, colH, 8);
+        b.box("cream", [rx, ruinBaseY + 0.55, 35], [1.32, 0.49, 1.28]);
         b.box("sandLight", [rx, ruinBaseY + 0.36 + colH + 0.18, 35], [1.3, 0.36, 1.2]);
       }
       b.box("sandstone", [-29.4, ruinBaseY + 5.75, 35], [6.6, 0.58, 1.15]);
+      b.box("sandLight", [-29.4, ruinBaseY + 6.04, 35], [6.95, 0.19, 1.28]);
+      for (const [rx, rz, tilt] of [[-25, 32.8, 0.24], [-34.6, 34.2, -0.3], [-22.4, 36.2, 0.48]]) {
+        b.box("peach", [rx, sceneryTerrainHeight(0, rx, rz) + 0.18, rz], [1.05, 0.48, 0.64], [0.16, tilt, 0.24]);
+      }
+      for (const [px, pz, ph] of [[-22.0, -28.7, 4.4], [-33.7, -35.5, 4.6], [-34.3, -28.8, 3.7]]) {
+        oasisPalm(b, px, sceneryTerrainHeight(0, px, pz) - 0.07, pz, ph, lowPower);
+      }
+      alabastaMarketStall(b, -23.2, -21.4, 0.18, "coral", lowPower);
+      alabastaMarketStall(b, -31.4, -19.0, -0.12, "turquoise", lowPower);
       if (!lowPower) {
-        // 5 palmiers d'oasis à vraies palmes vertes.
-        for (const [px, pz, ph] of [
-          [-22.2, -28.5, 4.4],
-          [-23.0, -35.8, 3.8],
-          [-33.8, -35.5, 4.6],
-          [-34.2, -28.8, 4.0],
-          [-28.5, -38.2, 4.2],
-        ]) {
+        for (const [px, pz, ph] of [[-23.0, -35.8, 3.8], [-28.5, -38.2, 4.2]]) {
           oasisPalm(b, px, sceneryTerrainHeight(0, px, pz) - 0.05, pz, ph, false);
-        }
-        // Tentes de bazar d'Alabasta (corail & turquoise) + pavillon blanc à coupole.
-        for (const [tx, tz, roofCol] of [[-23, -21, "coral"], [-31, -18, "turquoise"]] as Array<[number, number, MaterialKey]>) {
-          const tentY = sceneryTerrainHeight(0, tx, tz) - 0.02;
-          b.box("sandLight", [tx, tentY + 0.32, tz], [3.6, 0.64, 3.0]);
-          b.box("dark", [tx + 1.82, tentY + 0.52, tz], [0.08, 0.95, 1.1]);
-          b.roof(roofCol, [tx, tentY + 0.62, tz], 4.2, 3.5, 1.7);
-          b.sphere("lamp", [tx + 2.0, tentY + 1.4, tz + 1.3], 0.22);
         }
         // Ponéglyphe royal d'Alabasta encadré de deux braseros devant les ruines.
         const poneY = sceneryTerrainHeight(0, -28.1, 32.2) - 0.02;
@@ -1882,11 +2557,18 @@ export function createOnePieceForeground(zone: number, side: number, lowPower = 
     // Canal vénitien turquoise avec berges en pierre claire, bordure d'écume et bornes d'amarrage.
     b.box("water", [x, 0.13, 0], [3.6, 0.12, 144]);
     for (const offset of [-2.1, 2.1]) {
-      b.box("cream", [x + offset, 0.22, 0], [0.55, 0.34, 144]);
-      b.box("sandLight", [x + offset, 0.41, 0], [0.62, 0.08, 144]);
+      b.box("cream", [x + offset, 0.22, 0], [0.53, 0.36, 144]);
+      b.box("sandLight", [x + offset, 0.43, 0], [0.67, 0.1, 144]);
+      b.box("blueHouse", [x + offset * .92, 0.26, 0], [0.28, 0.09, 144]);
     }
     if (!lowPower) {
-      for (const offset of [-1.72, 1.72]) b.box("foam", [x + offset, 0.2, 0], [0.12, 0.04, 144]);
+      for (let ripple = 0; ripple < 16; ripple++) {
+        const az = -68 + ripple * 8.6;
+        const ax = x + Math.sin(ripple * 2.4) * 1.45;
+        const length = 1.45 + ripple % 3 * 0.8;
+        b.curve(ripple % 4 === 0 ? "foam" : "turquoise", [[ax, 0.192, az - length],
+          [ax + 0.22, 0.207, az], [ax - 0.06, 0.193, az + length]], 0.027, 4);
+      }
       // Réverbères vénitiens et bornes d'amarrage le long de la promenade du canal.
       for (let z = -56; z <= 56; z += 28) {
         if (Math.abs(z + 44) < 6 || Math.abs(z - 37) < 6) continue;
@@ -1903,7 +2585,25 @@ export function createOnePieceForeground(zone: number, side: number, lowPower = 
     // Gondoles Yagara Bull glissant sur les canaux.
     if (!lowPower) {
       yagaraGondola(b, x, 0.12, -18, 1, "coral", lowPower);
-      yagaraGondola(b, x, 0.12, 14, -1, "blueHouse", lowPower);
+      // Sur la rive du chantier, laisser libre le quai et sa gondole amarrée à z = 11,8.
+      yagaraGondola(b, x, 0.12, side > 0 ? 24 : 14, -1, "blueHouse", lowPower);
+    }
+    if (side > 0) {
+      const quarter = [
+        [32.15, -45.4, 4.1, 5.5, "cream", false],
+        [30.44, -40.8, 4.55, 7.7, "coral", true],
+        [29.73, -35.95, 4.22, 6.28, "blueHouse", false],
+        [28.85, -31.3, 4.21, 5.3, "peach", false],
+        [28.94, -26.65, 4.38, 6.7, "coral", false],
+      ] as const;
+      quarter.forEach(([hx, hz, width, height, color, domed], i) => {
+        if (b.distantLod && i % 2 === 0) return;
+        const foundation = sampleMaxTerrainHeight(1, hx - width / 2, hx + width / 2, hz - width / 2, hz + width / 2, 2);
+        b.box("sandLight", [hx, foundation / 2, hz], [width + 0.24, foundation + 0.27, width * .84 + 0.25]);
+        venetianHouse(b, hx, foundation + 0.08, hz, width, height, color, lowPower, domed);
+      });
+      b.box("cream", [x + 4.23, .32, -34.9], [2.83, .39, 27.1]);
+      b.box("wood", [x + 3.27, .61, -32.9], [0.74, .19, 5.6]);
     }
     if (side < 0) {
       // Quartier vénitien dense sur la berge ouest face à la cité-fontaine.
@@ -1920,7 +2620,7 @@ export function createOnePieceForeground(zone: number, side: number, lowPower = 
         .filter((_, i) => !lowPower || i % 2 === 0)
         .forEach(([hx, hz, hw, hh, col, domed]) => {
           const hy = sceneryTerrainHeight(1, hx, hz) - 0.12;
-          venetianHouse(b, hx, hy, hz, hw, hh, col, lowPower, domed);
+          venetianHouse(b, hx, hy, hz, hw, hh, col, lowPower, domed, 1);
         });
       // Voie ferrée maritime du Puffing Tom sur viaduc en bois + rails métalliques.
       for (const rx of [-43, -41.2]) b.box("metal", [rx, 1.2, 1], [0.14, 0.16, 120]);
@@ -1961,42 +2661,36 @@ export function createOnePieceForeground(zone: number, side: number, lowPower = 
   }
   if (zone === 2) {
     // Bancs de nuages d'îles célestes le long de la Mer Blanche-Blanche.
-    for (let i = 0; i < (lowPower ? 3 : 6); i++) {
-      const x = side * (24 + (i % 3) * 7), z = -54 + i * 21;
-      b.sphere(i % 3 ? "cloud" : "cloudShade", [x, 0.35, z], 1, [7.6, 1.25 + (i % 2) * 0.75, 5.2]);
-      b.sphere("cloud", [x + side * 3.1, 1.05, z + 1.4], 2.6, [1.3, 0.65, 1]);
+    const shoals = [[27, -54, 6.7], [36, -37, 5], [25, -18, 5.3], [40, -7, 7.1], [27, 21, 5.1], [39, 43, 6.2], [25, 55, 4.7]];
+    for (const [i, [bankX, z, width]] of shoals.entries()) {
+      if (lowPower && i % 2) continue;
+      const x = side * bankX;
+      b.sphere("cloudShade", [x, .31, z], 1, [width, 1.12 + i % 2 * .64, width * .88], 9);
+      b.sphere("cloud", [x + side * 2.61, 1.1 + i % 2 * .54, z + 1.65], 1, [width * .71, 1.05 + i % 2 * .47, width * .68], 9);
+      if (!lowPower) b.sphere("cloud", [x - side * .99, .66, z - 1.45], 1, [width * .48, .82, width * .56], 8);
     }
     if (side < 0) {
-      // Angel Island : Milky Road (fleuve de nuages turquoise et blanc), Porte du Paradis ailée, maisons-nuages et Waver.
-      b.curve("cloudShade", [[-29, 0.85, -56], [-35, 1.05, -26], [-26, 0.85, 6], [-35, 1.05, 48]], 2.1, 26);
-      b.curve("foam", [[-29, 1.28, -56], [-35, 1.48, -26], [-26, 1.28, 6], [-35, 1.48, 48]], 1.45, 26);
-      b.curve("water", [[-29, 1.46, -56], [-35, 1.66, -26], [-26, 1.46, 6], [-35, 1.66, 48]], 0.85, 26);
+      const milkyRoad: Array<[number, number]> = [[-29, -59], [-34.6, -33], [-30.3, -15], [-26.2, 1], [-31.1, 22], [-36.3, 48], [-33.8, 61]];
+      const segments = lowPower ? 20 : 37;
+      sceneryRibbon(b, "cloudShade", milkyRoad.map(([x, z]) => [x, .47, z]), 6.8, segments);
+      sceneryRibbon(b, "cloud", milkyRoad.map(([x, z]) => [x, .53, z]), 5.75, segments);
+      sceneryRibbon(b, "foam", milkyRoad.map(([x, z]) => [x, .575, z]), 4.60, segments);
+      sceneryRibbon(b, "water", milkyRoad.map(([x, z]) => [x, .612, z]), 3.64, segments);
+      skyPortGate(b, -34.5, -26.5, lowPower);
       if (!lowPower) {
-        // Porte du Paradis (Heaven's Gate) avec arches ailées au-dessus de la Milky Road.
-        for (const z of [-22, 28]) {
-          for (const x of [-40, -30.5]) {
-            b.cylinder("cloud", [x, 3.3, z], 0.55, 0.78, 6.6, 10);
-            b.ring("gold", [x, 6.25, z], 0.68, 0.12);
-          }
-          b.curve("cloud", [[-40, 6.4, z], [-35.25, 8.2, z], [-30.5, 6.4, z]], 0.52, 14);
-          b.curve("gold", [[-39.4, 6.6, z], [-35.25, 8.4, z], [-31.1, 6.6, z]], 0.16, 12);
-          // Ailes d'ange sculptées de chaque côté de la porte.
-          b.curve("cloud", [[-40.5, 5.4, z], [-43.4, 7.0, z], [-44.8, 8.8, z]], 0.42, 10);
-          b.curve("cloud", [[-30.0, 5.4, z], [-27.1, 7.0, z], [-25.7, 8.8, z]], 0.42, 10);
-          b.sphere("lamp", [-35.25, 7.25, z], 0.36);
-        }
         // Petites maisons-nuages arrondies d'Angel Island (Lovely Street) + Waver sur la Milky Road.
-        for (const [hx, hz, roofMat] of [[-23.5, -39, "blueHouse"], [-23.8, 16, "blossomLight"]] as Array<[number, number, MaterialKey]>) {
-          b.sphere("cloud", [hx, 0.8, hz], 2.5, [1.2, 0.45, 1.1]);
-          b.cylinder("cream", [hx, 2.2, hz], 1.55, 1.75, 2.2, 12);
-          b.sphere(roofMat, [hx, 3.45, hz], 1.7, [1.12, 0.78, 1.12]);
-          b.ring("cloud", [hx, 3.25, hz], 1.75, 0.28);
-          b.box("dark", [hx + 1.65, 1.85, hz], [0.16, 1.1, 0.7]);
+        for (const [hx, hz, size, roofMat] of [[-23.5, -39, 1.0, "blueHouse"], [-23.8, 16.8, 1.2, "blossomLight"], [-26.0, 22, .76, "turquoise"]] as Array<[number, number, number, MaterialKey]>) {
+          b.sphere("cloud", [hx, .73, hz], 2.36 * size, [1.23, .42, 1.1], 9);
+          b.cylinder("cream", [hx, 1.91 * size, hz], 1.55 * size, 1.67 * size, 2.04 * size, 10);
+          b.dome(roofMat, [hx, 2.98 * size, hz], 1.69 * size, [1.1, .83, 1.13]);
+          b.ring("cloud", [hx, 3.0 * size, hz], 1.73 * size, .19 * size);
+          b.box("wood", [hx + 1.65 * size, 1.53 * size, hz], [.14, 1.1 * size, .79 * size]);
+          b.box("lamp", [hx + 1.58 * size, 2.29 * size, hz + .6 * size], [.12, .48 * size, .39 * size]);
         }
         // Waver (bateau à Dial) glissant sur la Milky Road.
-        b.sphere("cream", [-26.2, 2.15, -3], 0.72, [0.75, 0.34, 1.9]);
-        b.box("turquoise", [-26.2, 3.25, -3], [0.1, 1.6, 1.35]);
-        b.sphere("gold", [-26.2, 2.25, -1.5], 0.24);
+        b.sphere("cream", [-26.15, .81, .4], .73, [.74, .40, 1.8], 9);
+        b.sphere("turquoise", [-26.15, 1.14, -.11], .56, [.62, .68, 1.44], 9);
+        b.sphere("gold", [-26.15, 1.01, 1.66], .21, [.89, .8, 1], 8);
       }
     } else if (!lowPower) {
       // Côté Upper Yard : affleurements de Vearth (terre + jungle dense) et pierres dorées de Shandora.
@@ -2010,21 +2704,22 @@ export function createOnePieceForeground(zone: number, side: number, lowPower = 
     }
   }
   if (zone === 3) {
-    // Rizières en terrasses calées sur la hauteur locale du relief.
-    for (let i = 0; i < (lowPower ? 3 : 5); i++) {
-      if (side < 0 && i === 2) continue;
-      const z = -52 + i * 25;
-      const paddyY = sampleMaxTerrainHeight(3, side * 32 - 9.5, side * 32 + 9.5, z - 7.5, z + 7.5) + 0.08;
-      b.box("sandstone", [side * 32, paddyY / 2, z], [18.4, paddyY, 14.4]);
-      b.box("leafLight", [side * 32, paddyY + 0.04, z], [17, 0.12, 13]);
-      for (const offset of [-7, 7]) b.box("sandLight", [side * 32, paddyY + 0.14, z + offset], [18, 0.28, 0.65]);
-      for (const offset of [-9, 9]) b.box("sandLight", [side * 32 + offset, paddyY + 0.14, z], [0.65, 0.28, 14]);
-      if (!lowPower) {
-        for (let row = 0; row < 5; row++) b.box("leaf", [side * 32 - 6 + row * 3, paddyY + 0.18, z], [0.22, 0.3, 11]);
-        if (i % 2 === 0) {
-          b.cylinder("wood", [side * 30, paddyY + 0.85, z], 0.08, 0.1, 1.8, 6);
-          b.cylinder("sandLight", [side * 30, paddyY + 1.8, z], 0.1, 0.75, 0.45, 8);
-        }
+    // Flooded plots and alternating banks form terraces across the slope.
+    for (let i = 0; i < 5; i++) {
+      if ((side < 0 && i === 2) || (lowPower && i % 2 !== 0)) continue;
+      const z = -51 + i * 24.7;
+      const x = side * (34.6 - i % 2 * 2.4);
+      const w = 12.3 + i % 3 * 1.35, d = 10.1 + i % 2 * 2.5;
+      const paddyY = sampleMaxTerrainHeight(3, x - w / 2, x + w / 2, z - d / 2, z + d / 2) + .09;
+      b.box("sandstone", [x, paddyY / 2, z], [w, paddyY, d]);
+      b.box(i % 2 === 0 ? "turquoise" : "leaf", [x, paddyY + .035, z], [w - .83, .105, d - .72]);
+      for (const offset of [-1, 1]) {
+        b.box("leafLight", [x, paddyY + .105, z + offset * (d / 2 - .24)], [w, .27, .53]);
+        b.box("leafLight", [x + offset * (w / 2 - .24), paddyY + .105, z], [.51, .27, d]);
+      }
+      for (let row = 0; row < (lowPower ? 3 : 5); row++) {
+        const rowX = x + w * (row / (lowPower ? 3 : 5) * .81 - .31);
+        b.box(row % 2 ? "elbafGrass" : "leafLight", [rowX, paddyY + .13, z], [.38, .23, d * .83]);
       }
     }
     if (side < 0) {
@@ -2039,17 +2734,22 @@ export function createOnePieceForeground(zone: number, side: number, lowPower = 
         const house2Y = sceneryTerrainHeight(3, -30.5, 16) - 0.04;
         machiyaHouse(b, -30.5, house2Y, 16, 4.8, 3.8, 4.4, 1, false);
         // Grand Torii vermillon bordant le chemin de la Capitale des Fleurs côté ouest.
-        const toriiY = sceneryTerrainHeight(3, -22.5, -4) - 0.04;
-        for (const tz of [-6.0, -2.0]) {
+        const toriiZ = -32.4;
+        const toriiY = sceneryTerrainHeight(3, -22.5, toriiZ) - .04;
+        for (const tz of [toriiZ - 2, toriiZ + 2]) {
           b.cylinder("rock", [-22.5, toriiY + 0.35, tz], 0.38, 0.46, 0.7, 8);
           b.cylinder("vermilion", [-22.5, toriiY + 3.0, tz], 0.24, 0.34, 5.6, 10);
         }
-        b.box("vermilion", [-22.5, toriiY + 5.1, -4], [0.46, 0.34, 5.2]);
-        b.box("gold", [-22.38, toriiY + 5.5, -4], [0.2, 0.72, 0.56]);
-        b.curve("jadeRoof", [[-22.5, toriiY + 5.95, -7.2], [-22.5, toriiY + 5.55, -4], [-22.5, toriiY + 5.95, -0.8]], 0.26, 10);
+        b.box("vermilion", [-22.5, toriiY + 5.1, toriiZ], [.46, .34, 5.2]);
+        b.box("gold", [-22.38, toriiY + 5.5, toriiZ], [.2, .72, .56]);
+        b.curve("jadeRoof", [[-22.5, toriiY + 5.95, toriiZ - 3.2], [-22.5, toriiY + 5.55, toriiZ], [-22.5, toriiY + 5.95, toriiZ + 3.2]], .26, 10);
         // Tapis de pétales de sakura roses sous les cerisiers et lanternes Toro en pierre.
-        for (const [px, py, pz] of [[-27.5, cherryAY, -15], [-33.5, cherryBY, 33]] as const) {
-          b.sphere("blossomLight", [px, py + 0.08, pz], 3.3, [1.25, 0.06, 1.15]);
+        for (const [px, pz] of [[-27.5, -15], [-33.5, 33]]) {
+          for (let petal = 0; petal < 7; petal++) {
+            const x = px + Math.cos(petal * 2.39) * (1.01 + petal * .37);
+            const z = pz + Math.sin(petal * 2.39) * (1.01 + petal * .31);
+            b.sphere("blossomLight", [x, sceneryTerrainHeight(3, x, z) + .03, z], .51, [1.4, .11, .77], 7);
+          }
         }
         for (const lz of [-8, 4, 16]) {
           const lanternY = sceneryTerrainHeight(3, -23.5, lz) - 0.03;
@@ -2062,40 +2762,36 @@ export function createOnePieceForeground(zone: number, side: number, lowPower = 
   }
   if (zone === 4) {
     for (let i = 0; i < (lowPower ? 3 : 5); i++) {
-      const x = side * (27 + i % 3 * 7), z = -50 + i * 24;
-      b.sphere("snow", [x, 0.2, z], 1, [7, 1.1 + (i % 2) * 0.7, 5.5]);
+      const x = side * (27 + i % 3 * 7), z = -51 + i * (lowPower ? 44 : 24);
+      const y = sceneryTerrainHeight(4, x, z) - .18;
+      b.sphere("castle", [x, y, z], 1, [6.9, 1.04 + i % 2 * .64, 5.45], 9);
+      b.sphere("snow", [x + side * .81, y + .24, z - .48], 1, [6.55, .91 + i % 2 * .53, 5.12], 9);
     }
     if (side < 0) {
       // A sparse blue-green forest, with heavy, layered snow caps.
       for (let i = 0; i < (lowPower ? 4 : 8); i++) {
-        const x = -27 - (i % 3) * 6, z = -55 + i * 15;
-        const size = 0.8 + (i % 3) * 0.2;
-        b.cylinder("wood", [x, size, z], 0.18, 0.3, size * 2, 6);
+        const x = -27 - (i % 3) * 6, z = -55 + i * (lowPower ? 31 : 15);
+        const size = .77 + (i % 3) * .19, y = sceneryTerrainHeight(4, x, z) - .10;
+        b.cylinder("wood", [x, y + size, z], .18, .30, size * 2, 6);
         for (let tier = 0; tier < 3; tier++) {
-          b.cylinder("pine", [x, size * (2.1 + tier * 1.5), z], 0, size * (2.4 - tier * 0.5), size * 3, 8);
-          b.cylinder("snow", [x, size * (2.75 + tier * 1.5), z], 0, size * (1.8 - tier * 0.42), size * 1.8, 8);
+          const tx = x + size * tier * .06, tz = z + size * tier * .11;
+          b.cylinder("pine", [tx, y + size * (2.1 + tier * 1.5), tz], .08, size * (2.4 - tier * .5), size * 3, 8);
+          b.cylinder("snow", [tx - .06, y + size * (2.78 + tier * 1.5), tz], 0, size * (1.78 - tier * .42), size * 1.82, 8);
         }
       }
+      const trail: Array<[number, number]> = [[-24.8, -49], [-23.8, -34], [-22.4, -17], [-23.1, 0], [-23.8, 16], [-22.8, 32], [-24.3, 48]];
+      sceneryRibbon(b, "castle", trail.map(([x, z]) => [x, sampleMaxTerrainHeight(4, x - 1.2, x + 1.2, z - 1.2, z + 1.2) + .13, z]), 2.45, lowPower ? 19 : 34);
+      drumCottage(b, -29, sceneryTerrainHeight(4, -29, -22) - .1, -22, 1.16, 1, lowPower, false);
       if (!lowPower) {
-        // Chalet enneigé de Bighorn face au bus (+X), lanternes enneigées et congères roses d'Hiriluk.
-        for (const [cx, cz] of [[-29, -22], [-31, 22]]) {
-          const cy = sceneryTerrainHeight(4, cx, cz) - 0.05;
-          b.box("wood", [cx, cy + 1.5, cz], [4.2, 3.0, 4.4]);
-          b.roof("dark", [cx, cy + 3.0, cz], 5.1, 5.4, 1.8);
-          b.roof("snow", [cx, cy + 3.16, cz], 4.9, 5.2, 1.75);
-          b.box("lamp", [cx + 2.14, cy + 1.65, cz], [0.08, 0.9, 1.1]);
-          b.box("rock", [cx - 0.9, cy + 4.1, cz + 0.8], [0.5, 1.3, 0.55]);
-          b.sphere("cloudShade", [cx - 0.9, cy + 5.2, cz + 0.8], 0.52, [1.1, 0.8, 1.1]);
-        }
-        // Touches de neige rose sakura sur les congères de Drum.
-        for (const [sx, sz] of [[-24, -6], [-26, 36]]) {
-          b.sphere("blossomLight", [sx, sceneryTerrainHeight(4, sx, sz) + 0.12, sz], 3.4, [1.2, 0.16, 1.1]);
-        }
+        drumCottage(b, -31, sceneryTerrainHeight(4, -31, 22) - .1, 22, 1.13, 1, false, true);
         for (const z of [-42, -14, 14, 42]) {
-          const ly = sceneryTerrainHeight(4, -22.5, z) - 0.04;
-          b.cylinder("wood", [-22.5, ly + 1.2, z], 0.1, 0.14, 2.4, 6);
-          b.sphere("lamp", [-22.5, ly + 2.5, z], 0.32);
-          b.box("snow", [-22.5, ly + 2.86, z], [0.68, 0.18, 0.68]);
+          const x = -21.45;
+          const ly = sceneryTerrainHeight(4, x, z) - .04;
+          b.cylinder("wood", [x, ly + 1.1, z], .10, .145, 2.2, 6);
+          b.box("wood", [x, ly + 2.13, z], [.49, .15, .49]);
+          b.box("lamp", [x, ly + 2.4, z], [.37, .44, .37]);
+          b.cylinder("dark", [x, ly + 2.68, z], .12, .43, .22, 5);
+          b.cylinder("snow", [x, ly + 2.75, z], .07, .35, .19, 5);
         }
       }
     }
@@ -2105,35 +2801,58 @@ export function createOnePieceForeground(zone: number, side: number, lowPower = 
     for (let i = 0; i < 22; i++) {
       const z = -63 + i * 6;
       const h = sampleMaxTerrainHeight(5, sidewalk - 1.9, sidewalk + 1.9, z - 3, z + 3) + 0.12;
-      b.box("snow", [sidewalk, h / 2, z], [3.7, h, 6.04]);
-      b.box("eggMint", [sidewalk - side * 1.73, h + 0.04, z], [0.18, 0.12, 6.04]);
+      b.box("eggIndigo", [sidewalk, h / 2, z], [3.83, h, 6]);
+      b.box(i % 3 === 1 ? "cloudShade" : "snow", [sidewalk, h + .055, z], [3.55, .12, 5.94]);
+      b.box("eggAqua", [sidewalk - side * 1.72, h + .13, z], [.15, .076, 5.37]);
+      if (i % 3 === 1) eggheadWalkLight(b, sidewalk + side * 1.54, h + .1, z);
     }
-    for (const z of [-49, -26, -5, 18, 38, 55]) {
+    for (const z of [-49, -28, -10, 12, 36, 55]) {
       const h = sampleMaxTerrainHeight(5, side * 17.4 - 1.9, side * 17.4 + 1.9, z - 1.9, z + 1.9) + 0.34;
-      b.cylinder("snow", [side * 17.4, h / 2, z], 1.73, 1.85, h, 12);
-      b.cylinder("leafLight", [side * 17.4, h + 0.04, z], 1.57, 1.69, 0.12, 12);
-      eggheadPalm(b, side * 17.4, z, z === -26 || z === 18 ? 4.8 : 3.4, lowPower, h + 0.04);
+      b.cylinder("eggIndigo", [side * 17.4, h / 2, z], 1.84, 1.74, h, 10);
+      b.cylinder("snow", [side * 17.4, h + .035, z], 1.86, 1.82, .18, 10);
+      b.cylinder("leaf", [side * 17.4, h + .11, z], 1.57, 1.61, .075, 10);
+      eggheadPalm(b, side * 17.4, z, Math.abs(z) > 25 ? 4.6 : 3.25, lowPower, h + .1);
+      if (!lowPower) {
+        b.sphere("eggRed", [side * 16.65, h + .2, z + .7], .38, [1.4, .45, .86], 7);
+        b.sphere("eggYellow", [side * 17.65, h + .18, z - .9], .35, [1.2, .4, .82], 7);
+      }
     }
     if (side > 0) {
-      eggheadTower(b, 19.7, 8.2, 2.37, 5.2, "snow", "eggOrange", lowPower);
-      eggheadTower(b, 23, -38, 2.46, 5.6, "eggRed", "eggOrange", lowPower);
+      const h = sampleMaxTerrainHeight(5, 13.6, 19.3, -2.35, 2.35) + .13;
+      b.box("eggIndigo", [16.4, h / 2, 0], [5.65, h, 4.7]);
+      b.box("snow", [16.4, h + .07, 0], [5.65, .14, 4.46]);
+      for (const z of [-2.27, 2.27]) b.box("eggAqua", [16.4, h + .17, z], [5.65, .08, .11]);
+      const wingY = sceneryTerrainHeight(5, 24.7, -39.8) - .1;
+      eggheadResearchWing(b, 24.7, wingY, -39.8, 8.6, 4.6, "eggOrange", -1, lowPower);
     } else {
-      eggheadTower(b, -26, -23, 3.45, 8.95, "eggAqua", "eggCobalt", lowPower, 1);
-      eggheadTower(b, -28, 12, 3.1, 7.2, "eggRed", "eggOrange", lowPower, 1);
-      eggheadTower(b, -33, 30, 3.45, 10.8, "eggCobalt", "eggIndigo", lowPower, 1);
-      eggheadTube(b, [[-26, 7.3, -23], [-21.5, 8.1, -14], [-21, 8.25, -1], [-25.5, 6.5, 11]], .59, lowPower);
+      eggheadResearchWing(b, -26.4, sceneryTerrainHeight(5, -26.4, -23) - .09, -23, 11.6, 6.38, "eggCobalt", 1, lowPower);
+      eggheadResearchWing(b, -28, sceneryTerrainHeight(5, -28, 12) - .09, 12, 10.8, 6.3, "eggRed", 1, lowPower);
+      eggheadTower(b, -33, 32, 3.45, 10.8, "eggCobalt", "eggIndigo", lowPower, 1);
+      eggheadTube(b, [[-25.3, 5.75, -23], [-21.5, 7.45, -14], [-21, 7.65, -1], [-25.5, 5.7, 11]], .59, lowPower);
+      for (const [x, y, z] of [[-21.5, 6.88, -14], [-21, 7.08, -1]]) {
+        b.cylinder("snow", [x, y / 2, z], .19, .29, y, 10);
+        b.box("eggIndigo", [x, y, z], [.98, .21, .5]);
+      }
     }
   }
   if (zone === 6) {
-    // Chemin et clairières calés sur le relief réel, au pied des terrasses.
     const pathX = side * 20;
     for (let i = 0; i < 24; i++) {
       const z = -56.5 + i * 4.92;
-      const h = sampleMaxTerrainHeight(6, pathX - 1.5, pathX + 1.5, z - 2.6, z + 2.6) + 0.08;
-      b.box("sandLight", [pathX, h / 2, z], [2.9, h, 5.0]);
+      if (side > 0 && z > -4 && z < 9) continue;
+      const trailX = pathX + Math.sin(z * .12) * .52;
+      const h = sampleMaxTerrainHeight(6, trailX - 1.5, trailX + 1.5, z - 2.6, z + 2.6) + .07;
+      b.box("sandLight", [trailX, h / 2, z], [2.9, h, 4.98]);
     }
-    for (const [z, height] of [[-53, 4.1], [-38, 5.6], [-13, 4.85], [11, 5.0], [29, 4.4], [50, 5.9]]) {
-      elbafPine(b, side * 23.6, sceneryTerrainHeight(6, side * 23.6, z) - 0.04, z, height);
+    for (const [offset, z, height] of [[2.9, -53, 4.1], [6.17, -38, 5.6], [3.8, -15, 4.85],
+      [5.6, 12.5, 5.0], [2.2, 29, 4.4], [6.1, 50, 5.9]]) {
+      const x = side * (20 + offset);
+      elbafPine(b, x, sceneryTerrainHeight(6, x, z) - .04, z, height);
+      if (!lowPower && (z < -25 || z > 25)) {
+        const neighboringX = x + side * 2.3;
+        const neighboringZ = z + 3.6;
+        elbafPine(b, neighboringX, sceneryTerrainHeight(6, neighboringX, neighboringZ) - .045, neighboringZ, height * .63);
+      }
     }
     if (side < 0) {
       elbafTerrace(b, -33.4, -22, -.17, 3.1, 6.2, 8.2, lowPower);
@@ -2145,14 +2864,20 @@ export function createOnePieceForeground(zone: number, side: number, lowPower = 
       elbafPine(b, -32.2, 3.25, -27.6, 3.9);
       elbafRopeBridge(b, -33.9, -14.2, 6.6, 3.2, 4.26, lowPower);
       if (!lowPower) {
-        // Drakkar des géants d'Elbaf sur la grève : coque, boucliers dorés, proue dragon et voile rayée rouge/crème.
         const drakkarY = sceneryTerrainHeight(6, -41.4, 34);
-        b.sphere("wood", [-41.4, drakkarY + 0.45, 34], 1.32, [1.1, .55, 3.05]);
+        b.sphere("wood", [-41.4, drakkarY + .45, 34], 1.36, [1.1, .6, 3.25]);
+        b.sphere("elbafBark", [-41.4, drakkarY + .82, 34], 1.41, [1.1, .28, 3.27]);
+        b.sphere("sandstone", [-41.4, drakkarY + 1.08, 34], 1.32, [.91, .095, 3.12], 10);
         b.cylinder("elbafBark", [-41.4, drakkarY + 2.6, 34], .12, .16, 4.4, 8);
-        b.box("vermilion", [-41.4, drakkarY + 3.45, 34.25], [1.7, 1.85, .14]);
-        b.box("cream", [-41.4, drakkarY + 3.45, 34.27], [.55, 1.85, .16]);
-        b.cylinder("oldGold", [-41.4, drakkarY + 1.35, 30.4], .12, .34, 1.4, 6, [.45, 0, 0]);
-        b.sphere("gold", [-41.4, drakkarY + 2.0, 30.05], .28);
+        elbafBeam(b, "wood", [-41.4, drakkarY + 4.81, 31.52], [-41.4, drakkarY + 4.81, 36.49], .082, 1);
+        for (let i = 0; i < 7; i++) {
+          const dx = (i - 3) / 3;
+          b.box(i % 2 ? "cream" : "vermilion", [-41.44 + (1 - dx * dx) * .34, drakkarY + 3.5 + dx * dx * .13, 34 + dx * 1.94],
+            [.12, 2.45 - dx * dx * .21, .71], [.075, dx * .28, -.16]);
+        }
+        b.curve("elbafBark", [[-41.4, drakkarY + .71, 30.25], [-41.4, drakkarY + 1.65, 29.74],
+          [-41.4, drakkarY + 2.31, 29.32], [-41.4, drakkarY + 2.62, 29.96]], .22, 10);
+        b.sphere("oldGold", [-41.4, drakkarY + 2.65, 29.94], .32, [.73, .84, 1.45], 8);
         for (const sz of [32.4, 34.0, 35.6]) {
           for (const sideS of [-1, 1]) {
             b.cylinder("gold", [-41.4 + sideS * 1.28, drakkarY + 0.72, sz], .32, .32, .08, 8, [0, 0, Math.PI / 2]);
@@ -2167,6 +2892,7 @@ export function createOnePieceForeground(zone: number, side: number, lowPower = 
         }
       }
     } else {
+      elbafFootbridge(b, pathX, lowPower);
       elbafLodge(b, 17.2, sceneryTerrainHeight(6, 17.2, -43.3) - 0.04, -43.3, 2.65, lowPower);
       elbafLodge(b, 17.7, sceneryTerrainHeight(6, 17.7, 32.9) - 0.04, 32.9, 2.92, lowPower, -1, "jadeRoof");
     }
@@ -2174,26 +2900,29 @@ export function createOnePieceForeground(zone: number, side: number, lowPower = 
   if (zone === 7) {
     // Enies Lobby : promenade judiciaire en marbre blanc, entablement vert jade et contrastes ville basse terre cuite.
     const x = side * 22;
-    b.box("snow", [x, 0.24, 0], [2.8, 0.42, 134]);
-    b.box("cream", [x, 0.5, 0], [3.0, 0.12, 134]);
-    // Entablement blanc et frise vert jade reliant les colonnes (dégagé devant le passage vers l'île suspendue côté est).
-    const segments: Array<[number, number]> = side > 0 ? [[-60, -15], [15, 60]] : [[-60, 60]];
+    const segments: Array<[number, number]> = side > 0 ? [[-65, -18], [18, 65]] : [[-65, 65]];
     for (const [zStart, zEnd] of segments) {
       const len = zEnd - zStart;
       const zMid = (zStart + zEnd) / 2;
-      b.box("snow", [x, 4.75, zMid], [1.35, 0.48, len]);
-      b.box("jadeRoof", [x, 5.08, zMid], [1.55, 0.2, len + 0.4]);
-    }
-    const step = lowPower ? 24 : 12;
-    for (let z = -58; z <= 58; z += step) {
-      if (side > 0 && Math.abs(z) < 14) continue;
-      b.box("cream", [x, 0.72, z], [1.25, 0.42, 1.25]);
-      b.cylinder("snow", [x, 2.7, z], 0.36, 0.44, 3.8, 8);
-      b.box("gold", [x, 4.46, z], [1.05, 0.14, 1.05]);
-      if (!lowPower && Math.abs(z) % 24 < 6) {
-        b.sphere("lamp", [x, 5.5, z], 0.28);
-        b.box("snow", [x - side * 0.78, 3.4, z], [0.1, 1.5, 0.68]);
-        b.box("gold", [x - side * 0.82, 3.4, z], [0.08, 0.28, 0.28]);
+      b.box("castle", [x, 0.22, zMid], [3.05, 0.49, len]);
+      b.box("cream", [x, 0.5, zMid], [2.83, 0.11, len]);
+      b.box("snow", [x, 4.67, zMid], [1.39, 0.41, len]);
+      b.box("jadeRoof", [x, 4.91, zMid], [1.56, 0.17, len]);
+      const bays = Math.ceil(len / (lowPower ? 18 : 11.6));
+      for (let bay = 0; bay <= bays; bay++) {
+        const z = THREE.MathUtils.lerp(zStart + 0.5, zEnd - 0.5, bay / bays);
+        b.box("cream", [x, 0.73, z], [1.14, 0.36, 1.14]);
+        b.cylinder("snow", [x, 2.7, z], 0.33, 0.43, 3.75, 8);
+        b.box("oldGold", [x, 4.45, z], [0.89, 0.13, 0.89]);
+        if (bay > 0 && bay < bays && bay % (lowPower ? 3 : 2) === 1) {
+          const treeX = x + side * 2.22;
+          eniesCypress(b, treeX, sceneryTerrainHeight(7, treeX, z) - 0.07, z, 3.32);
+        }
+        if (!lowPower && bay % 2 === 0) {
+          b.box("jadeRoof", [x - side * 0.46, 3.33, z], [0.14, 1.62, 0.76]);
+          b.box("oldGold", [x - side * 0.55, 3.41, z], [0.09, 0.3, 0.3], [Math.PI / 4, 0, 0]);
+          b.sphere("lamp", [x, 5.17, z], 0.17, [.84, 1.36, .84], 7);
+        }
       }
     }
     if (side < 0) {

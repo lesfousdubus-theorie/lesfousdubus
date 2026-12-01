@@ -6,11 +6,17 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { WorldLandmark, type PropDef, type PropType } from "./WorldLandmark";
 import WorldSetPiece, { WorldForeground } from "./WorldSetPiece";
 import { createOnePieceDistantLod, type SceneryBatch } from "@/lib/one-piece-scenery";
-import WorldOcean, { SEA_WAKE_COUNT } from "./WorldOcean";
+import WorldOcean, { SEA_LEVEL, SEA_WAKE_COUNT } from "./WorldOcean";
 import WorldSeaCreatures from "./WorldSeaCreatures";
 import { useFrame } from "@react-three/fiber";
 import { WORLD_SPEED, type Phase, type WorldState } from "./constants";
 import { cacheSceneryBounds, createSceneryVisibility, type SceneryBounds } from "@/lib/world-visibility";
+import {
+  createIslandShore,
+  createIslandTerrain,
+  ISLAND_LENGTH,
+  sampleIslandTerrain,
+} from "@/lib/one-piece-terrain";
 import {
   createRandomSeed,
   createZoneLoopOrder,
@@ -19,12 +25,7 @@ import {
   mulberry32,
 } from "@/lib/world-route";
 
-export const ZONE_LEN = 160;
-const TERRAIN_RELIEF = [1.1, .32, .55, .65, 1.05, .45, .64, .25];
-const TERRAIN_WIDTH = 96;
-const TERRAIN_DEPTH = ZONE_LEN - 16;
-const TERRAIN_COLUMNS = 28;
-const TERRAIN_ROWS = 36;
+export const ZONE_LEN = ISLAND_LENGTH;
 
 export const ZONES = [
   { name: "Alabasta", subtitle: "Royaume des sables", ground: "#e5bd6a", shore: "#d8a84e" },
@@ -39,27 +40,16 @@ export const ZONES = [
 
 const LOOP = ZONE_LEN * ZONES.length;
 
-const TINT_COLORS = [
-  "#f6d38a",
-  "#d7e1d6",
-  "#ffffff",
-  "#a4cf77",
-  "#ffffff",
-  "#bfe89b",
-  "#a6cf65",
-  "#d8e6c8",
-] as const;
-
-const ZONE_PROPS: Record<number, PropType[]> = {
-  0: ["palm", "palm", "cactus", "cactus", "pyramid", "ruins", "rock"],
-  1: ["building", "building", "building", "seaTrainPoles", "rock"],
-  2: ["cloud", "cloud", "cloudHouse", "skyJungleTree", "shandoraRuin"],
-  3: ["sakura", "sakura", "sakura", "pagoda", "torii", "lantern"],
-  4: ["pine", "pine", "pine", "snowman", "drumMesa", "rock"],
-  5: ["palm"],
-  6: ["pine", "giantSword", "vikingHall", "runestone", "drakkar", "rock"],
-  7: ["justicePillar", "courthouse", "waterfallCliff", "seaTrainPoles", "rock"],
-};
+const ZONE_PROPS: ReadonlyArray<{ count: number; types: readonly PropType[] }> = [
+  { count: 12, types: ["palm", "palm", "cactus", "cactus", "ruins", "rock"] },
+  { count: 7, types: ["building", "rock"] },
+  { count: 10, types: ["cloud", "cloud", "skyJungleTree"] },
+  { count: 10, types: ["sakura", "sakura", "lantern", "rock"] },
+  { count: 12, types: ["pine", "pine", "pine", "rock", "snowman"] },
+  { count: 5, types: ["palm"] },
+  { count: 8, types: ["runestone", "rock", "rock"] },
+  { count: 6, types: ["justicePillar", "rock"] },
+];
 
 function weatherForLandscape(zone: number, visit: number, seed: number): WorldState["weather"] {
   const value = mulberry32((visit + 2048) * 7919 + zone * 104729 + seed)();
@@ -74,96 +64,19 @@ function weatherForLandscape(zone: number, visit: number, seed: number): WorldSt
   return value < 0.12 ? "rain" : "clear";
 }
 
-function smoothstep(start: number, end: number, value: number) {
-  const t = THREE.MathUtils.clamp((value - start) / (end - start), 0, 1);
-  return t * t * (3 - 2 * t);
-}
-
-function getTerrainWave(zone: number, x: number, z: number) {
-  const mx = -x;
-  return Math.sin(z * .11 + mx * .21 + zone) * .5 + Math.sin(z * .23 - mx * .13) * .27;
-}
-
-function getTerrainHeight(zone: number, x: number, wave: number, z = 0) {
-  const absX = Math.abs(x);
-  const shoulder = smoothstep(7, 17, absX);
-  const shore = 1 - smoothstep(38, 48, absX);
-  const relief = TERRAIN_RELIEF[zone];
-  // Abaisse nettement le terrain sous la chaussée (|x| <= 3,7 m) pour empêcher tout Z-fighting au dézoom.
-  const roadBed = 1 - smoothstep(3.65, 4.45, absX);
-  // Les canaux de Water Seven et la cuvette de l'oasis d'Alabasta (inversée côté +X) passent sous leur surface d'eau fixe.
-  const canal = zone === 1 ? 1 - smoothstep(1.4, 3.5, Math.abs(absX - 22)) : 0;
-  const oasis = zone === 0 ? 1 - smoothstep(4.8, 9.2, Math.hypot((x - 28) / 1.2, z + 32)) : 0;
-  return .008 - roadBed * .19 + shoulder * shore * Math.max(0, .35 + wave) * relief * (1 - canal) * (1 - oasis) - canal * .06;
-}
-
-function makeTerrain(zone: number) {
-  const geometry = new THREE.PlaneGeometry(TERRAIN_WIDTH, TERRAIN_DEPTH, TERRAIN_COLUMNS, TERRAIN_ROWS);
-  geometry.rotateX(-Math.PI / 2);
-  const positions = geometry.getAttribute("position") as THREE.BufferAttribute;
-  const colors = new Float32Array(positions.count * 3);
-  const base = new THREE.Color(ZONES[zone].ground);
-  const tint = new THREE.Color(TINT_COLORS[zone] ?? "#ffffff");
-  const color = new THREE.Color();
-
-  for (let i = 0; i < positions.count; i++) {
-    const x = positions.getX(i);
-    const z = positions.getZ(i);
-    const wave = getTerrainWave(zone, x, z);
-    positions.setY(i, getTerrainHeight(zone, x, wave, z));
-    color.copy(base).lerp(tint, THREE.MathUtils.clamp(0.22 + wave * 0.3, 0, 0.55));
-    colors[i * 3] = color.r;
-    colors[i * 3 + 1] = color.g;
-    colors[i * 3 + 2] = color.b;
-  }
-  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-  geometry.computeVertexNormals();
-  return geometry;
-}
-
-function terrainSurfaceAt(geometry: THREE.BufferGeometry, x: number, z: number) {
-  const u = (x / TERRAIN_WIDTH + .5) * TERRAIN_COLUMNS;
-  const v = (z / TERRAIN_DEPTH + .5) * TERRAIN_ROWS;
-  if (u < 0 || v < 0 || u > TERRAIN_COLUMNS || v > TERRAIN_ROWS) return -Infinity;
-  const column = Math.min(TERRAIN_COLUMNS - 1, Math.floor(u));
-  const row = Math.min(TERRAIN_ROWS - 1, Math.floor(v));
-  const across = u - column, along = v - row;
-  const first = row * (TERRAIN_COLUMNS + 1) + column;
-  const nextRow = first + TERRAIN_COLUMNS + 1;
-  const positions = geometry.getAttribute("position");
-  const a = positions.getY(first), b = positions.getY(nextRow);
-  const c = positions.getY(nextRow + 1), d = positions.getY(first + 1);
-  return across + along <= 1
-    ? a * (1 - across - along) + d * across + b * along
-    : c * (across + along - 1) + d * (1 - along) + b * (1 - across);
-}
-
 function getPropRadius(type: PropType, s: number, seed: number): number {
   switch (type) {
     case "palm": return 2.6 * s;
-    case "pyramid": return 10.8 * s;
     case "ruins": return 3.6 * s;
     case "cactus": return 1.2 * s;
     case "building": return (3.6 + seed * 3.5) * 0.82 * s;
-    case "seaTrainPoles": return 5.45 * s;
     case "cloud": return 5.1 * s;
-    case "giantJack": return 4.5 * s;
-    case "bell": return 4.6 * s;
+    case "skyJungleTree": return 3.9 * s;
     case "sakura": return 3.2 * s;
-    case "pagoda": return 6.5 * s;
-    case "torii": return 4.2 * s;
     case "lantern": return 1.0 * s;
-    case "drumMesa": return 9.3 * s;
     case "pine": return 2.1 * s;
-    case "snowman": return 1.5 * s;
-    case "giantSword": return 3.6 * s;
-    case "vikingHall": return 6.8 * s;
     case "runestone": return 1.35 * s;
-    case "drakkar": return 6.3 * s;
     case "justicePillar": return 1.9 * s;
-    case "waterfallCliff": return 6.4 * s;
-    case "courthouse": return 6.2 * s;
-    case "rock":
     default: return 1.5 * s;
   }
 }
@@ -172,21 +85,11 @@ function buildProps(worldSeed = 2026): PropDef[] {
   const rnd = mulberry32(worldSeed);
   const out: PropDef[] = [];
   for (let z = 0; z < ZONES.length; z++) {
-    const types = ZONE_PROPS[z];
-    const count = z === 2 ? 16 : 14;
+    const { types, count } = ZONE_PROPS[z];
     for (let i = 0; i < count; i++) {
       let side = rnd() > 0.5 ? 1 : -1;
       const type = types[Math.floor(rnd() * types.length)];
-      const big =
-        type === "pyramid" ||
-        type === "pagoda" ||
-        type === "bell" ||
-        type === "giantJack" ||
-        type === "drumMesa" ||
-        type === "vikingHall" ||
-        type === "courthouse" ||
-        type === "waterfallCliff";
-      const s = big ? 1.0 + rnd() * 0.5 : 0.8 + rnd() * 0.5;
+      const s = .78 + rnd() * .39;
       const rot = rnd() * Math.PI * 2;
       const seed = rnd();
       const radius = getPropRadius(type, s, seed);
@@ -213,7 +116,7 @@ function buildProps(worldSeed = 2026): PropDef[] {
       }
       const minZ = radius + 8;
       const maxZ = Math.max(minZ, ZONE_LEN - radius - 8);
-      let localZ = minZ + rnd() * (maxZ - minZ);
+      let localZ = minZ + (i + rnd()) / count * (maxZ - minZ);
       // Préserver la silhouette du monument central et l'oasis d'Alabasta.
       if (side > 0 && distance + radius > 16 && localZ + radius > 45 && localZ - radius < 115) side = -1;
       if (z === 0 && side < 0 && Math.hypot((side * distance + 28) / 1.2, localZ - ZONE_LEN / 2 + 32) < 7.5 + radius) {
@@ -223,7 +126,7 @@ function buildProps(worldSeed = 2026): PropDef[] {
       const zLocal = localZ - ZONE_LEN / 2;
       // Inverse gauche <-> droite (x -> -x) en miroir exact des décors et reliefs de l'île.
       const x = -side * distance;
-      const y = getTerrainHeight(z, x, getTerrainWave(z, x, zLocal), zLocal) - 0.03;
+      const y = sampleIslandTerrain(z, x, zLocal) - 0.03;
       out.push({
         id: out.length,
         type,
@@ -240,11 +143,24 @@ function buildProps(worldSeed = 2026): PropDef[] {
 }
 
 function IslandTerrain({ zone, terrainRef }: { zone: number; terrainRef: (el: THREE.Mesh | null) => void }) {
-  const geometry = useMemo(() => makeTerrain(zone), [zone]);
+  const geometry = useMemo(() => createIslandTerrain(zone, ZONES[zone].ground), [zone]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   return (
     <mesh ref={terrainRef} geometry={geometry} receiveShadow>
       <meshStandardMaterial vertexColors roughness={0.95} side={THREE.FrontSide} />
+    </mesh>
+  );
+}
+
+function IslandShore({ zone }: { zone: number }) {
+  const geometry = useMemo(() => {
+    const { ground, shore } = ZONES[zone];
+    return createIslandShore(zone, ground, shore, SEA_LEVEL);
+  }, [zone]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return (
+    <mesh geometry={geometry} receiveShadow>
+      <meshStandardMaterial vertexColors roughness={0.95} />
     </mesh>
   );
 }
@@ -384,6 +300,11 @@ const World = memo(function World({
   const prevZoneTileHashRef = useRef<Int32Array>(new Int32Array(ZONES.length));
   const prevZoneTileCountRef = useRef<Int32Array>(new Int32Array(ZONES.length).fill(-1));
   const prevZoneOriginZRef = useRef<number>(Number.NaN);
+  useLayoutEffect(() => {
+    // Les matrices sont écrites après le montage des instances React.
+    prevZoneTileCountRef.current.fill(-1);
+    lastLayoutNumsRef.current.layoutDirty = true;
+  }, [distantZoneBatches]);
   const nextFlightLayoutAtRef = useRef(0);
   const distantGroundRef = useRef<THREE.InstancedMesh>(null);
   const distantShoreRef = useRef<THREE.InstancedMesh>(null);
@@ -408,7 +329,7 @@ const World = memo(function World({
   const tileDashOffsets = useMemo(() => Array.from({ length: 16 }, (_, i) => -75 + i * 10), []);
   // Géométries & matériaux de route fusionnés et partagés entre les 8 îles détaillées (4 draw calls par île au lieu de 21).
   const sharedRoadAssets = useMemo(() => {
-    const planeGeo = new THREE.PlaneGeometry(7.4, ZONE_LEN, 1, 1);
+    const roadGeo = new THREE.BoxGeometry(7.92, .16, ZONE_LEN).translate(0, -.052, 0);
     const yellowParts = [-3.5, 3.5].map((x) => {
       const g = new THREE.BoxGeometry(0.18, 0.02, ZONE_LEN);
       g.translate(x, 0.052, 0);
@@ -417,13 +338,16 @@ const World = memo(function World({
     const yellowGeo = mergeGeometries(yellowParts, false)!;
     yellowParts.forEach((g) => g.dispose());
 
-    const railParts = [-3.85, 3.85].map((x) => {
-      const g = new THREE.BoxGeometry(0.1, 0.55, ZONE_LEN);
-      g.translate(x, 0.42, 0);
-      return g;
-    });
-    const railGeo = mergeGeometries(railParts, false)!;
-    railParts.forEach((g) => g.dispose());
+    const railSides = [-3.85, 3.85];
+    const rails = railSides.map(x => new THREE.BoxGeometry(.10, .16, ZONE_LEN).translate(x, .53, 0));
+    const postStep = 10;
+    const posts = railSides.flatMap(x => Array.from({ length: ZONE_LEN / postStep }, (_, i) => {
+      const z = -ZONE_LEN / 2 + (i + .5) * postStep;
+      return new THREE.BoxGeometry(.14, .52, .14).translate(x, .272, z);
+    }));
+    const distantRailGeo = mergeGeometries(rails, false)!;
+    const railGeo = mergeGeometries([...rails, ...posts], false)!;
+    [...rails, ...posts].forEach(geometry => geometry.dispose());
 
     const dashParts = tileDashOffsets.map((dz) => {
       const g = new THREE.BoxGeometry(0.22, 0.02, 3.2);
@@ -455,13 +379,14 @@ const World = memo(function World({
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2,
     });
-    return { planeGeo, yellowGeo, railGeo, dashGeo, roadMat, yellowMat, railMat, dashMat };
+    return { roadGeo, yellowGeo, railGeo, distantRailGeo, dashGeo, roadMat, yellowMat, railMat, dashMat };
   }, [tileDashOffsets]);
   useEffect(
     () => () => {
-      sharedRoadAssets.planeGeo.dispose();
+      sharedRoadAssets.roadGeo.dispose();
       sharedRoadAssets.yellowGeo.dispose();
       sharedRoadAssets.railGeo.dispose();
+      sharedRoadAssets.distantRailGeo.dispose();
       sharedRoadAssets.dashGeo.dispose();
       sharedRoadAssets.roadMat.dispose();
       sharedRoadAssets.yellowMat.dispose();
@@ -552,8 +477,6 @@ const World = memo(function World({
         const nextBatches = distantZoneBatchesRef.current.slice();
         nextBatches[zIdx] = built;
         distantZoneBatchesRef.current = nextBatches;
-        prevZoneTileCountRef.current[zIdx] = -1;
-        lastLayoutNumsRef.current.layoutDirty = true;
         setDistantZoneBatches(nextBatches);
       } else if (!seaCreaturesReady) {
         loadStepNextAtRef.current = now + 20;
@@ -634,7 +557,7 @@ const World = memo(function World({
       detailedVisibleRef.current[i] = true;
       const terrain = terrainRefs.current[i];
       const localZ = eye.z - z;
-      if (terrain) terrain.visible = eye.y > 1.37 || eye.y >= terrainSurfaceAt(terrain.geometry, eye.x, localZ) - 0.06;
+      if (terrain) terrain.visible = eye.y > 1.37 || eye.y >= sampleIslandTerrain(i, eye.x, localZ, terrain.geometry) - 0.06;
       for (const block of sceneBounds.current[i] ?? []) visibility.update(block, z);
     }
 
@@ -700,25 +623,25 @@ const World = memo(function World({
       detailedTileByZone.fill(-999999);
       let stageMask = 0;
       const layoutNums = lastLayoutNumsRef.current;
-      let layoutChanged = layoutNums.layoutDirty
+      const windowChanged = layoutNums.layoutDirty
         || layoutNums.winFirst !== winFirst
         || layoutNums.winLast !== winLast
         || layoutNums.snappedEye !== snappedEyeTileIdx
         || layoutNums.landmarkRadius !== landmarkRadius;
+      let detailedTilesChanged = false;
       for (let zIdx = 0; zIdx < ZONES.length; zIdx++) {
         const hasDistant = zoneStageFor(zIdx) < 2;
         if (hasDistant) stageMask |= 1 << zIdx;
         if (detailedVisibleRef.current[zIdx]) {
           const dTile = Math.round((zoneZ.current[zIdx] - scroll + 40) / ZONE_LEN);
           detailedTileByZone[zIdx] = dTile;
-          if (layoutNums.detailedTiles[zIdx] !== dTile) layoutChanged = true;
-        } else if (layoutNums.detailedTiles[zIdx] !== -999999) {
-          layoutChanged = true;
         }
+        if (layoutNums.detailedTiles[zIdx] !== detailedTileByZone[zIdx]) detailedTilesChanged = true;
       }
-      if (layoutNums.stageMask !== stageMask) layoutChanged = true;
+      const visibilityChanged = detailedTilesChanged || layoutNums.stageMask !== stageMask;
       const isBoardingFlight = phase === "entering" || phase === "exiting";
-      if (layoutChanged && (!isBoardingFlight || now >= nextFlightLayoutAtRef.current)) {
+      // Une tuile qui change de niveau doit disparaître de l'autre lot dans la même image.
+      if (visibilityChanged || (windowChanged && (!isBoardingFlight || now >= nextFlightLayoutAtRef.current))) {
         if (isBoardingFlight) nextFlightLayoutAtRef.current = now + 260;
         layoutNums.winFirst = winFirst;
         layoutNums.winLast = winLast;
@@ -764,10 +687,9 @@ const World = memo(function World({
           distantColor.set(zone.shore);
           distantShoreRef.current.setColorAt(tileCount, distantColor);
 
-          distantMatrix.makeTranslation(0, 0.024, relZ);
+          distantMatrix.makeTranslation(0, 0, relZ);
           distantRoadRef.current.setMatrixAt(tileCount, distantMatrix);
 
-          distantMatrix.makeTranslation(0, 0, relZ);
           distantYellowRef.current.setMatrixAt(tileCount, distantMatrix);
           distantRailRef.current.setMatrixAt(tileCount, distantMatrix);
 
@@ -933,13 +855,9 @@ const World = memo(function World({
                 />
               </group>
             ) : null)}
-            {/* Plage / bordure d'île */}
-            <mesh position={[0, -0.44, 0]} receiveShadow>
-              <boxGeometry args={[104, 0.32, ZONE_LEN - 8]} />
-              <meshStandardMaterial color={zone.shore} roughness={0.95} />
-            </mesh>
+            <IslandShore zone={i} />
             {/* Tronçon de route intégré au paysage (4 meshes fusionnés par île au lieu de 21) */}
-            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.028, 0]} geometry={sharedRoadAssets.planeGeo} material={sharedRoadAssets.roadMat} receiveShadow dispose={null} />
+            <mesh name="world-road-deck" geometry={sharedRoadAssets.roadGeo} material={sharedRoadAssets.roadMat} receiveShadow dispose={null} />
             <mesh geometry={sharedRoadAssets.yellowGeo} material={sharedRoadAssets.yellowMat} dispose={null} />
             <mesh geometry={sharedRoadAssets.railGeo} material={sharedRoadAssets.railMat} dispose={null} />
             <mesh geometry={sharedRoadAssets.dashGeo} material={sharedRoadAssets.dashMat} dispose={null} />
@@ -974,12 +892,9 @@ const World = memo(function World({
             />
           )),
         )}
-        <instancedMesh key={`dr-${distantTileCapacity}`} ref={distantRoadRef} args={[undefined, undefined, distantTileCapacity]} count={0} frustumCulled={false} raycast={() => null}>
-          <boxGeometry args={[7.4, 0.04, ZONE_LEN]} />
-          <meshStandardMaterial color="#2d3036" roughness={0.92} />
-        </instancedMesh>
+        <instancedMesh key={`dr-${distantTileCapacity}`} ref={distantRoadRef} name="world-distant-road" args={[sharedRoadAssets.roadGeo, sharedRoadAssets.roadMat, distantTileCapacity]} count={0} frustumCulled={false} dispose={null} raycast={() => null} />
         <instancedMesh key={`dy-${distantTileCapacity}`} ref={distantYellowRef} args={[sharedRoadAssets.yellowGeo, sharedRoadAssets.yellowMat, distantTileCapacity]} count={0} frustumCulled={false} dispose={null} raycast={() => null} />
-        <instancedMesh key={`drail-${distantTileCapacity}`} ref={distantRailRef} args={[sharedRoadAssets.railGeo, sharedRoadAssets.railMat, distantTileCapacity]} count={0} frustumCulled={false} dispose={null} raycast={() => null} />
+        <instancedMesh key={`drail-${distantTileCapacity}`} ref={distantRailRef} args={[sharedRoadAssets.distantRailGeo, sharedRoadAssets.railMat, distantTileCapacity]} count={0} frustumCulled={false} dispose={null} raycast={() => null} />
         <instancedMesh key={`ddash-${distantDashCapacity}`} ref={distantDashRef} args={[sharedRoadAssets.dashGeo, sharedRoadAssets.dashMat, distantDashCapacity]} count={0} frustumCulled={false} dispose={null} raycast={() => null} />
       </group>
 

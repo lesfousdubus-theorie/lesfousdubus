@@ -3,14 +3,24 @@ import { build } from "esbuild";
 
 const { outputFiles } = await build({
   stdin: {
-    contents: 'export * from "./src/lib/bus-camera"; export * from "./src/lib/world-visibility"; export { getWalkingLegPose } from "./src/lib/passenger-gait"; export { getPassengerSkeleton } from "./src/lib/passenger-proportions"; export { BoxGeometry, Group, Mesh, PerspectiveCamera, PlaneGeometry, SphereGeometry, Vector2, Vector3 } from "three"; export { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";',
+    contents: `
+      export * from "./src/lib/bus-camera";
+      export * from "./src/lib/world-visibility";
+      export { createOnePieceForeground } from "./src/lib/one-piece-scenery";
+      export { createIslandTerrain, sampleIslandTerrain } from "./src/lib/one-piece-terrain";
+      export { getWalkingLegPose } from "./src/lib/passenger-gait";
+      export { getPassengerSkeleton } from "./src/lib/passenger-proportions";
+      export { BoxGeometry, Group, Mesh, PerspectiveCamera, PlaneGeometry, Raycaster, SphereGeometry, Vector2, Vector3 } from "three";
+      export { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+    `,
     resolveDir: process.cwd(), loader: "ts",
   },
   bundle: true, format: "esm", platform: "node", write: false, logLevel: "silent",
 });
-const { BoxGeometry, Group, Mesh, PerspectiveCamera, PlaneGeometry, SphereGeometry, Vector2, Vector3,
-  ORBIT_CAMERA_FLOOR, cacheSceneryBounds, createBusExploration, createSceneryVisibility,
-  getOverviewDistance, getPassengerSkeleton, getWalkingLegPose, mergeGeometries, setSceneryParts, wheelZoomRatio } = await import(
+const { BoxGeometry, Group, Mesh, PerspectiveCamera, PlaneGeometry, Raycaster, SphereGeometry, Vector2, Vector3,
+  ORBIT_CAMERA_FLOOR, cacheSceneryBounds, createBusExploration, createIslandTerrain, createOnePieceForeground,
+  createSceneryVisibility, getOverviewDistance, getPassengerSkeleton, getWalkingLegPose, mergeGeometries,
+  sampleIslandTerrain, setSceneryParts, wheelZoomRatio } = await import(
   `data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`
 );
 
@@ -176,5 +186,39 @@ const plane = fixture(new PlaneGeometry(2, 2), 5, 1.7, 0);
 begin(5, 1.7, 0, [4, 1.7, 0]);
 visibility.update(plane, 0);
 assert.equal(plane.object.visible, true, "A single surface has no volume to enter.");
+
+const waterSeven = createOnePieceForeground(1, 1, true);
+try {
+  assert(waterSeven.some(({ geometry }) => geometry.userData.sceneryParts.length > 1));
+  for (const { geometry } of waterSeven) {
+    const positions = geometry.getAttribute("position");
+    for (const { bounds, start, end } of geometry.userData.sceneryParts) {
+      let minX = Infinity;
+      let maxX = -Infinity;
+      for (let i = start; i < end; i++) {
+        minX = Math.min(minX, positions.getX(i));
+        maxX = Math.max(maxX, positions.getX(i));
+      }
+      assert(Math.abs(bounds.min.x - minX) < 1e-6 && Math.abs(bounds.max.x - maxX) < 1e-6,
+        "Check collisions against each mirrored piece of a real landscape.");
+    }
+  }
+} finally {
+  waterSeven.forEach(({ geometry }) => geometry.dispose());
+}
+
+for (const [zone, x, z] of [[0, 24.9, -28.4], [1, -22.2, 12.1], [4, 33.6, -34.9], [6, -3.2, 30.7]]) {
+  const terrain = createIslandTerrain(zone, "#cccccc");
+  const surface = new Mesh(terrain);
+  const ray = new Raycaster(new Vector3(x, 2, z), new Vector3(0, -1, 0));
+  const [hit] = ray.intersectObject(surface, false);
+  assert(hit, "The terrain is present at the placement point.");
+  assert(Math.abs(sampleIslandTerrain(zone, x, z) - hit.point.y) < 1e-6,
+    "Decorations use the height of the rendered terrain rather than its continuous approximation.");
+  assert(Math.abs(sampleIslandTerrain(zone, x, z, terrain) - hit.point.y) < 1e-6,
+    "The camera uses the same rendered surface as the decorations.");
+  terrain.dispose();
+  surface.material.dispose();
+}
 
 console.log("Camera wheel, cursor-anchored orbit, close travel and exact scenery contact passed.");

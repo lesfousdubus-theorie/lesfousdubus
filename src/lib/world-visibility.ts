@@ -16,10 +16,19 @@ export function setSceneryParts(combined: BufferGeometry, shapes: BufferGeometry
   let start = 0;
   combined.userData.sceneryParts = shapes.map(shape => {
     const end = start + shape.getAttribute("position").count;
-    const part = { bounds: shape.boundingBox!, start, end };
+    const part = { bounds: shape.boundingBox!.clone(), start, end };
     start = end;
     return part;
   });
+}
+
+export function mirrorSceneryPartsX(geometry: BufferGeometry) {
+  const parts: SceneryPart[] | undefined = geometry.userData.sceneryParts;
+  for (const { bounds } of parts ?? []) {
+    const minX = bounds.min.x;
+    bounds.min.x = -bounds.max.x;
+    bounds.max.x = -minX;
+  }
 }
 
 export function cacheSceneryBounds(object: Object3D, parentZ: number) {
