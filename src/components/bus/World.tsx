@@ -329,7 +329,17 @@ const World = memo(function World({
   const tileDashOffsets = useMemo(() => Array.from({ length: 16 }, (_, i) => -75 + i * 10), []);
   // Géométries & matériaux de route fusionnés et partagés entre les 8 îles détaillées (4 draw calls par île au lieu de 21).
   const sharedRoadAssets = useMemo(() => {
-    const roadGeo = new THREE.BoxGeometry(7.92, .16, ZONE_LEN).translate(0, -.052, 0);
+    const gapCenter = ZONE_LEN / 2 - 3.1;
+    const roadParts = [new THREE.BoxGeometry(7.92, .16, ZONE_LEN).translate(0, -.052, 0)];
+    // Both sides of the island crossing carry the deck on piers below the waterline.
+    for (const z of [-gapCenter, gapCenter]) {
+      roadParts.push(new THREE.BoxGeometry(7.66, .16, .95).translate(0, -.194, z));
+      for (const x of [-2.6, 2.6]) {
+        roadParts.push(new THREE.BoxGeometry(.61, 1.56, .81).translate(x, -.99, z));
+      }
+    }
+    const roadGeo = mergeGeometries(roadParts, false)!;
+    roadParts.forEach(geometry => geometry.dispose());
     const yellowParts = [-3.5, 3.5].map((x) => {
       const g = new THREE.BoxGeometry(0.18, 0.02, ZONE_LEN);
       g.translate(x, 0.052, 0);

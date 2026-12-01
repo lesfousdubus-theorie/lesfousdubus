@@ -1071,6 +1071,11 @@ function skypiea(b: Builder, lowPower: boolean) {
 
   // The belfry faces the road, with its supporting piers visible on both sides of the bell.
   const bx = -2.2, by = 22.8, bz = -8.2;
+  sculptedCrag(b, bx + .3, bz + .55, 1.13, 1.82, [
+    [2.4, 4.2, .28, "elbafCliff"], [7.4, 4.75, .48, "rock"], [11.6, 3.75, .42, "elbafCliff"],
+    [16.4, 3.35, .39, "wood"], [19.9, 3.98, .28, "elbafCliff"],
+    [by - .24, 4.55, .07, "foliageDeep"], [by - .14, 4.65, 0, "leaf"],
+  ], b.distantLod ? 9 : lowPower ? 11 : 17);
   b.sphere("cloudShade", [bx + .3, by - 2.10, bz + .35], 5.5, [1.04, .36, 1.08], 11);
   b.sphere("cloud", [bx - 2.3, by - 1.52, bz - 2.3], 3.6, [1.12, .43, .95], 11);
   b.sphere("cloud", [bx + .8, by - 1.05, bz + 3.1], 3.0, [1.1, .41, 1.14], 11);
@@ -1092,7 +1097,8 @@ function skypiea(b: Builder, lowPower: boolean) {
   }
   b.box("oldGold", [bx, by + 10.28, bz], [1.6, .54, 8.5]);
   b.box("gold", [bx, by + 10.63, bz], [1.9, .22, 8.75]);
-  b.cylinder("oldGold", [bx, by + 8.85, bz], .15, .15, 2.58, 8);
+  b.cylinder("oldGold", [bx, by + 8.62, bz], .15, .15, 2.94, 8);
+  b.cylinder("gold", [bx, by + 7.24, bz], .34, .48, .34, 8);
   const bellProfile = [[1.87, .1], [2.49, 0], [2.56, .26], [2.17, .63], [1.74, 1.48], [1.63, 3.14], [1.24, 3.92], [.46, 4.18], [0, 4.18]];
   b.add(new THREE.LatheGeometry(bellProfile.map(([r, y]) => new THREE.Vector2(r, y)), b.distantLod ? 10 : 24), "gold", [bx, by + 3.08, bz]);
   b.ring("oldGold", [bx, by + 3.28, bz], 2.48, .13);
@@ -1509,6 +1515,9 @@ function eggheadResearchWing(b: Builder, x: number, y: number, z: number, length
   const footprint = (material: MaterialKey, level: number, thickness: number, width: number, depth: number) =>
     b.add(new THREE.CylinderGeometry(.96, 1, thickness, segments), material,
       [x, y + level, z], [0, 0, 0], [depth, 1, width]);
+  // The wings keep their authored doorway and tube elevations on uneven ground.
+  const foundation = Math.max(.18, y + .14);
+  footprint("eggIndigo", -.5 * foundation + .03, foundation, length * .49, length * .22);
   footprint("eggIndigo", height * .15, height * .3, length * .51, length * .23);
   footprint("snow", height * .43, height * .39, length * .52, length * .245);
   footprint("eggWindow", height * .67, height * .24, length * .5, length * .231);
@@ -1919,7 +1928,9 @@ function elbafRopeBridge(b: Builder, x: number, z1: number, z2: number, startY: 
     b.curve("wood", [0, .25, .5, .75, 1].map(t => [edge, floor(t) - .06, THREE.MathUtils.lerp(z1, z2, t)]), .077, 12);
     b.curve("wood", [0, .25, .5, .75, 1].map(t => [edge, floor(t) + 1, THREE.MathUtils.lerp(z1, z2, t)]), .073, 12);
     for (const t of [0, .25, .5, .75, 1]) {
-      b.box("wood", [edge, floor(t) + .52, THREE.MathUtils.lerp(z1, z2, t)], [.13, 1.1, .14]);
+      const endPost = t === 0 || t === 1;
+      b.box("wood", [edge, floor(t) + (endPost ? .39 : .52), THREE.MathUtils.lerp(z1, z2, t)],
+        [endPost ? .24 : .13, endPost ? 1.36 : 1.1, endPost ? .26 : .14]);
     }
   }
 }
@@ -1928,6 +1939,10 @@ function elbafFootbridge(b: Builder, x: number, lowPower: boolean) {
   const startZ = -4.88, endZ = 9.94;
   const startY = sampleMaxTerrainHeight(6, x - 1.4, x + 1.4, startZ - .5, startZ + .5) + .17;
   const endY = sampleMaxTerrainHeight(6, x - 1.4, x + 1.4, endZ - .5, endZ + .5) + .17;
+  for (const [end, deck] of [[startZ, startY], [endZ, endY]]) {
+    const foundation = -.12;
+    b.box("elbafCliff", [x, (deck + foundation) / 2, end], [2.91, deck - foundation, .77]);
+  }
   const height = (t: number) => THREE.MathUtils.lerp(startY, endY, t) + Math.sin(t * Math.PI) * .88;
   const z = (t: number) => THREE.MathUtils.lerp(startZ, endZ, t);
   const planks = b.distantLod ? 8 : lowPower ? 13 : 20;
@@ -2063,7 +2078,9 @@ function elbafRainbow(b: Builder, lowPower: boolean) {
     const point = (segment: number, edge: number): Point => {
       const angle = segment * Math.PI / segments;
       const offset = (band + edge) * .34;
-      return [12.9, 8.5 + Math.sin(angle) * (22.5 - offset), -.8 + Math.cos(angle) * (25.8 - offset)];
+      const rise = Math.sin(angle);
+      // Bring the feet down into the island while keeping the arch behind the peaks.
+      return [6.4 + 6.5 * rise, -.22 + rise * (31.22 - offset), -.8 + Math.cos(angle) * (25.8 - offset)];
     };
     for (let segment = 0; segment < segments; segment++) {
       const a = point(segment, 0), b = point(segment, 1), c = point(segment + 1, 1), d = point(segment + 1, 0);
@@ -2081,9 +2098,9 @@ function elbafRainbow(b: Builder, lowPower: boolean) {
 function elbaf(b: Builder, lowPower: boolean) {
   // Deux falaises en terrasses encadrent le passage et la grande arche de pierre.
   elbafTerrace(b, -5.2, -20.6, -.2, 7, 9.2, 11.7, lowPower);
-  elbafTerrace(b, 1.2, -23.3, 6.9, 14.5, 5.8, 7.9, lowPower);
+  elbafTerrace(b, 1.2, -23.3, -.65, 14.5, 5.8, 7.9, lowPower);
   elbafTerrace(b, -5.2, 15.6, -.2, 6.6, 9.2, 11.4, lowPower);
-  elbafTerrace(b, 4.1, 18.3, 6.45, 12.5, 6.5, 7.9, lowPower);
+  elbafTerrace(b, 4.1, 18.3, -.65, 12.5, 6.5, 7.9, lowPower);
   elbafTerrace(b, -10.9, -33.4, -.2, 4.9, 5.3, 5.4, lowPower);
   elbafTerrace(b, 5.2, -1, -.2, 9.75, 5.8, 9, lowPower);
 
@@ -2096,11 +2113,11 @@ function elbaf(b: Builder, lowPower: boolean) {
   elbafStoneBridge(b, -9.7, -2.2, 5.85, 9.4);
 
   elbafTree(b, 8.1, 12, 17.6, 1, lowPower);
-  elbafTree(b, 7.22, 13.9, -23.3, .65, lowPower);
+  elbafTree(b, 4.65, 14.51, -23.3, .65, lowPower);
   elbafCastle(b, -.1, 14.62, -24.5, lowPower);
   elbafColossalSword(b, 5.4, 9.75, -1.5, lowPower);
   elbafRainbow(b, lowPower);
-  elbafRopeBridge(b, -.4, -19.2, 13.3, 14.65, 12.7, lowPower);
+  elbafRopeBridge(b, 1.35, -19.2, 13.8, 14.65, 12.7, lowPower);
   for (const [z, y] of [[-37.5, 20], [34.4, 19.1]]) {
     b.sphere("cloudShade", [14.6, y, z], 3.8, [1.15, .49, 1.5]);
     b.sphere("cloud", [13.8, y + 1.1, z + 1.2], 3.65, [1, .67, 1.24]);
@@ -2117,8 +2134,8 @@ function elbaf(b: Builder, lowPower: boolean) {
   elbafBeam(b, "elbafBark", [8, 16.4, 18], [4, 20.1, 24.6], 1.17, .53);
   b.box("elbafBark", [4.8, 20.1, 24.3], [3.95, .53, 4]);
   elbafLodge(b, 4.8, 20.36, 24.3, 2.8, lowPower, -1, "roof");
-  for (const [x, y, z, height] of [[-5.1, 7.17, -10.3, 3.9], [-11.7, 6.74, 5.5, 3.8], [-4.9, 6.78, 24.3, 4.45],
-    [-2.9, 14.69, -29.2, 3.65], [5, 10, 5.4, 4.22], [1.4, 12.67, 23.4, 3.7]]) {
+  for (const [x, y, z, height] of [[-5.1, 7.13, -11.2, 3.9], [-9.8, 6.73, 8.5, 3.8], [-4.9, 6.73, 24.1, 4.45],
+    [-.95, 14.63, -28.3, 3.65], [5, 9.88, 5.4, 4.22], [1.4, 12.63, 23.4, 3.7]]) {
     elbafPine(b, x, y, z, height);
   }
   if (!lowPower) {
@@ -2862,7 +2879,7 @@ export function createOnePieceForeground(zone: number, side: number, lowPower = 
       elbafLodge(b, -27.1, sceneryTerrainHeight(6, -27.1, 25.7) - 0.04, 25.7, 3.1, lowPower, 1);
       elbafPine(b, -34.9, 4.19, 20.7, 4.85);
       elbafPine(b, -32.2, 3.25, -27.6, 3.9);
-      elbafRopeBridge(b, -33.9, -14.2, 6.6, 3.2, 4.26, lowPower);
+      elbafRopeBridge(b, -33.9, -15.6, 7.9, 3.23, 4.26, lowPower);
       if (!lowPower) {
         const drakkarY = sceneryTerrainHeight(6, -41.4, 34);
         b.sphere("wood", [-41.4, drakkarY + .45, 34], 1.36, [1.1, .6, 3.25]);
