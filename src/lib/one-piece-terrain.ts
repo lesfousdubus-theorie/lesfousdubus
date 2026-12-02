@@ -11,7 +11,7 @@ const SURFACES = [
   { relief: 1.1, dark: "#bc8247", light: "#f6d692", verge: "#b98958", rim: "#f2cd88", shelf: "#78b4b1", irregularity: 1 },
   { relief: .32, dark: "#77959d", light: "#dad0ba", verge: "#aaa398", rim: "#d2c2a8", shelf: "#5ba0a2", irregularity: .36 },
   { relief: .55, dark: "#afbddd", light: "#fbfcff", verge: "#c6cce3", rim: "#ebf3fc", shelf: "#a9c8e3", irregularity: 1.3 },
-  { relief: .65, dark: "#418064", light: "#aace88", verge: "#aa9c72", rim: "#b5bc83", shelf: "#538f89", irregularity: 1.05 },
+  { relief: .52, dark: "#3b7b56", light: "#9cc975", verge: "#b2a178", rim: "#d7c99a", shelf: "#538f89", irregularity: 1.05 },
   { relief: 1.05, dark: "#9bafcf", light: "#ffffff", verge: "#b8c5d5", rim: "#e8f4fa", shelf: "#85bed5", irregularity: .96 },
   { relief: .45, dark: "#58a296", light: "#b4d79a", verge: "#a4aaa2", rim: "#c5dad8", shelf: "#58babc", irregularity: .52 },
   { relief: .64, dark: "#466a46", light: "#b3c781", verge: "#9b8c62", rim: "#a9977d", shelf: "#689c91", irregularity: 1.25 },

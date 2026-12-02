@@ -128,10 +128,10 @@ const begin = (x, y, z, aim = [0, 1.7, 0]) => {
   camera.lookAt(...aim);
   visibility.begin(camera);
 };
-const fixture = (geometry, x, y, z) => {
+const fixture = (geometry, x, y, z, options) => {
   const mesh = new Mesh(geometry);
   mesh.position.set(x, y, z);
-  return cacheSceneryBounds(mesh, 0);
+  return cacheSceneryBounds(mesh, 0, options);
 };
 
 const foreground = fixture(new BoxGeometry(2, 2, 2), 5, 1.7, 0);
@@ -157,6 +157,22 @@ begin(5.5, 2.2, 0);
 visibility.update(sphere, 0);
 assert.equal(sphere.object.visible, false);
 
+const drawnIndexRange = (geometry) => {
+  const index = geometry.getIndex();
+  const total = index ? index.count : geometry.getAttribute("position").count;
+  const start = geometry.drawRange.start;
+  const end = Math.min(total, start + geometry.drawRange.count);
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  const pos = geometry.getAttribute("position");
+  for (let i = start; i < end; i++) {
+    const z = pos.getZ(index ? index.getX(i) : i);
+    minZ = Math.min(minZ, z);
+    maxZ = Math.max(maxZ, z);
+  }
+  return { count: Math.max(0, end - start), minZ, maxZ };
+};
+
 const pieces = [-2.6, 2.6].map(z => {
   const piece = new BoxGeometry(2, 2, 2).toNonIndexed().translate(0, 0, z);
   piece.computeBoundingBox();
@@ -168,9 +184,98 @@ const merged = fixture(combined, 5, 1.7, 0);
 begin(5, 1.7, 0);
 visibility.update(merged, 0);
 assert.equal(merged.object.visible, true, "The gap between merged parts must remain visible.");
-begin(5, 1.7, 2.6);
+assert.equal(combined.getIndex(), null, "Merged geometry stays unmodified before any actual contact.");
+assert.equal(drawnIndexRange(combined).count, 72);
+
+begin(5, 1.7, 2.6, [5, 1.7, -2.6]);
 visibility.update(merged, 0);
-assert.equal(merged.object.visible, false, "Contact still works on a part of a merged mesh.");
+assert.equal(merged.object.visible, true, "Camera inside one piece of a merged mesh keeps separate pieces visible.");
+const filtered = combined.getIndex();
+assert(filtered !== null, "Contact allocates a filtered index buffer lazily for the merged batch.");
+const versionAfterEnter = filtered.version;
+const maskedDraw = drawnIndexRange(combined);
+assert.equal(maskedDraw.count, 36, "Only the untouched piece remains in the filtered draw range.");
+assert(maskedDraw.minZ >= -3.601 && maskedDraw.maxZ <= -1.599, "The contacted piece disappears while the second stays.");
+
+visibility.update(merged, 0);
+assert.equal(combined.getIndex(), filtered, "Stationary frame reuses the same filtered index buffer.");
+assert.equal(filtered.version, versionAfterEnter, "Stationary camera does not rebuild or re-upload filtered indices.");
+
+const recachedMerged = cacheSceneryBounds(merged.object, 0);
+visibility.update(recachedMerged, 0);
+assert.equal(drawnIndexRange(combined).count, 36, "Recaching while masked preserves source vs render indices.");
+
+begin(5, 1.7, 3.605, [5, 1.7, 0]);
+visibility.update(recachedMerged, 0);
+assert.equal(recachedMerged.object.visible, true);
+assert.equal(combined.getIndex(), filtered, "Exiting keeps the attached GPU index buffer.");
+assert.equal(drawnIndexRange(combined).count, 72, "All original faces return on exit.");
+
+begin(5, 1.7, 2.6, [5, 1.7, -2.6]);
+visibility.update(recachedMerged, 0);
+assert.equal(combined.getIndex(), filtered, "Re-entering reuses the cached filtered index buffer.");
+begin(5, 1.7, 12, [5, 1.7, 20]);
+visibility.update(recachedMerged, 0);
+assert.equal(recachedMerged.object.visible, false, "Merged scenery is still frustum-culled when outside the camera view.");
+assert.equal(drawnIndexRange(combined).count, 72, "Frustum culling restores the original geometry state cleanly.");
+
+const indexedPieces = [-2.6, 2.6].map(z => {
+  const piece = new BoxGeometry(2, 2, 2).translate(0, 0, z);
+  piece.computeBoundingBox();
+  return piece;
+});
+const combinedIndexed = mergeGeometries(indexedPieces);
+setSceneryParts(combinedIndexed, indexedPieces);
+const originalIndex = combinedIndexed.getIndex();
+assert(originalIndex !== null);
+const mergedIndexed = fixture(combinedIndexed, 5, 1.7, 0);
+begin(5, 1.7, 2.6, [5, 1.7, -2.6]);
+visibility.update(mergedIndexed, 0);
+assert.equal(mergedIndexed.object.visible, true);
+assert.equal(combinedIndexed.getIndex(), originalIndex, "Indexed merged meshes reuse their GPU index buffer.");
+const maskedIndexedDraw = drawnIndexRange(combinedIndexed);
+assert.equal(maskedIndexedDraw.count, 36);
+assert(maskedIndexedDraw.minZ >= -3.601 && maskedIndexedDraw.maxZ <= -1.599);
+begin(5, 1.7, 3.605, [5, 1.7, 0]);
+visibility.update(mergedIndexed, 0);
+assert.equal(combinedIndexed.getIndex(), originalIndex, "Indexed merged meshes retain their original index buffer on exit.");
+assert.equal(drawnIndexRange(combinedIndexed).count, 72);
+
+const multiGroup = new Group();
+multiGroup.position.set(5, 1.7, 0);
+for (const z of [-2.6, 2.6]) {
+  const child = new Mesh(new BoxGeometry(2, 2, 2));
+  child.position.set(0, 0, z);
+  multiGroup.add(child);
+}
+const grouped = cacheSceneryBounds(multiGroup, 0);
+begin(5, 1.7, 2.6, [5, 1.7, -2.6]);
+visibility.update(grouped, 0);
+assert.equal(grouped.object.visible, true, "A multi-mesh group stays visible when the camera enters one piece.");
+assert.equal(multiGroup.children[0].visible, true, "The untouched sibling mesh in the group remains visible.");
+assert.equal(multiGroup.children[1].visible, false, "Only the contacted child mesh in the group disappears.");
+begin(5, 1.7, 3.605, [5, 1.7, 0]);
+visibility.update(grouped, 0);
+assert.equal(multiGroup.children[0].visible, true);
+assert.equal(multiGroup.children[1].visible, true, "The contacted child mesh restores immediately on exit.");
+begin(5, 1.7, 12, [5, 1.7, 20]);
+visibility.update(grouped, 0);
+assert.equal(grouped.object.visible, false, "A multi-mesh group is still frustum-culled outside the view.");
+
+const coherentProp = fixture(combined, 5, 1.7, 0, { hideAsUnit: true });
+begin(5, 1.7, 0);
+visibility.update(coherentProp, 0);
+assert.equal(coherentProp.object.visible, true, "The gap between parts of a coherent prop remains visible.");
+begin(5, 1.7, 2.6, [5, 1.7, -2.6]);
+visibility.update(coherentProp, 0);
+assert.equal(coherentProp.object.visible, false, "Coherent props hide as one unit on exact part contact.");
+assert.equal(drawnIndexRange(combined).count, 72, "Coherent props hide via visibility without mutating shared geometry.");
+begin(5, 1.7, 3.605, [5, 1.7, 0]);
+visibility.update(coherentProp, 0);
+assert.equal(coherentProp.object.visible, true, "Coherent props restore on the first frame outside the surface.");
+begin(5, 1.7, 12, [5, 1.7, 20]);
+visibility.update(coherentProp, 0);
+assert.equal(coherentProp.object.visible, false, "Coherent props remain frustum-culled outside the view.");
 const unplaced = new Group(), moving = new Mesh(new BoxGeometry(2, 2, 2));
 unplaced.position.set(3, 1.7, 8);
 unplaced.rotation.y = .3;
@@ -186,6 +291,12 @@ const plane = fixture(new PlaneGeometry(2, 2), 5, 1.7, 0);
 begin(5, 1.7, 0, [4, 1.7, 0]);
 visibility.update(plane, 0);
 assert.equal(plane.object.visible, true, "A single surface has no volume to enter.");
+
+const openWalls = [-1, 1].map(x => new PlaneGeometry(4, 4).rotateY(Math.PI / 2).translate(x, 0, 0));
+const openCorridor = fixture(mergeGeometries(openWalls), 5, 1.7, 0);
+begin(5, 1.7, 0, [8, 1.7, 0]);
+visibility.update(openCorridor, 0);
+assert.equal(openCorridor.object.visible, true, "Two ray crossings between open walls do not enclose the camera.");
 
 const waterSeven = createOnePieceForeground(1, 1, true);
 try {

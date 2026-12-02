@@ -95,6 +95,11 @@ export const SCENERY_MATERIALS = {
   corvoPlank: new THREE.MeshStandardMaterial({ color: "#988160", roughness: 1 }),
   corvoDirt: new THREE.MeshStandardMaterial({ color: "#9a825c", roughness: 1 }),
   corvoRoof: new THREE.MeshStandardMaterial({ color: "#9d4e3f", roughness: .96 }),
+  wanoFuji: new THREE.MeshStandardMaterial({ color: "#427eb8", roughness: 0.96 }),
+  wanoIndigo: new THREE.MeshStandardMaterial({ color: "#2d3f6e", roughness: 0.9 }),
+  wanoPlum: new THREE.MeshStandardMaterial({ color: "#6c4878", roughness: 0.92 }),
+  wanoRed: new THREE.MeshStandardMaterial({ color: "#c43d3d", roughness: 0.9 }),
+  wanoOchre: new THREE.MeshStandardMaterial({ color: "#dfb183", roughness: 0.96 }),
 };
 
 SCENERY_MATERIALS.elbafRainbow.onBeforeCompile = (shader) => {
@@ -944,7 +949,10 @@ function skyVineLeaf(b: Builder, root: Point, angle: number, length: number) {
   }
 }
 
-function sceneryRibbon(b: Builder, material: MaterialKey, points: Point[], width: number, segments: number) {
+function sceneryRibbon(
+  b: Builder, material: MaterialKey, points: Point[], width: number, segments: number,
+  surfaceHeight?: (x: number, z: number) => number,
+) {
   const curve = new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
   const edges = Array.from({ length: segments + 1 }, (_, step) => {
     const position = curve.getPoint(step / segments);
@@ -952,6 +960,10 @@ function sceneryRibbon(b: Builder, material: MaterialKey, points: Point[], width
     const halfWidth = width * (.45 + Math.sin(step * .42) * .05);
     const left: Point = [position.x - tangent.z * halfWidth, position.y, position.z + tangent.x * halfWidth];
     const right: Point = [position.x + tangent.z * halfWidth, position.y, position.z - tangent.x * halfWidth];
+    if (surfaceHeight) {
+      left[1] = surfaceHeight(left[0], left[2]);
+      right[1] = surfaceHeight(right[0], right[2]);
+    }
     return [left, right];
   });
   const vertices: number[] = [];
@@ -1123,15 +1135,20 @@ function skypiea(b: Builder, lowPower: boolean) {
 }
 
 function cherryTree(b: Builder, x: number, y: number, z: number, size: number, lowPower: boolean) {
-  b.curve("wood", [[x, y, z], [x - size * .13, y + size * .52, z + size * .12], [x + size * .05, y + size * 1.38, z]], size * .135, 8);
+  b.curve("wood", [[x, y - 0.35, z], [x - size * .13, y + size * .52, z + size * .12], [x + size * .05, y + size * 1.36, z]], size * .13, b.distantLod ? 4 : 7);
   const crown: Array<[number, number, number, number]> = [[-.82, .98, -.28, .63], [.35, 1.24, -.58, .63], [-.10, 1.34, .43, .71], [.78, 1.08, .20, .58]];
+  const seg = lowPower ? 6 : 8;
   for (const [i, [lx, ly, lz, mass]] of crown.entries()) {
     const branchX = x + lx * size, branchZ = z + lz * size;
-    b.curve("wood", [[x - size * .08, y + size * .58, z], [x + lx * size * .58, y + size * ly * .78, z + lz * size * .38], [branchX, y + size * ly, branchZ]], size * .073, 5);
-    b.sphere(i % 2 === 0 ? "blossom" : "blossomLight", [branchX, y + size * (ly + .08), branchZ], size * mass, [1.18, .62, .96], 9);
-    if (!lowPower) b.sphere("blossomLight", [branchX - size * .19, y + size * (ly + .28), branchZ + size * .12], size * mass * .57, [1.12, .55, 1.08], 8);
+    if (!b.distantLod) {
+      b.curve("wood", [[x - size * .08, y + size * .58, z], [x + lx * size * .58, y + size * ly * .78, z + lz * size * .38], [branchX, y + size * ly, branchZ]], size * .07, 4);
+    }
+    b.sphere(i % 2 === 0 ? "blossom" : "blossomLight", [branchX, y + size * (ly + .08), branchZ], size * mass, [1.18, .62, .96], seg);
+    if (!lowPower && i < 2) {
+      b.sphere("blossomLight", [branchX - size * .19, y + size * (ly + .28), branchZ + size * .12], size * mass * .56, [1.12, .55, 1.08], 6);
+    }
   }
-  b.sphere("blossomLight", [x + size * .08, y + size * 1.58, z - size * .09], size * .60, [1.14, .57, 1.12], 10);
+  b.sphere("blossomLight", [x + size * .08, y + size * 1.56, z - size * .09], size * .60, [1.14, .57, 1.12], seg);
 }
 
 function machiyaHouse(
@@ -1144,189 +1161,968 @@ function machiyaHouse(
   d: number,
   facingX: 1 | -1,
   lowPower: boolean,
+  roofMat: MaterialKey = "wanoIndigo",
+  wallMat: MaterialKey = "cream",
+  twoStory = false,
 ) {
-  // Maison traditionnelle de la Capitale des Fleurs (bois sombre, enduit crème, toit jade, shoji lumineux face au bus).
-  b.box("rockLight", [x, y + 0.25, z], [w + 0.3, 0.5, d + 0.3]);
-  b.box("wood", [x, y + h * 0.32, z], [w, h * 0.58, d]);
-  b.box("cream", [x, y + h * 0.78, z], [w * 0.96, h * 0.42, d * 0.96]);
-  b.roof("dark", [x, y + h - .15, z], w + 1.27, d + 1.27, 1.33);
-  b.roof("jadeRoof", [x, y + h, z], w + 1.2, d + 1.2, 1.35);
-  b.box("dark", [x, y + h + 1.36, z], [0.16, 0.14, d * 0.52]);
-  const fx = x + facingX * (w / 2 + .05);
-  // Fenêtres shoji chaudes + auvent vermillon orientés vers le bus.
-  b.box("lamp", [fx, y + h * 0.42, z], [0.08, h * 0.38, d * 0.58]);
-  b.box("vermilion", [fx + facingX * 0.22, y + h * 0.66, z], [0.55, 0.12, d * 0.78], [0, 0, facingX * -0.22]);
-  for (const offset of [-.25, 0, .25]) b.box("wood", [fx + facingX * .05, y + h * .42, z + offset * d], [.11, h * .4, .11]);
-  b.box("wood", [fx + facingX * .05, y + h * .42, z], [.11, .13, d * .59]);
+  // Grounded stone plinth extending into terrain slopes so dense blocks never float.
+  b.box("rock", [x, y - 0.12, z], [w + 0.36, 0.92, d + 0.36]);
+  b.box("rockLight", [x, y + 0.36, z], [w + 0.24, 0.14, d + 0.24]);
+  b.box("wood", [x, y + h * 0.34, z], [w, h * 0.56, d]);
+  b.box(wallMat, [x, y + h * 0.78, z], [w * 0.95, h * 0.42, d * 0.95]);
+  const fx = x + facingX * (w / 2 + 0.05);
+  if (twoStory && !b.distantLod) {
+    // Mid-level projecting eaves (hisashi) on larger Capital of Flowers townhouses.
+    b.box(roofMat, [fx + facingX * 0.34, y + h * 0.57, z], [0.78, 0.14, d + 0.65], [0, 0, facingX * -0.24]);
+  }
+  b.roof("dark", [x, y + h - 0.14, z], w + 1.24, d + 1.24, 1.24);
+  b.roof(roofMat, [x, y + h, z], w + 1.16, d + 1.16, 1.28);
+  b.box("dark", [x, y + h + 1.28, z], [0.16, 0.14, d * 0.52]);
+  if (!b.distantLod) {
+    // Warm shoji windows + vermilion/indigo noren awning facing the street or bus.
+    b.box("lamp", [fx, y + h * 0.40, z], [0.08, h * 0.34, d * 0.56]);
+    b.box(roofMat === "corvoRoof" ? "wanoIndigo" : "wanoRed", [fx + facingX * 0.22, y + h * 0.62, z], [0.48, 0.11, d * 0.74], [0, 0, facingX * -0.22]);
+    if (!lowPower) {
+      for (const offset of [-0.24, 0, 0.24]) b.box("wood", [fx + facingX * 0.05, y + h * 0.40, z + offset * d], [0.10, h * 0.36, 0.10]);
+      b.box("wood", [fx + facingX * 0.05, y + h * 0.40, z], [0.10, 0.11, d * 0.57]);
+      b.box("lamp", [fx, y + h * 0.80, z], [0.08, h * 0.20, d * 0.40]);
+      for (const lz of [-d * 0.30, d * 0.30]) {
+        b.sphere("wanoRed", [fx + facingX * 0.30, y + h * 0.50, z + lz], 0.19, [0.85, 1.15, 0.85], 6);
+      }
+    }
+  }
+}
+
+function wanoStall(
+  b: Builder,
+  x: number,
+  y: number,
+  z: number,
+  facingX: 1 | -1,
+  awningMat: MaterialKey,
+  lowPower: boolean,
+) {
+  if (b.distantLod) return;
+  b.box("rock", [x, y - 0.12, z], [2.4, 0.62, 3.0]);
+  b.box("corvoTimber", [x + facingX * 0.42, y + 0.72, z], [0.78, 0.82, 2.45]);
+  b.box("wood", [x + facingX * 0.42, y + 1.18, z], [0.92, 0.12, 2.62]);
+  for (const px of [-0.88, 0.88]) {
+    for (const pz of [-1.18, 1.18]) {
+      b.box("wood", [x + px, y + 1.38, z + pz], [0.14, 2.32, 0.14]);
+    }
+  }
+  b.roof(awningMat, [x, y + 2.42, z], 2.85, 3.45, 0.82);
+  b.box(awningMat === "wanoRed" ? "wanoIndigo" : "wanoRed", [x + facingX * 0.96, y + 2.18, z], [0.10, 0.46, 2.35]);
   if (!lowPower) {
-    b.box("lamp", [fx, y + h * 0.82, z], [0.08, h * 0.22, d * 0.42]);
-    // Petites lanternes rouges chochin suspendues sous l'auvent.
-    for (const lz of [-d * 0.32, d * 0.32]) {
-      b.sphere("vermilion", [fx + facingX * 0.32, y + h * 0.52, z + lz], 0.22, [0.85, 1.15, 0.85]);
+    b.sphere("lamp", [x + facingX * 1.04, y + 1.88, z - 0.95], 0.18, [0.85, 1.2, 0.85], 6);
+    b.sphere("lamp", [x + facingX * 1.04, y + 1.88, z + 0.95], 0.18, [0.85, 1.2, 0.85], 6);
+  }
+}
+
+function wanoTaperedTube(
+  b: Builder,
+  material: MaterialKey,
+  points: Point[],
+  radii: number[],
+  segments: number,
+  radialSegs: number,
+) {
+  const seg = b.distantLod ? Math.max(6, Math.round(segments * 0.45)) : segments;
+  const rSeg = b.distantLod ? Math.max(5, Math.round(radialSegs * 0.55)) : radialSegs;
+  const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
+  const centers: THREE.Vector3[] = [];
+  const tangents: THREE.Vector3[] = [];
+  const normals: THREE.Vector3[] = [];
+  const binormals: THREE.Vector3[] = [];
+  const rings: Point[][] = [];
+
+  const sampleRadius = (t: number) => {
+    const scaled = t * (radii.length - 1);
+    const i = Math.min(radii.length - 2, Math.floor(scaled));
+    return THREE.MathUtils.lerp(radii[i], radii[i + 1], scaled - i);
+  };
+
+  for (let s = 0; s <= seg; s++) {
+    const t = s / seg;
+    centers.push(curve.getPoint(t));
+    tangents.push(curve.getTangent(t).normalize());
+  }
+
+  const initRef = Math.abs(tangents[0].y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+  const n0 = new THREE.Vector3().crossVectors(initRef, tangents[0]).normalize();
+  normals.push(n0);
+  binormals.push(new THREE.Vector3().crossVectors(tangents[0], n0).normalize());
+
+  for (let s = 1; s <= seg; s++) {
+    const prevT = tangents[s - 1];
+    const currT = tangents[s];
+    const axis = new THREE.Vector3().crossVectors(prevT, currT);
+    const nextN = normals[s - 1].clone();
+    if (axis.lengthSq() > 1e-8) {
+      axis.normalize();
+      const angle = Math.acos(THREE.MathUtils.clamp(prevT.dot(currT), -1, 1));
+      nextN.applyAxisAngle(axis, angle).normalize();
+    }
+    normals.push(nextN);
+    binormals.push(new THREE.Vector3().crossVectors(currT, nextN).normalize());
+  }
+
+  for (let s = 0; s <= seg; s++) {
+    const r = sampleRadius(s / seg);
+    const c = centers[s];
+    const n = normals[s];
+    const bn = binormals[s];
+    const ring: Point[] = [];
+    for (let k = 0; k < rSeg; k++) {
+      const a = (k / rSeg) * Math.PI * 2;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const gnarled = 1 + Math.sin(a * 3 + s * 0.7) * 0.08;
+      ring.push([
+        c.x + (n.x * ca + bn.x * sa) * r * gnarled,
+        c.y + (n.y * ca + bn.y * sa) * r * gnarled,
+        c.z + (n.z * ca + bn.z * sa) * r * gnarled,
+      ]);
+    }
+    rings.push(ring);
+  }
+
+  const vertices: number[] = [];
+  for (let s = 0; s < seg; s++) {
+    for (let k = 0; k < rSeg; k++) {
+      const next = (k + 1) % rSeg;
+      const aP = rings[s][k], bP = rings[s][next], cP = rings[s + 1][next], dP = rings[s + 1][k];
+      vertices.push(...aP, ...bP, ...cP, ...aP, ...cP, ...dP);
+    }
+  }
+  // Close root and tip caps.
+  const c0: Point = [centers[0].x, centers[0].y, centers[0].z];
+  const cEnd: Point = [centers[seg].x, centers[seg].y, centers[seg].z];
+  for (let k = 0; k < rSeg; k++) {
+    const next = (k + 1) % rSeg;
+    vertices.push(...c0, ...rings[0][next], ...rings[0][k]);
+    vertices.push(...cEnd, ...rings[seg][k], ...rings[seg][next]);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+  geometry.computeVertexNormals();
+  b.add(geometry, material, [0, 0, 0]);
+}
+
+function wanoCliffPine(
+  b: Builder,
+  x: number,
+  y: number,
+  z: number,
+  scale: number,
+  dirX: number,
+  dirZ: number,
+  lowPower: boolean,
+) {
+  const len = Math.hypot(dirX, dirZ) || 1;
+  const dx = dirX / len, dz = dirZ / len;
+  const px = -dz, pz = dx;
+  b.curve("corvoBark", [
+    [x, y - 0.35 * scale, z],
+    [x + dx * 0.75 * scale, y + 0.65 * scale, z + dz * 0.75 * scale],
+    [x + dx * 1.65 * scale, y + 1.05 * scale, z + dz * 1.65 * scale],
+  ], 0.16 * scale, b.distantLod ? 4 : 6);
+  const seg = lowPower ? 6 : 8;
+  const pads: Array<[number, number, number, number, MaterialKey]> = [
+    [dx * 1.75 + px * 0.25, 1.25, dz * 1.75 + pz * 0.25, 1.15, "foliageDeep"],
+    [dx * 0.95 - px * 0.55, 1.48, dz * 0.95 - pz * 0.55, 0.92, "corvoMoss"],
+    [dx * 2.25 - px * 0.18, 0.92, dz * 2.25 - pz * 0.18, 0.78, "leaf"],
+  ];
+  for (const [i, [ox, oy, oz, r, mat]] of pads.entries()) {
+    if (lowPower && i === 2) continue;
+    b.sphere(mat, [x + ox * scale, y + oy * scale, z + oz * scale], r * scale, [1.35, 0.34, 1.08], seg);
+  }
+}
+
+/** Convex bulging multi-ribbed waterfall torrent with physically grounded lip and base foam. */
+function wanoCascade(
+  b: Builder,
+  topX: number,
+  topY: number,
+  topZ: number,
+  dirX: number,
+  dirZ: number,
+  drop: number,
+  forwardReach: number,
+  topW: number,
+  botW: number,
+  lowPower: boolean,
+  includeBaseFoam = true,
+  deepTint = false,
+) {
+  const len = Math.hypot(dirX, dirZ) || 1;
+  const dx = dirX / len, dz = dirZ / len;
+  const rx = -dz, rz = dx; // right vector when looking outward along (dx, dz)
+  const rows = b.distantLod ? 4 : lowPower ? 5 : 7;
+  const cols = b.distantLod ? 4 : lowPower ? 5 : 7;
+  const bulge = Math.min(topW, botW) * 0.24;
+
+  const sample = (row: number, col: number, proud = 0): Point => {
+    const t = row / rows;
+    const u = col / cols - 0.5;
+    const width = THREE.MathUtils.lerp(topW, botW, Math.pow(t, 0.85));
+    // Parabolic lip curve forward, then plunging steeply into the pool.
+    const reach = forwardReach * Math.pow(t, 0.62) + Math.cos(u * Math.PI) * bulge * (0.45 + 0.55 * Math.sin(t * Math.PI)) + proud;
+    const y = topY - drop * (0.14 * t + 0.86 * t * t) + (1 - Math.abs(u) * 2) * 0.18 * (1 - t);
+    const wave = Math.sin(t * 9 + col * 1.4) * 0.06;
+    return [
+      topX + dx * (reach + wave) + rx * u * width,
+      y,
+      topZ + dz * (reach + wave) + rz * u * width,
+    ];
+  };
+
+  const waterVerts: number[] = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const tl = sample(r, c), tr = sample(r, c + 1);
+      const bl = sample(r + 1, c), br = sample(r + 1, c + 1);
+      waterVerts.push(...tl, ...tr, ...br, ...tl, ...br, ...bl);
+    }
+  }
+  const waterGeo = new THREE.BufferGeometry();
+  waterGeo.setAttribute("position", new THREE.Float32BufferAttribute(waterVerts, 3));
+  waterGeo.computeVertexNormals();
+  b.add(waterGeo, deepTint ? "wanoFuji" : "water", [0, 0, 0]);
+
+  // Crisp vertical white velocity streaks & crest foam riding proud of the convex torrent.
+  const streakCount = b.distantLod ? 1 : lowPower ? 2 : 3;
+  const foamVerts: number[] = [];
+  for (let s = 0; s < streakCount; s++) {
+    const cCenter = (s + 0.5) / streakCount * cols;
+    const halfSpan = b.distantLod ? 0.35 : 0.28;
+    const cL = Math.max(0.1, cCenter - halfSpan);
+    const cR = Math.min(cols - 0.1, cCenter + halfSpan);
+    for (let r = 0; r < rows; r++) {
+      const tl = sample(r, cL, 0.12), tr = sample(r, cR, 0.12);
+      const bl = sample(r + 1, cL, 0.12), br = sample(r + 1, cR, 0.12);
+      foamVerts.push(...tl, ...tr, ...br, ...tl, ...br, ...bl);
+    }
+  }
+  const foamGeo = new THREE.BufferGeometry();
+  foamGeo.setAttribute("position", new THREE.Float32BufferAttribute(foamVerts, 3));
+  foamGeo.computeVertexNormals();
+  b.add(foamGeo, "foam", [0, 0, 0]);
+
+  if (includeBaseFoam) {
+    const footX = topX + dx * (forwardReach + bulge * 0.5);
+    const footZ = topZ + dz * (forwardReach + bulge * 0.5);
+    const footY = topY - drop;
+    const puffs = b.distantLod ? 1 : lowPower ? 2 : 3;
+    for (let p = 0; p < puffs; p++) {
+      const u = puffs === 1 ? 0 : (p / (puffs - 1) - 0.5) * botW * 0.72;
+      b.sphere(p % 2 === 0 ? "cloud" : "foam", [footX + rx * u, footY + 0.35 + (p % 2) * 0.25, footZ + rz * u], botW * 0.28, [1.25, 0.62, 1.05], lowPower ? 6 : 8);
+    }
+  }
+}
+
+function wanoMtFuji(b: Builder, fx: number, fz: number, lowPower: boolean) {
+  // Reference 1: Extremely tall slender concave-flared blue-gray Fuji with uneven snowy tip.
+  const sides = b.distantLod ? 10 : lowPower ? 16 : 24;
+  sculptedCrag(b, fx, fz, 0.94, 0.75, [
+    [-0.65, 15.6, 0.25, "dark"],
+    [3.8, 10.8, 0.55, "dark"],
+    [9.6, 6.9, 0.75, "wanoFuji"],
+    [17.5, 4.55, 0.88, "wanoFuji"],
+    [26.5, 3.15, 0.92, "wanoFuji"],
+    [34.2, 2.38, 1.45, "rockLight"],
+    [36.4, 2.18, 2.35, "snow"],
+    [41.5, 1.62, 1.05, "snow"],
+    [45.6, 1.18, 0.55, "snow"],
+    [46.3, 0.55, 0.28, "snow"],
+  ], sides);
+  // Wide flanking volcanic aprons blending Fuji's foot naturally into the hinterland.
+  sculptedCrag(b, fx + 5.8, fz + 8.5, 0.9, 1.6, [
+    [-0.7, 9.4, 0.2, "dark"], [4.5, 6.8, 0.6, "pine"], [9.2, 3.8, 0.5, "rock"], [11.6, 1.2, 0.25, "rockLight"],
+  ], lowPower ? 8 : 12);
+  sculptedCrag(b, fx + 4.8, fz - 10.5, 0.92, 2.4, [
+    [-0.7, 8.8, 0.2, "dark"], [4.2, 6.1, 0.55, "pine"], [8.4, 3.3, 0.45, "rock"], [10.4, 1.1, 0.22, "rockLight"],
+  ], lowPower ? 8 : 12);
+
+  // Chain of 6 soft green rounded One Piece foothills directly in front of Mt. Fuji's flared foot.
+  const hills: Array<[number, number, number, number, number]> = [
+    [-2.5, -31.5, 8.2, 6.2, 0.4],
+    [-8.5, -37.5, 6.8, 5.4, 1.3],
+    [1.6, -36.0, 9.6, 6.8, 2.1],
+    [-4.8, -45.5, 8.8, 6.4, 3.0],
+    [-11.2, -48.5, 6.2, 5.2, 4.1],
+    [5.2, -55.8, 7.6, 5.8, 5.0],
+  ];
+  const hillSides = b.distantLod ? 8 : lowPower ? 10 : 14;
+  for (const [i, [hx, hz, hh, hr, phase]] of hills.entries()) {
+    sculptedCrag(b, hx, hz, 0.92, phase, [
+      [-0.5, hr, 0.12, "foliageDeep"],
+      [hh * 0.34, hr * 0.86, 0.16, "leaf"],
+      [hh * 0.68, hr * 0.60, 0.18, "leaf"],
+      [hh * 0.90, hr * 0.32, 0.12, i % 2 === 0 ? "elbafGrass" : "leaf"],
+      [hh, hr * 0.10, 0.05, "elbafGrass"],
+    ], hillSides);
+    // Mottled darker forest canopy clusters across the rounded foothills (Ref 1 dotted hills).
+    if (!b.distantLod) {
+      const blobs = lowPower ? 2 : 4;
+      for (let k = 0; k < blobs; k++) {
+        const a = phase + k * 1.55;
+        const dist = hr * (0.28 + (k % 2) * 0.24);
+        const by = hh * (0.58 + (k % 2) * 0.24);
+        b.sphere(k % 2 === 0 ? "foliageDeep" : "pine", [hx + Math.cos(a) * dist, by, hz + Math.sin(a) * dist * 0.9], hr * 0.24, [1.2, 0.52, 1.05], 6);
+      }
+    }
+  }
+  // Forest belt nestled between the rounded foothills and the coastal shelves.
+  if (!b.distantLod) {
+    const grove: Array<[number, number, number]> = [
+      [-13.5, -33.5, 2.2], [-14.2, -42.5, 2.1], [-9.2, -54.5, 2.4], [-2.5, -53.8, 2.6],
+      [-15.0, -54.0, 2.0], [1.5, -59.0, 2.3],
+    ];
+    for (const [i, [gx, gz, gs]] of grove.entries()) {
+      if (lowPower && i % 2 === 1) continue;
+      const gy = sceneryTerrainHeight(3, SET_PIECE_OFFSET_X + gx, gz);
+      b.sphere(i % 2 === 0 ? "foliageDeep" : "leaf", [gx, gy + gs * 0.55, gz], gs, [1.35, 0.62, 1.15], 7);
+    }
+  }
+
+  // Layered rocky coastal headlands + crescent pale sand cove along the north shoreline (z = -57..-70).
+  const coveHeadlands: Array<[number, number, number, number, number]> = [
+    [-16.2, -61.5, 4.4, 4.6, 0.6],
+    [-13.0, -65.5, 3.2, 3.6, 1.9],
+    [1.8, -63.0, 5.2, 5.2, 2.8],
+    [6.5, -66.0, 4.1, 4.4, 3.9],
+  ];
+  for (const [hx, hz, hh, hr, phase] of coveHeadlands) {
+    sculptedCrag(b, hx, hz, 0.85, phase, [
+      [-0.85, hr * 1.12, 0.18, "corvoCliffShade"],
+      [hh * 0.45, hr * 0.94, 0.26, "elbafCliff"],
+      [hh * 0.72, hr * 0.82, 0.18, "leaf"],
+      [hh, hr * 0.42, 0.10, "elbafGrass"],
+    ], lowPower ? 8 : 12);
+  }
+  // Pale sand crescent beach sloping gently into turquoise cove shallows.
+  const sandY = sampleMaxTerrainHeight(3, SET_PIECE_OFFSET_X - 14.5, SET_PIECE_OFFSET_X - 0.5, -67.5, -56.5, 2) + 0.06;
+  b.cylinder("sandLight", [-7.6, sandY - 0.24, -62.2], 6.8, 7.8, 0.62, lowPower ? 10 : 18);
+  b.cylinder("sandLight", [-5.4, sandY - 0.30, -65.6], 5.8, 6.8, 0.52, lowPower ? 10 : 16);
+  // Turquoise cove bay water & white surf foam meeting the northern sea edge.
+  b.cylinder("turquoise", [-6.4, -0.02, -70.4], 7.4, 8.0, 0.36, lowPower ? 10 : 16);
+  b.cylinder("water", [-7.0, -0.26, -73.6], 6.8, 7.4, 0.24, lowPower ? 8 : 14);
+  if (!b.distantLod) {
+    b.curve("foam", [[-13.0, 0.14, -67.2], [-9.2, 0.16, -66.6], [-4.5, 0.16, -67.0], [-0.5, 0.14, -68.6]], 0.28, 10);
+    // Tiny rocky sea stacks in the turquoise cove.
+    for (const [sx, sz, sr] of [[-11.4, -70.2, 0.85], [-9.6, -71.5, 0.65], [-2.2, -70.8, 0.95]]) {
+      b.add(new THREE.IcosahedronGeometry(sr, 0), "corvoCliffShade", [sx, 0.14, sz], [0.2, sx, 0.1], [1.0, 1.3, 0.9]);
+      b.sphere("leaf", [sx, 0.14 + sr * 0.95, sz], sr * 0.58, [1.1, 0.48, 1.0], 6);
+    }
+  }
+
+  // Stylized drifting Japanese clouds framing Mt. Fuji without obscuring its slender snowy peak.
+  const clouds: Array<[number, number, number, number, number]> = [
+    [fx - 4.5, 22.5, fz + 11.5, 2.2, 5.8],
+    [fx - 2.2, 23.2, fz + 8.6, 1.8, 4.2],
+    [fx + 3.2, 26.8, fz - 12.2, 2.1, 5.4],
+    [fx + 0.8, 18.6, fz - 15.8, 1.9, 4.6],
+    [fx - 9.5, 16.5, fz + 15.2, 1.6, 4.1],
+  ];
+  for (const [i, [cx, cy, cz, rx, rz]] of clouds.entries()) {
+    if (lowPower && i >= 3) continue;
+    b.sphere("cloud", [cx, cy, cz], 1, [rx, 0.46, rz], lowPower ? 6 : 8);
+    if (!lowPower) {
+      b.sphere("cloudShade", [cx - 0.15, cy - 0.28, cz], 1, [rx * 0.88, 0.26, rz * 0.86], 6);
+    }
+  }
+}
+
+function wanoSeaWaterfall(b: Builder, lowPower: boolean) {
+  // Reference 2: Broad staggered seaward Wano waterfall between irregular warm tan/light-ochre rock walls.
+  // Positioned in the south-west coastal band (authored ax = +3..+18, z = +24..+54 -> worldX = -36..-51).
+  const gx = 8.2, gz = 33.8;
+  const cliffSides = b.distantLod ? 7 : lowPower ? 10 : 14;
+
+  // 1. Elevated headwater cliff plateau + upper highland river basin (physically coherent waterfall head).
+  sculptedCrag(b, gx + 5.8, gz, 1.15, 0.5, [
+    [-1.2, 9.6, 0.35, "corvoCliffShade"],
+    [6.5, 8.8, 0.55, "wanoOchre"],
+    [13.4, 7.6, 0.65, "corvoCliff"],
+    [17.6, 6.4, 0.38, "peach"],
+    [18.1, 5.8, 0.15, "wanoOchre"],
+  ], cliffSides);
+  // Highland river pool sitting inside the upper rock notch feeding the cascades.
+  b.cylinder("turquoise", [gx + 3.8, 18.16, gz], 4.2, 4.4, 0.36, lowPower ? 8 : 14);
+  b.cylinder("water", [gx + 2.4, 18.25, gz], 3.3, 3.6, 0.24, lowPower ? 8 : 12);
+
+  // 2. Towering irregular warm tan / light-ochre framing cliff walls (north & south gorge sides).
+  const wallCrags: Array<[number, number, number, number, number, number]> = [
+    // North gorge wall (right of waterfall from camera)
+    [gx + 3.2, gz - 7.8, 21.8, 5.6, 0.95, 1.1],
+    [gx - 0.8, gz - 6.6, 16.4, 4.8, 0.92, 2.3],
+    [gx - 4.4, gz - 6.8, 9.6, 4.1, 0.88, 3.5],
+    // South gorge wall (left of waterfall from camera, curving toward the sea headland)
+    [gx + 3.4, gz + 7.6, 20.6, 5.5, 0.96, 4.2],
+    [gx - 0.4, gz + 7.0, 15.2, 4.7, 0.92, 5.4],
+    [gx - 3.6, gz + 8.4, 8.8, 4.2, 0.90, 0.9],
+    // Rear seaward cliff shoulder plunging straight into western ocean
+    [gx + 8.4, gz - 4.8, 15.2, 5.4, 1.0, 2.8],
+    [gx + 8.6, gz + 5.2, 14.5, 5.6, 1.0, 4.9],
+  ];
+  for (const [i, [wx, wz, wh, wr, depth, phase]] of wallCrags.entries()) {
+    sculptedCrag(b, wx, wz, depth, phase, [
+      [-1.25, wr * 1.12, 0.35, "corvoCliffShade"],
+      [wh * 0.30, wr * 0.96, 0.65, "sandstone"],
+      [wh * 0.62, wr * 0.78, 0.72, i % 2 === 0 ? "wanoOchre" : "corvoCliff"],
+      [wh * 0.88, wr * 0.56, 0.52, "peach"],
+      [wh, wr * 0.28, 0.22, i % 3 === 0 ? "corvoMoss" : "wanoOchre"],
+    ], cliffSides);
+  }
+
+  // Faceted ochre rock buttresses & mossy cliff ledges for sharp manga-style cliff relief.
+  if (!b.distantLod) {
+    const ledges: Array<[number, number, number, Point, MaterialKey]> = [
+      [gx - 1.2, 11.2, gz - 5.2, [2.2, 2.6, 2.0], "peach"],
+      [gx - 3.6, 5.6, gz - 5.4, [2.4, 2.8, 2.2], "wanoOchre"],
+      [gx - 1.0, 10.6, gz + 5.4, [2.3, 2.5, 2.1], "corvoCliff"],
+      [gx - 3.4, 5.2, gz + 6.4, [2.5, 2.6, 2.3], "wanoOchre"],
+      [gx + 1.8, 15.8, gz - 5.4, [2.1, 2.2, 1.9], "peach"],
+      [gx + 1.6, 15.2, gz + 5.6, [2.0, 2.1, 1.9], "corvoCliff"],
+    ];
+    for (const [i, [lx, ly, lz, sc, mat]] of ledges.entries()) {
+      b.add(new THREE.IcosahedronGeometry(1.15, 0), mat, [lx, ly, lz], [0.2 * i, i * 0.9, -0.15], sc);
+      b.sphere(i % 2 === 0 ? "corvoMoss" : "leaf", [lx - 0.15, ly + sc[1] * 0.85, lz], 1.15, [1.25, 0.36, 1.1], 6);
+    }
+  }
+
+  // 3. Three rugged mid-fall rocky islands splitting the waterfall into staggered torrents & pools.
+  const islands: Array<[number, number, number, number, number, number]> = [
+    [gx + 0.6, gz - 0.2, 16.4, 11.0, 2.15, 1.4], // Upper-center island
+    [gx - 1.8, gz - 2.3, 11.6, 5.0, 2.05, 2.7],  // Mid-north island
+    [gx - 2.4, gz + 2.4, 8.6, 1.8, 2.25, 3.8],   // Lower-south island
+  ];
+  for (const [ix, iz, topY, botY, r, phase] of islands) {
+    sculptedCrag(b, ix, iz, 0.95, phase, [
+      [botY - 1.4, r * 1.15, 0.25, "corvoCliffShade"],
+      [THREE.MathUtils.lerp(botY, topY, 0.45), r * 0.95, 0.45, "wanoOchre"],
+      [topY - 0.6, r * 0.78, 0.32, "peach"],
+      [topY, r * 0.55, 0.14, "corvoMoss"],
+    ], lowPower ? 7 : 10);
+  }
+
+  // Stepped rock shelves & pools catching the upper & mid torrents.
+  sculptedCrag(b, gx + 0.65, gz, 1.10, 4.25, [
+    [10.26, 4.15, .16, "corvoCliffShade"],
+    [10.78, 4.53, .13, "wanoOchre"],
+    [11.11, 4.55, .02, "corvoCliff"],
+  ], cliffSides);
+  sculptedCrag(b, gx - 1.35, gz + 0.2, 1.10, 2.2, [
+    [4.94, 4.75, .16, "corvoCliffShade"],
+    [5.59, 5.12, .12, "wanoOchre"],
+    [6.02, 5.17, .02, "corvoCliff"],
+  ], cliffSides);
+  b.cylinder("turquoise", [gx - 0.2, 11.3, gz], 4.6, 4.9, 0.45, lowPower ? 8 : 12);
+  b.cylinder("water", [gx - 2.2, 6.2, gz + 0.2], 5.2, 5.5, 0.42, lowPower ? 8 : 12);
+
+  // 4. Seven broad staggered convex torrents facing east-southeast toward the camera & sea bay.
+  // Upper tier (headwater lip to the first rock shelf).
+  wanoCascade(b, gx + 1.4, 18.32, gz - 2.2, -0.94, 0.32, 7.12, 2.3, 3.25, 3.6, lowPower, true, true);
+  wanoCascade(b, gx + 1.4, 18.29, gz + 2.1, -0.92, 0.38, 7.09, 2.4, 3.32, 3.8, lowPower, true, false);
+  // Mid tier (stepped pools y = 11.4 -> lower ledges y = 6.0)
+  wanoCascade(b, gx - 0.9, 11.4, gz - 4.2, -0.93, 0.36, 5.4, 2.4, 2.4, 3.1, lowPower, true, false);
+  wanoCascade(b, gx - 0.6, 11.5, gz + 0.3, -0.90, 0.43, 5.5, 2.6, 2.8, 3.5, lowPower, true, true);
+  // Lower tier (broad dramatic bulging torrents plunging into the foaming sea plunge bay at y = 0.22)
+  wanoCascade(b, gx - 3.0, 6.4, gz - 3.6, -0.92, 0.39, 6.2, 2.8, 3.1, 4.1, lowPower, true, true);
+  wanoCascade(b, gx - 2.9, 6.6, gz + 0.1, -0.88, 0.47, 6.4, 3.1, 3.5, 4.6, lowPower, true, false);
+  wanoCascade(b, gx - 2.6, 7.6, gz + 4.4, -0.84, 0.54, 7.4, 3.2, 3.0, 4.2, lowPower, true, true);
+
+  // 5. Asymmetrical cliff pines clinging to the ochre walls and central rocky islands.
+  wanoCliffPine(b, gx - 1.4, 13.8, gz - 5.2, 1.25, -0.85, 0.52, lowPower);
+  wanoCliffPine(b, gx - 1.2, 12.8, gz + 5.6, 1.35, -0.80, -0.60, lowPower);
+  wanoCliffPine(b, gx + 0.4, 16.4, gz - 0.2, 0.95, -0.90, 0.35, lowPower);
+  if (!lowPower) {
+    wanoCliffPine(b, gx - 2.0, 11.6, gz - 2.3, 0.85, -0.85, 0.45, false);
+    wanoCliffPine(b, gx - 2.6, 8.6, gz + 2.4, 0.82, -0.80, 0.55, false);
+    wanoCliffPine(b, gx - 4.2, 8.8, gz + 7.8, 1.15, -0.75, -0.45, false);
+  }
+
+  // 6. Voluminous billowing foam clouds at base + plunge bay connecting directly into the western/southern ocean.
+  const plungeY = sampleMaxTerrainHeight(3, SET_PIECE_OFFSET_X + gx - 14.0, SET_PIECE_OFFSET_X + gx - 1.0, gz - 4.5, gz + 8.5, 2) + 0.08;
+  b.cylinder("rock", [gx - 7.2, plungeY / 2 - 0.25, gz + 2.2], 7.5, 8.3, plungeY + 0.55, lowPower ? 10 : 16);
+  b.cylinder("water", [gx - 7.2, plungeY + 0.04, gz + 2.2], 7.1, 7.3, 0.14, lowPower ? 10 : 16);
+  b.cylinder("turquoise", [gx - 6.8, plungeY + 0.08, gz + 1.8], 5.4, 5.6, 0.10, lowPower ? 8 : 14);
+
+  // Stepped sea outlet bay flowing southwest from the plunge pool directly into the open ocean (SEA_LEVEL = -0.38).
+  const outletY = sampleMaxTerrainHeight(3, SET_PIECE_OFFSET_X + gx - 7.5, SET_PIECE_OFFSET_X + gx + 3.5, gz + 6.5, gz + 15.0, 2) + 0.05;
+  b.cylinder("rock", [gx - 2.2, outletY / 2 - 0.25, gz + 10.2], 6.7, 7.4, outletY + 0.5, lowPower ? 10 : 14);
+  b.cylinder("water", [gx - 2.2, outletY + 0.03, gz + 10.2], 6.4, 6.6, 0.14, lowPower ? 10 : 14);
+  b.cylinder("turquoise", [gx + 4.0, 0.02, gz + 14.8], 7.2, 7.8, 0.42, lowPower ? 10 : 14);
+  b.cylinder("water", [gx + 9.8, -0.26, gz + 17.8], 7.0, 7.6, 0.28, lowPower ? 8 : 12);
+  // Billowing white foam clouds churning along the entire waterfall foot.
+  const foamClouds: Array<[number, number, number, number]> = [
+    [gx - 5.6, plungeY + 0.75, gz - 4.6, 1.65],
+    [gx - 6.2, plungeY + 1.05, gz - 1.6, 2.05],
+    [gx - 6.1, plungeY + 1.15, gz + 1.6, 2.15],
+    [gx - 5.4, plungeY + 0.95, gz + 4.8, 1.85],
+    [gx - 4.2, plungeY + 0.65, gz + 7.2, 1.45],
+  ];
+  for (const [i, [fx, fy, fz, fr]] of foamClouds.entries()) {
+    if (b.distantLod && i % 2 === 1) continue;
+    b.sphere(i % 2 === 0 ? "cloud" : "foam", [fx, fy, fz], fr, [1.15, 0.72, 1.25], lowPower ? 6 : 8);
+  }
+  if (!b.distantLod) {
+    // Surf foam & rocky sea boulders lining the sea channel into the ocean.
+    b.curve("foam", [
+      [gx - 8.2, plungeY + 0.14, gz + 7.2],
+      [gx - 4.0, outletY + 0.14, gz + 11.4],
+      [gx + 2.8, 0.24, gz + 15.6],
+      [gx + 9.2, -0.14, gz + 18.8],
+    ], 0.34, 10);
+    for (const [bx, bz, br] of [[gx - 11.8, gz + 5.8, 1.45], [gx - 6.6, gz + 13.4, 1.65], [gx + 0.8, gz + 18.5, 1.55]]) {
+      b.add(new THREE.IcosahedronGeometry(br, 0), "corvoCliffShade", [bx, 0.28, bz], [0.2, bx, 0.1], [1.2, 0.85, 1.05]);
+    }
+  }
+
+  // 7. Optional subtle distant leaping koi climbing the lower torrents (high detail only).
+  if (!lowPower && !b.distantLod) {
+    const koiSpecs: Array<[number, number, number, MaterialKey, number]> = [
+      [gx - 4.8, 3.6, gz - 2.6, "gold", 0.25],
+      [gx - 4.9, 4.2, gz + 0.7, "foliageDeep", -0.18],
+      [gx - 4.4, 3.4, gz + 4.8, "coral", 0.32],
+    ];
+    for (const [kx, ky, kz, mat, yaw] of koiSpecs) {
+      b.sphere(mat, [kx, ky, kz], 0.34, [0.58, 1.85, 0.72], 6);
+      b.cylinder("gold", [kx - 0.18, ky - 0.68, kz], 0.04, 0.34, 0.45, 5, [0.25, yaw, 0.35]);
+    }
+  }
+}
+
+function wanoCastleAndPine(b: Builder, cx: number, cz: number, lowPower: boolean) {
+  // Reference 3: Tall rounded brown/green rocky pedestal with narrow front waterfalls,
+  // multi-tiered cream castle with indigo roofs & red base railing, framed by a colossal S-curved green pine arch.
+  const moatY = sampleMaxTerrainHeight(3, SET_PIECE_OFFSET_X + cx - 10.5, SET_PIECE_OFFSET_X + cx + 10.5, cz - 10.5, cz + 10.5) + 0.08;
+  b.cylinder("rockLight", [cx, moatY / 2 - 0.12, cz], 9.8, 10.3, moatY + 0.32, lowPower ? 14 : 22);
+  b.cylinder("water", [cx, moatY + 0.04, cz], 9.4, 9.5, 0.12, lowPower ? 14 : 22);
+  b.ring("rock", [cx, moatY + 0.08, cz], 9.45, 0.22);
+
+  // 1. Tall rounded brown/green rocky mountain pedestal (y = 0 -> 14.2).
+  sculptedCrag(b, cx, cz, 0.96, 0.85, [
+    [-0.3, 8.2, 0.18, "corvoBark"],
+    [3.2, 7.5, 0.34, "elbafCliff"],
+    [7.4, 6.7, 0.42, "corvoCliffShade"],
+    [11.2, 5.9, 0.36, "elbafCliff"],
+    [13.3, 5.4, 0.22, "corvoMoss"],
+    [14.2, 5.1, 0.10, "leaf"],
+  ], b.distantLod ? 10 : lowPower ? 14 : 22);
+  // Organic vertical rocky buttress ribs wrapping the pedestal (matches Ref 3 rounded brown-mossy crag).
+  if (!b.distantLod) {
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.35;
+      const rx = cx + Math.cos(a) * 5.6, rz = cz + Math.sin(a) * 5.4;
+      b.cylinder(i % 2 === 0 ? "corvoCliffShade" : "elbafCliff", [rx, 6.8, rz], 1.45, 2.25, 13.4, 7);
+      b.sphere(i % 2 === 0 ? "corvoMoss" : "leaf", [rx, 13.5, rz], 1.55, [1.05, 0.58, 1.05], 6);
+    }
+  }
+
+  // Narrow crisp castle waterfalls plunging down the front of the pedestal into the moat behind the gate.
+  const castleFalls: Array<[number, number, number]> = [
+    [-2.4, 13.5, 1.15],
+    [0.0, 13.7, 1.45],
+    [2.5, 13.4, 1.15],
+  ];
+  for (const [i, [oz, topY, w]] of castleFalls.entries()) {
+    if (b.distantLod && i !== 1) continue;
+    wanoCascade(b, cx - 5.1, topY, cz + oz, -1, oz * 0.08, topY - (moatY + 0.12), 1.85, w * 0.82, w * 1.15, lowPower, true, false);
+  }
+
+  // 2. Multi-tiered Cream Shogun's Castle with Red Base Railing & Deep Indigo Curved Roofs (y = 14.1 -> 28.4).
+  // Stone base cap + iconic RED cantilevered balcony deck and railing wrapping the entire base.
+  b.box("rock", [cx, 14.05, cz], [9.2, 0.9, 8.6]);
+  b.box("wanoRed", [cx, 14.62, cz], [10.0, 0.38, 9.4]);
+  b.box("wanoRed", [cx, 15.32, cz], [10.1, 0.16, 9.5]);
+  // Perimeter red balustrade posts around the veranda.
+  if (!b.distantLod) {
+    for (let p = -4; p <= 4; p += lowPower ? 2 : 1) {
+      b.box("wanoRed", [cx - 4.92, 14.98, cz + p * 1.12], [0.16, 0.72, 0.16]);
+      b.box("wanoRed", [cx + 4.92, 14.98, cz + p * 1.12], [0.16, 0.72, 0.16]);
+      b.box("wanoRed", [cx + p * 1.18, 14.98, cz - 4.62], [0.16, 0.72, 0.16]);
+      b.box("wanoRed", [cx + p * 1.18, 14.98, cz + 4.62], [0.16, 0.72, 0.16]);
+    }
+  }
+
+  // 4 stepped cream-plaster stories with indigo swept roofs & front gables.
+  for (let tier = 0; tier < 4; tier++) {
+    const y = 14.82 + tier * 2.75;
+    const width = 8.4 - tier * 1.48;
+    const depth = 7.8 - tier * 1.32;
+    const faceX = cx - width / 2;
+    b.box(tier % 2 === 0 ? "cream" : "castle", [cx, y + 1.12, cz], [width, 2.25, depth]);
+    b.box("wanoRed", [cx, y + 0.24, cz], [width + 0.34, 0.22, depth + 0.34]);
+    b.box("wood", [faceX - 0.10, y + 0.58, cz], [0.24, 0.14, depth + 0.36]);
+    // Shoji windows & corner pillars on the front facade.
+    if (!b.distantLod) {
+      for (const side of [-1, 1]) {
+        b.box("wanoRed", [faceX - 0.10, y + 1.14, cz + side * depth * 0.44], [0.22, 2.28, 0.22]);
+        const wz = cz + side * depth * 0.21;
+        b.box("wood", [faceX - 0.08, y + 1.32, wz], [0.16, 1.15, depth * 0.26]);
+        b.box("lamp", [faceX - 0.16, y + 1.32, wz], [0.10, 0.88, depth * 0.21]);
+        if (!lowPower) {
+          b.box("wood", [faceX - 0.21, y + 1.32, wz], [0.08, 0.10, depth * 0.21]);
+          b.box("lamp", [cx, y + 1.32, cz + side * (depth / 2 + 0.04)], [width * 0.36, 0.80, 0.10]);
+        }
+      }
+    }
+    // Sweeping deep indigo roofs with dark soffit & bright eave trim.
+    b.roof("dark", [cx, y + 2.10, cz], width + 4.15, depth + 3.65, 1.65);
+    b.roof("wanoIndigo", [cx, y + 2.28, cz], width + 4.05, depth + 3.55, 1.68);
+    b.box(tier === 3 ? "gold" : "castle", [cx, y + 3.97, cz], [0.24, 0.18, (depth + 3.55) * 0.52]);
+    // Decorative front gable pediment (chidori-hafu) on tiers 0–2.
+    if (tier < 3 && !b.distantLod) {
+      b.roof("wanoIndigo", [faceX - 0.85, y + 2.52, cz], 2.2 - tier * 0.25, 2.9 - tier * 0.38, 1.25 - tier * 0.12);
+      b.box("cream", [faceX - 0.62, y + 2.32, cz], [0.42, 0.72, 1.85 - tier * 0.28]);
+    }
+    if (!lowPower && !b.distantLod) {
+      for (const side of [-1, 1]) {
+        b.box("gold", [faceX - 1.75, y + 2.55, cz + side * (depth / 2 + 1.55)], [0.46, 0.15, 0.40], [side * 0.18, 0, -0.15]);
+      }
+    }
+  }
+  // Golden Shachihoko finials at top keep ridge.
+  for (const side of [-1, 1]) {
+    b.curve("gold", [[cx, 26.8, cz + side * 1.25], [cx, 28.0, cz + side * 1.85], [cx, 28.6, cz + side * 1.15]], 0.22, 8);
+  }
+  if (!lowPower && !b.distantLod) {
+    for (const side of [-1, 1]) {
+      b.cylinder("wanoRed", [cx - 4.75, 16.4, cz + side * 4.3], 0.07, 0.09, 3.0, 6);
+      b.box("gold", [cx - 4.75, 17.25, cz + side * 4.65], [0.10, 1.25, 0.72]);
+    }
+  }
+
+  // 3. Colossal S-Curved Asymmetrical Living GREEN Pine Arch wrapping HIGH over the castle (Ref 3!).
+  // Emerges from screen-right (-Z) of the pedestal, sweeps wide right, arches high over the keep, and dips to screen-left (+Z).
+  const pinePath: Point[] = [
+    [cx + 1.8, 5.2, cz - 4.4],
+    [cx + 2.2, 11.8, cz - 7.8],
+    [cx + 1.6, 18.8, cz - 10.6],
+    [cx + 1.0, 26.4, cz - 8.6],
+    [cx + 0.6, 31.4, cz - 3.0],
+    [cx + 0.2, 31.8, cz + 2.8],
+    [cx - 0.4, 28.2, cz + 7.2],
+    [cx - 0.8, 23.2, cz + 9.4],
+  ];
+  const pineRadii = [2.45, 2.15, 1.82, 1.50, 1.24, 1.02, 0.72, 0.44];
+  wanoTaperedTube(b, "elbafBark", pinePath, pineRadii, 22, 10);
+  // Secondary gnarled bark rib & mossy root buttress anchoring the colossal pine into the pedestal.
+  if (!b.distantLod) {
+    wanoTaperedTube(b, "corvoBark", [
+      [cx + 0.6, 3.8, cz - 5.2],
+      [cx + 1.4, 10.6, cz - 8.6],
+      [cx + 1.2, 18.2, cz - 11.4],
+      [cx + 0.8, 25.4, cz - 9.4],
+    ], [1.25, 0.95, 0.72, 0.42], 14, 7);
+    // Lower left-side pine limb jutting out from the pedestal (exact Ref 3 composition).
+    wanoTaperedTube(b, "elbafBark", [
+      [cx + 0.8, 7.6, cz + 4.4],
+      [cx + 0.2, 9.8, cz + 6.8],
+      [cx - 0.6, 11.4, cz + 8.6],
+    ], [1.05, 0.68, 0.38], 8, 6);
+  }
+
+  // Broad horizontal bonsai-style dark-green foliage pads bridging from right flank over crown to left tip.
+  const pineCanopy: Array<[number, number, number, number, number, number]> = [
+    // Right flank mid-branch pad
+    [cx + 1.2, 19.6, cz - 11.6, 3.8, 1.15, 4.6],
+    // Upper-right arch shoulder pad
+    [cx + 0.8, 28.4, cz - 8.4, 3.6, 1.25, 4.4],
+    // Massive crown apex layered pads directly arching above the castle
+    [cx + 0.5, 33.0, cz - 2.6, 4.4, 1.65, 5.6],
+    [cx + 0.2, 33.4, cz + 2.4, 4.2, 1.55, 5.0],
+    // Upper-left arching pad
+    [cx - 0.3, 29.6, cz + 6.8, 3.4, 1.15, 3.8],
+    // Screen-left drooping tip pad
+    [cx - 0.8, 23.6, cz + 9.8, 3.4, 1.15, 4.2],
+    // Lower screen-left pedestal pine bough pad
+    [cx - 0.6, 12.2, cz + 8.8, 2.8, 0.95, 3.3],
+  ];
+  const padSeg = lowPower ? 7 : 9;
+  for (const [i, [px, py, pz, sx, sy, sz]] of pineCanopy.entries()) {
+    b.sphere("foliageDeep", [px, py, pz], 1, [sx, sy, sz], padSeg);
+    b.sphere(i % 2 === 0 ? "leaf" : "pine", [px - 0.35, py + sy * 0.58, pz + (i % 2 ? -0.3 : 0.3)], 1, [sx * 0.78, sy * 0.66, sz * 0.78], lowPower ? 6 : 8);
+    if (!lowPower && !b.distantLod && (i === 2 || i === 3 || i === 0 || i === 5)) {
+      b.sphere("elbafGrass", [px - 0.45, py + sy * 0.92, pz], 1, [sx * 0.50, sy * 0.42, sz * 0.52], 6);
+    }
+  }
+}
+
+function wanoBridgeAndGate(b: Builder, cx: number, cz: number, lowPower: boolean) {
+  // 1. Grand Castle Gatehouse centered at the front foot of the rocky pedestal (Ref 3 dark & gold karahafu gate).
+  const gx = cx - 8.4; // worldX ≈ -24.1
+  const gy = sceneryTerrainHeight(3, SET_PIECE_OFFSET_X + gx, cz) - 0.06;
+  b.box("rock", [gx, gy - 0.05, cz], [4.4, 1.05, 6.2]);
+  b.box("dark", [gx, gy + 2.1, cz], [3.4, 3.6, 5.2]);
+  b.box("wood", [gx - 1.72, gy + 1.85, cz], [0.22, 3.1, 3.6]);
+  // Ornate golden double gates.
+  b.box("oldGold", [gx - 1.84, gy + 1.78, cz - 0.78], [0.14, 2.85, 1.45]);
+  b.box("oldGold", [gx - 1.84, gy + 1.78, cz + 0.78], [0.14, 2.85, 1.45]);
+  b.box("gold", [gx - 1.92, gy + 2.45, cz], [0.12, 0.24, 3.1]);
+  // Sweeping golden karahafu gate roof + upper indigo roof.
+  b.roof("wanoIndigo", [gx + 0.1, gy + 3.85, cz], 4.8, 6.4, 1.55);
+  b.curve("oldGold", [
+    [gx - 2.05, gy + 4.05, cz - 2.85],
+    [gx - 2.15, gy + 4.95, cz - 1.15],
+    [gx - 2.20, gy + 5.28, cz],
+    [gx - 2.15, gy + 4.95, cz + 1.15],
+    [gx - 2.05, gy + 4.05, cz + 2.85],
+  ], 0.34, 10);
+  b.box("gold", [gx - 2.15, gy + 5.38, cz], [0.36, 0.26, 1.8]);
+
+  // 2. Iconic Sweeping RED Arched Bridge framing the pedestal flanks + Twin Towering Vermilion Torii Gates (Ref 3!).
+  const bridgeX = cx - 7.8;
+  for (const side of [-1, 1]) {
+    const steps = b.distantLod ? 5 : 8;
+    const railPts: Point[] = [];
+    const archPts: Point[] = [];
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps; // 0 at outer Torii (z = ±11.6), 1 at pedestal shoulder (z = ±3.8)
+      const z = cz + side * THREE.MathUtils.lerp(11.6, 3.8, t);
+      const x = bridgeX + Math.sin(t * Math.PI * 0.5) * 1.4;
+      const y = 0.72 + Math.sin(t * Math.PI * 0.58) * 5.25;
+      archPts.push([x, y, z]);
+      railPts.push([x - 0.95, y + 0.95, z]);
+      b.box("wanoRed", [x, y, z], [2.1, 0.28, 1.18], [side * 0.46 * (1 - t * 0.45), 0, 0]);
+      if (!b.distantLod && s % 2 === 0) {
+        b.box("wanoRed", [x - 0.95, y + 0.48, z], [0.16, 1.05, 0.16]);
+        if (!lowPower) b.box("wanoRed", [x + 0.95, y + 0.48, z], [0.16, 1.05, 0.16]);
+      }
+    }
+    b.curve("wanoRed", archPts, 0.26, 10);
+    b.curve("wanoRed", railPts, 0.12, 10);
+    b.box("corvoCliffShade", [bridgeX + 1.77, 2.75, cz + side * 3.8], [1.65, 5.86, 1.42]);
+
+    // Towering Vermilion Torii Gate & stone abutment anchoring each outer foot of the sweeping red bridge!
+    const tz = cz + side * 11.6;
+    const tx = bridgeX - 0.2;
+    const ty = sceneryTerrainHeight(3, SET_PIECE_OFFSET_X + tx, tz) - 0.08;
+    b.box("rockLight", [bridgeX, ty + 0.38, tz], [2.4, 1.15, 1.4]);
+    for (const px of [tx - 1.65, tx + 1.65]) {
+      b.cylinder("rock", [px, ty + 0.25, tz], 0.46, 0.56, 1.1, 8);
+      b.cylinder("wanoRed", [px, ty + 3.45, tz], 0.28, 0.38, 6.5, 8);
+    }
+    b.box("wanoRed", [tx, ty + 5.75, tz], [4.6, 0.36, 0.48]);
+    b.box("gold", [tx, ty + 6.20, tz], [0.68, 0.84, 0.26]);
+    b.curve("dark", [[tx - 2.95, ty + 6.82, tz], [tx, ty + 6.32, tz], [tx + 2.95, ty + 6.82, tz]], 0.34, 10);
+  }
+
+  // 3. Walkable Arched Red Town Canal Bridge along the central avenue (ax = -15.0, worldX = -18.0, z = 0).
+  const canalX = -15.0;
+  const canalY = sampleMaxTerrainHeight(3, SET_PIECE_OFFSET_X + canalX - 2.4, SET_PIECE_OFFSET_X + canalX + 2.4, -20.5, 20.5) + 0.08;
+  b.box("rock", [canalX, canalY / 2 - 0.12, 0], [4.2, canalY + 0.35, 41.2]);
+  b.box("water", [canalX, canalY + 0.04, 0], [3.4, 0.10, 40.6]);
+  for (const bank of [-1.85, 1.85]) {
+    b.box("rockLight", [canalX + bank, canalY + 0.18, 0], [0.46, 0.36, 41.2]);
+  }
+  const rails: [Point[], Point[]] = [[], []];
+  for (let i = 0; i <= 10; i++) {
+    const t = i / 10;
+    const x = canalX - 3.6 + t * 7.2;
+    const y = canalY + 0.56 + Math.sin(t * Math.PI) * 1.48;
+    b.box(i % 2 === 0 ? "corvoTimber" : "wood", [x, y, cz], [0.78, 0.22, 3.45], [0, 0, Math.cos(t * Math.PI) * 0.44]);
+    for (const side of [-1, 1]) {
+      rails[side === -1 ? 0 : 1].push([x, y + 1.05, cz + side * 1.66]);
+      if (!b.distantLod && i % 2 === 0) {
+        b.box("wanoRed", [x, y + 0.54, cz + side * 1.66], [0.16, 1.18, 0.16]);
+        if (!lowPower && (i === 0 || i === 5 || i === 10)) {
+          b.sphere("gold", [x, y + 1.20, cz + side * 1.66], 0.14, [1, 1.1, 1], 6);
+        }
+      }
+    }
+  }
+  for (const rail of rails) b.curve("wanoRed", rail, 0.13, 12);
+  for (const ax of [canalX - 3.6, canalX + 3.6]) {
+    b.box("rockLight", [ax, canalY + 0.22, cz], [0.98, 0.92, 3.6]);
+  }
+}
+
+function wanoPagoda(b: Builder, x: number, z: number, lowPower: boolean) {
+  // Reference 3 left-side 5-tier vermilion pagoda rising behind the dense rooftops.
+  const baseY = sceneryTerrainHeight(3, SET_PIECE_OFFSET_X + x, z) - 0.08;
+  b.box("rock", [x, baseY + 0.75, z], [6.4, 2.2, 6.4]);
+  b.box("rockLight", [x, baseY + 1.92, z], [6.65, 0.24, 6.65]);
+  for (let tier = 0; tier < 5; tier++) {
+    const y = baseY + 2.0 + tier * 2.55;
+    const w = 4.6 - tier * 0.58;
+    b.box(tier % 2 === 0 ? "wanoRed" : "cream", [x, y + 0.85, z], [w, 1.75, w]);
+    if (!b.distantLod) {
+      b.box("wanoRed", [x, y + 0.22, z], [w + 0.36, 0.22, w + 0.36]);
+    }
+    b.roof("dark", [x, y + 1.56, z], w + 2.45, w + 2.45, 1.02);
+    b.roof("wanoIndigo", [x, y + 1.68, z], w + 2.38, w + 2.38, 1.06);
+  }
+  const spireBase = baseY + 2.0 + 5 * 2.55 + 0.2;
+  b.cylinder("gold", [x, spireBase + 1.85, z], 0.08, 0.22, 3.8, lowPower ? 5 : 8);
+  if (!b.distantLod) {
+    for (let r = 0; r < 3; r++) {
+      b.ring("gold", [x, spireBase + 0.8 + r * 0.75, z], 0.32 - r * 0.05, 0.06);
+    }
+  }
+}
+
+function wanoEmeraldSpur(
+  b: Builder,
+  x: number,
+  z: number,
+  height: number,
+  radius: number,
+  phase: number,
+  hasSakura: boolean,
+  hasCascade: boolean,
+  lowPower: boolean,
+) {
+  // Iconic steep ochre-cliff / emerald-turf rock spurs framing the Capital of Flowers (Ref 3).
+  sculptedCrag(b, x, z, 0.92, phase, [
+    [-0.6, radius * 1.15, 0.22, "corvoCliffShade"],
+    [height * 0.35, radius * 0.95, 0.45, "elbafCliff"],
+    [height * 0.68, radius * 0.82, 0.42, "corvoCliff"],
+    [height * 0.84, radius * 0.74, 0.24, "leaf"],
+    [height * 0.96, radius * 0.56, 0.14, "elbafGrass"],
+    [height, radius * 0.26, 0.06, "elbafGrass"],
+  ], b.distantLod ? 7 : lowPower ? 10 : 14);
+  if (hasSakura) {
+    cherryTree(b, x, height - 0.15, z, lowPower ? 2.4 : 2.9, lowPower);
+  }
+  if (hasCascade) {
+    const footY = Math.max(0.18, sceneryTerrainHeight(3, SET_PIECE_OFFSET_X + x - radius, z));
+    wanoCascade(b, x - radius * 0.76, height * 0.82, z, -0.92, 0.38, height * 0.82 - footY, 1.45, 0.95, 1.35, lowPower, true, false);
+  }
+}
+
+function wanoTown(b: Builder, lowPower: boolean) {
+  // Paved central lantern-lit avenue from roadside (ax = -22, worldX = -11) across canal bridge to Castle Gate (ax = -9).
+  sceneryRibbon(b, "corvoDirt", [[-22.2, 0, 0], [-18.5, 0, 0], [-11.5, 0, 0], [-8.4, 0, 0]], 3.6, lowPower ? 10 : 18,
+    (x, z) => sceneryTerrainHeight(3, SET_PIECE_OFFSET_X + x, z) + 0.07);
+  // North-south canal promenade lanes cleanly flanking the canal banks (ax = -16.9 and -13.1).
+  for (const laneX of [-18.0, -12.0]) {
+    sceneryRibbon(b, "corvoDirt", [[laneX, 0, -20.5], [laneX, 0, -10], [laneX, 0, 0], [laneX, 0, 10], [laneX, 0, 20.5]], 1.9, lowPower ? 12 : 20,
+      (x, z) => sceneryTerrainHeight(3, SET_PIECE_OFFSET_X + x, z) + 0.06);
+  }
+
+  // Plastered stone castle courtyard walls flanking the Castle Gatehouse.
+  for (const side of [-1, 1]) {
+    const wz = side * 4.5;
+    const wy = sceneryTerrainHeight(3, SET_PIECE_OFFSET_X - 8.8, wz);
+    b.box("rock", [-8.8, wy + 0.25, wz], [0.75, 0.95, 2.7]);
+    b.box("cream", [-8.8, wy + 1.08, wz], [0.52, 0.95, 2.6]);
+    b.box("wanoIndigo", [-8.8, wy + 1.66, wz], [0.85, 0.26, 2.85]);
+  }
+
+  // Dense Capital of Flowers city blocks: multicolored tiled machiya houses with varied heights, roofs & orientations.
+  // Columns stay cleanly clear of road (ax >= -22.2 -> worldX <= -10.8), canal (ax = -15 ± 2.0), lanes, bridge/gate & moat.
+  type HouseSpec = [x: number, z: number, w: number, h: number, d: number, facing: 1 | -1, roof: MaterialKey, wall: MaterialKey, twoStory: boolean, keepLow: boolean];
+  const houses: HouseSpec[] = [
+    // Front-Left Block (between road and west canal promenade, z = +4.8..+20)
+    [-20.6, 5.2, 3.0, 3.3, 3.4, -1, "wanoIndigo", "cream", false, true],
+    [-20.6, 9.6, 3.2, 4.1, 3.6, -1, "wanoPlum", "cream", true, true],
+    [-20.5, 14.2, 3.1, 3.2, 3.5, -1, "corvoRoof", "sandLight", false, true],
+    [-20.6, 18.6, 3.2, 3.8, 3.6, -1, "jadeRoof", "cream", false, false],
+    // Front-Right Block (between road and west canal promenade, z = -4.8..-20)
+    [-20.6, -5.2, 3.0, 3.4, 3.4, -1, "wanoPlum", "cream", false, true],
+    [-20.6, -9.8, 3.2, 4.3, 3.7, -1, "wanoIndigo", "castle", true, true],
+    [-20.5, -14.4, 3.1, 3.1, 3.4, -1, "jadeRoof", "cream", false, true],
+    [-20.6, -18.8, 3.2, 3.7, 3.6, -1, "corvoRoof", "sandLight", false, false],
+    // Mid-Left Block (east of canal promenade, flanking south of gate & torii, z = +7..+20.5)
+    [-9.6, 7.0, 3.2, 3.5, 3.4, -1, "corvoRoof", "cream", false, true],
+    [-10.2, 15.8, 3.5, 4.4, 3.8, -1, "wanoIndigo", "castle", true, true],
+    [-10.4, 20.2, 3.2, 3.4, 3.4, -1, "wanoPlum", "cream", false, false],
+    [-6.0, 15.8, 3.4, 4.0, 3.6, -1, "jadeRoof", "cream", true, true],
+    [-6.2, 20.2, 3.2, 3.2, 3.4, -1, "dark", "sandLight", false, false],
+    [-13.8, 22.0, 3.4, 3.5, 3.4, -1, "wanoIndigo", "cream", false, false],
+    // Mid-Right Block (east of canal promenade, flanking north of gate & torii, z = -7..-20.5)
+    [-9.6, -7.0, 3.2, 3.6, 3.4, -1, "jadeRoof", "cream", false, true],
+    [-10.2, -15.8, 3.5, 4.5, 3.8, -1, "wanoPlum", "castle", true, true],
+    [-10.4, -20.2, 3.2, 3.3, 3.5, -1, "wanoIndigo", "cream", false, false],
+    [-6.0, -15.8, 3.4, 4.1, 3.6, -1, "corvoRoof", "cream", true, true],
+    [-6.2, -20.2, 3.2, 3.3, 3.4, -1, "wanoIndigo", "sandLight", false, false],
+    [-13.8, -22.2, 3.4, 3.5, 3.4, -1, "wanoPlum", "cream", false, false],
+    // Inner Terrace & Samurai Mansion Blocks flanking the castle pedestal
+    [-2.2, 15.4, 3.8, 4.4, 3.8, -1, "wanoIndigo", "castle", true, true],
+    [-2.4, 19.8, 3.5, 3.6, 3.5, -1, "corvoRoof", "cream", false, false],
+    [-2.2, -15.4, 3.8, 4.3, 3.8, -1, "wanoPlum", "castle", true, true],
+    [-2.4, -19.8, 3.5, 3.5, 3.5, -1, "jadeRoof", "cream", false, false],
+    [1.6, -12.6, 3.4, 3.6, 3.5, -1, "dark", "cream", false, true],
+    [1.4, 10.6, 3.3, 3.4, 3.3, -1, "wanoIndigo", "cream", false, false],
+  ];
+  for (const [hx, hz, hw, hh, hd, facing, roof, wall, twoStory, keepLow] of houses) {
+    if (lowPower && !keepLow) continue;
+    const hy = sceneryTerrainHeight(3, SET_PIECE_OFFSET_X + hx, hz) - 0.06;
+    machiyaHouse(b, hx, hy, hz, hw, hh, hd, facing, lowPower, roof, wall, twoStory);
+  }
+
+  // Market stalls lining the lively canal promenades without blocking bridges or lanes.
+  const stalls: Array<[number, number, 1 | -1, MaterialKey]> = [
+    [-18.0, 6.2, 1, "wanoRed"],
+    [-18.0, -6.2, 1, "wanoIndigo"],
+    [-12.0, 11.4, -1, "wanoRed"],
+    [-12.0, -11.4, -1, "wanoPlum"],
+    [-18.0, 12.2, 1, "jadeRoof"],
+    [-18.0, -12.2, 1, "corvoRoof"],
+  ];
+  for (const [i, [sx, sz, facing, mat]] of stalls.entries()) {
+    if (lowPower && i >= 3) continue;
+    const sy = sceneryTerrainHeight(3, SET_PIECE_OFFSET_X + sx, sz) - 0.04;
+    wanoStall(b, sx, sy, sz, facing, mat, lowPower);
+  }
+
+  // Pink Sakura trees woven naturally among the dense roofs and flanking the castle gate (NEVER blocking the castle!).
+  const sakuras: Array<[number, number, number, boolean]> = [
+    [-10.6, 4.5, 3.0, true],
+    [-10.6, -4.5, 3.0, true],
+    [-12.8, 13.8, 3.2, true],
+    [-12.8, -13.8, 3.1, true],
+    [-19.2, 2.8, 2.5, false],
+    [-19.2, -2.8, 2.5, false],
+    [-5.8, 12.8, 3.3, true],
+    [-5.8, -12.8, 3.3, false],
+    [-0.8, 18.8, 3.1, false],
+  ];
+  for (const [sx, sz, size, keepLow] of sakuras) {
+    if (lowPower && !keepLow) continue;
+    const sy = sceneryTerrainHeight(3, SET_PIECE_OFFSET_X + sx, sz) - 0.06;
+    cherryTree(b, sx, sy, sz, size, lowPower);
+  }
+
+  // Festival Fire-Lantern avenue along the canal bank and central road.
+  if (!lowPower && !b.distantLod) {
+    for (const lz of [-15.5, -10.5, -5.5, 5.5, 10.5, 15.5]) {
+      const ly = sceneryTerrainHeight(3, SET_PIECE_OFFSET_X - 13.0, lz) - 0.04;
+      b.cylinder("wood", [-13.0, ly + 1.65, lz], 0.08, 0.12, 3.4, 6);
+      b.sphere("lamp", [-13.0, ly + 3.35, lz], 0.36, [0.85, 1.15, 0.85], 6);
+      b.cylinder("wanoRed", [-13.0, ly + 3.74, lz], 0.22, 0.22, 0.12, 6);
+    }
+    for (const side of [-1, 1]) {
+      for (const lx of [-21.4, -11.8]) {
+        const ly = sceneryTerrainHeight(3, SET_PIECE_OFFSET_X + lx, side * 2.15) - 0.04;
+        b.cylinder("rock", [lx, ly + 0.72, side * 2.15], 0.20, 0.28, 1.5, 6);
+        b.box("lamp", [lx, ly + 1.68, side * 2.15], [0.46, 0.50, 0.46]);
+        b.box("rock", [lx, ly + 2.04, side * 2.15], [0.74, 0.22, 0.74]);
+      }
     }
   }
 }
 
 function wano(b: Builder, lowPower: boolean) {
-  // The snow line follows Fuji's gullies and leaves a distinct profile beside the castle.
-  const fx = 9.0, fz = -27;
-  sculptedCrag(b, fx, fz, .9, .8, [
-    [-.25, 14.8, .25, "dark"], [3.8, 12.5, .82, "dark"], [9.4, 8.7, 1.25, "rock"],
-    [16.4, 5.85, 1.14, "rock"], [22.9, 3.45, 1.65, "rockLight"], [23.9, 3.16, 1.62, "snow"],
-    [28.85, 1.42, .38, "snow"], [30.5, .34, .10, "snow"],
-  ], lowPower ? 10 : 24);
-  if (!lowPower) {
-    for (const [cx, cy, cz, width] of [
-      [fx + 1.2, 15.65, fz - 9.1, 5.45], [fx - 1.85, 15.9, fz - 4.8, 4.9],
-      [fx + 2.7, 19.1, fz + 7.3, 3.8], [fx + 4.2, 19.32, fz + 10.1, 3.55],
-    ]) {
-      b.sphere("cloud", [cx, cy, cz], 1, [1.75, .35, width], 9);
-    }
-  }
+  // Three iconic Wa no Kuni focal bands arranged along Z (authored x maps to world -33 - x):
+  // 1. North band (z = -24..-70): Tall slender Mt. Fuji, rounded green foothills, layered rock coast & pale sand cove.
+  wanoMtFuji(b, 7.5, -45.5, lowPower);
 
-  // 2. Douves turquoise et colline-forteresse ishigaki au pied du Château du Shogun.
-  const cx = -1.6;
-  const moatY = sampleMaxTerrainHeight(3, SET_PIECE_OFFSET_X + cx - 12.8, SET_PIECE_OFFSET_X + cx + 12.8, -11.8, 13.8) + .09;
-  b.cylinder("rockLight", [cx, moatY / 2 - .03, 1], 12.56, 12.82, moatY + .15, 23);
-  b.cylinder("water", [cx, moatY + .04, 1], 12.36, 12.45, .11, 23);
-  b.ring("rock", [cx, moatY + .07, 1], 12.38, .20);
-  // Remparts en pierre en pente (ishigaki) + pelouse verte.
-  sculptedCrag(b, cx, 1, 1, .6, [
-    [.42, 10.75, .04, "dark"], [1.48, 10.32, .14, "rock"], [2.67, 9.91, .16, "rockLight"],
-    [3.64, 9.564, .07, "rock"], [3.99, 9.47, .08, "leaf"], [4.23, 9.35, .02, "elbafGrass"],
-  ], lowPower ? 12 : 22);
-  if (!lowPower) {
-    for (let i = 0; i < 12; i++) {
-      const a = Math.PI * (.57 + i * .079);
-      const distance = 10.08 + Math.sin(a * 3 + .6) * .75 + Math.cos(a * 7 - .6) * .55;
-      b.box(i % 3 ? "rock" : "rockLight", [cx + Math.cos(a) * distance, 2.12 + (i % 3 - 1) * .65, 1 + Math.sin(a) * distance], [.55, .54, 1.24 + i % 2 * .38], [.04 * i, -a, 0]);
-    }
-  }
+  // 2. Center band (z = -22..+22): Dense Capital of Flowers, Shogun's Castle on rocky waterfall pedestal,
+  //    colossal S-curved living green pine arch, sweeping red arched bridge & torii, pagoda & emerald rock spurs.
+  const cx = -0.5, cz = 0.0;
+  wanoCastleAndPine(b, cx, cz, lowPower);
+  wanoBridgeAndGate(b, cx, cz, lowPower);
+  wanoPagoda(b, 2.8, 15.5, lowPower);
+  wanoEmeraldSpur(b, 3.5, -17.5, 14.4, 4.4, 1.2, true, true, lowPower);
+  wanoEmeraldSpur(b, 9.4, 18.8, 15.2, 4.5, 2.9, false, false, lowPower);
+  wanoEmeraldSpur(b, 11.4, 13.4, 11.6, 3.6, 4.1, false, false, lowPower);
+  wanoTown(b, lowPower);
 
-  // 3. Arbre-rocher Sakura géant portant le Château du Shogun + 4 grandes branches fleuries.
-  b.curve("wood", [[cx, 3.2, 1.0], [cx + 1.2, 8.0, 1.8], [cx - 0.8, 13.5, 0.6], [cx, 17.8, 1.0]], 4.0, 18);
-  b.curve("elbafBark", [[cx - 3.18, 4.0, 1.42], [cx - 1.98, 8.2, 2.4], [cx - 4.65, 12.35, 1.15], [cx - 2.50, 16.9, 2.8]], .46, 13);
-  if (!lowPower) b.curve("elbafBark", [[cx - 3.1, 4.3, -.65], [cx - 2.12, 8.65, -.78], [cx - 3.96, 12.57, -1.14]], .27, 8);
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
-    b.curve(
-      "wood",
-      [
-        [cx + Math.cos(a) * 8.6, 3.8, 1.0 + Math.sin(a) * 7.8],
-        [cx + Math.cos(a) * 5.2, 5.2, 1.0 + Math.sin(a) * 4.8],
-        [cx, 9.5, 1.0],
-      ],
-      0.78,
-      10,
-    );
-  }
-  const branchSpecs: Array<[number, number, number, number]> = [
-    [-8.2, 13.8, -2.5, 4.25],
-    [8.0, 14.2, 3.8, 4.6],
-    [-6.2, 15.2, 6.2, 4.2],
-    [5.8, 13.2, -5.8, 4.0],
-  ];
-  for (const [bx, by, bz, size] of branchSpecs.filter((_, i) => !lowPower || i < 2)) {
-    b.curve("wood", [[cx, 10.5, 1.0], [cx + bx * 0.55, by - 0.8, 1.0 + bz * 0.55], [cx + bx, by, 1.0 + bz]], 1.05, 10);
-    cherryTree(b, cx + bx, by - 1.1, 1.0 + bz, size, lowPower);
-  }
-
-  // Pale plaster, paired shoji and deep eaves make the four stories legible from the road.
-  b.box("rock", [cx, 17.5, 1], [9.8, 2.2, 9]);
-  b.box("rockLight", [cx, 18.55, 1], [10.1, .32, 9.25]);
-  b.box("cream", [cx, 18.8, 1], [10.2, .26, 9.4]);
-  for (let tier = 0; tier < 4; tier++) {
-    const y = 18.9 + tier * 2.85;
-    const width = 9.0 - tier * 1.55;
-    const depth = 8.0 - tier * 1.25;
-    const faceX = cx - width / 2;
-    b.box("cream", [cx, y + 1.15, 1], [width, 2.35, depth]);
-    b.box("vermilion", [cx, y + .28, 1], [width + .35, .24, depth + .35]);
-    b.box("wood", [faceX - .11, y + .63, 1], [.28, .15, depth + .42]);
-    b.box("sandLight", [faceX - .05, y + 2.09, 1], [.14, .21, depth]);
-    for (const side of [-1, 1]) {
-      b.box("vermilion", [faceX - .11, y + 1.18, 1 + side * depth * .44], [.25, 2.4, .26]);
-      const wz = 1 + side * depth * .20;
-      b.box("wood", [faceX - .08, y + 1.37, wz], [.17, 1.26, depth * .27]);
-      b.box("lamp", [faceX - .17, y + 1.37, wz], [.11, .95, depth * .22]);
-      b.box("wood", [faceX - .23, y + 1.37, wz], [.09, .11, depth * .22]);
-      b.box("wood", [faceX - .23, y + 1.37, wz], [.09, .95, .1]);
-      if (!lowPower) {
-        b.box("lamp", [cx, y + 1.37, 1 + side * (depth / 2 + .04)], [width * .36, .86, .1]);
-      }
-    }
-    b.roof("dark", [cx, y + 2.23, 1], width + 4.08, depth + 3.55, 1.72);
-    b.roof("jadeRoof", [cx, y + 2.4, 1], width + 4, depth + 3.5, 1.7);
-    b.box(tier === 3 ? "gold" : "dark", [cx, y + 4.11, 1], [.23, .18, (depth + 3.5) * .53]);
-    if (!lowPower) {
-      for (const side of [-1, 1]) {
-        b.box("gold", [faceX - 1.8, y + 2.7, 1 + side * (depth / 2 + 1.58)], [.52, .16, .43], [side * .19, 0, -.16]);
-      }
-    }
-  }
-  // Shachihoko dorés emblématiques au sommet du donjon.
-  for (const side of [-1, 1]) {
-    b.curve("gold", [[cx, 31.3, 1.0 + side * 1.4], [cx, 32.5, 1.0 + side * 2.1], [cx, 33.1, 1.0 + side * 1.3]], 0.22, 10);
-  }
-
-  // 5. Pont arqué vermillon (Taiko-bashi) au-dessus d'un ruisseau fleuri + Grand Torii vermillon.
-  const brookY = sampleMaxTerrainHeight(3, SET_PIECE_OFFSET_X - 15.1, SET_PIECE_OFFSET_X - 10.1, -17.5, -4.5) + .08;
-  b.box("rock", [-12.65, brookY / 2 - .04, -11.2], [4.9, brookY + .15, 12.8]);
-  b.box("water", [-12.65, brookY + .03, -11.2], [4.35, .09, 12.5]);
-  const rails: [Point[], Point[]] = [[], []];
-  for (let i = 0; i < 11; i++) {
-    const x = -16.2 + i * 0.72, y = 0.78 + Math.sin((i / 10) * Math.PI) * 1.35;
-    b.box(i % 3 ? "wood" : "elbafBark", [x, y, -9.5], [.78, .22, 3.2], [0, 0, Math.cos(i * Math.PI / 10) * .42]);
-    for (const side of [-1, 1]) {
-      rails[side === -1 ? 0 : 1].push([x, y + 1.12, -9.5 + side * 1.56]);
-      if (i % 2 === 0) {
-        b.box("vermilion", [x, y + 0.58, -9.5 + side * 1.56], [0.16, 1.28, 0.16]);
-        if (!lowPower && (i === 0 || i === 10)) b.sphere("gold", [x, y + 1.26, -9.5 + side * 1.56], 0.15);
-      }
-    }
-  }
-  for (const rail of rails) b.curve("vermilion", rail, .14, 13);
-  for (const ax of [-16.2, -9.0]) {
-    b.box("rockLight", [ax, 0.4, -9.5], [0.95, 0.85, 3.3]);
-  }
-  // Grand Torii vermillon à l'entrée du pont.
-  for (const z of [-11.8, -7.2]) {
-    b.cylinder("rock", [-16.0, 0.4, z], 0.42, 0.5, 0.8, 8);
-    b.cylinder("vermilion", [-16.0, 3.4, z], 0.28, 0.38, 6.4, 10);
-  }
-  b.box("vermilion", [-16.0, 5.8, -9.5], [0.52, 0.36, 5.8]);
-  b.box("gold", [-16.12, 6.25, -9.5], [0.22, 0.85, 0.65]);
-  b.curve("jadeRoof", [[-16.0, 6.75, -13.2], [-16.0, 6.3, -9.5], [-16.0, 6.75, -5.8]], 0.3, 12);
-
-  // 6. Quartier animé de la Capitale des Fleurs (maisons machiya, lanternes de festival et cerisiers en fleurs).
-  if (!lowPower) {
-    cherryTree(b, -10.5, sceneryTerrainHeight(3, SET_PIECE_OFFSET_X - 10.5, 13.5) - 0.06, 13.5, 4.8, false);
-    cherryTree(b, -9.5, sceneryTerrainHeight(3, SET_PIECE_OFFSET_X - 9.5, -16.5) - 0.06, -16.5, 4.4, false);
-    // Allée de lanternes chaudes du Festival du Feu.
-    for (let i = 0; i < 6; i++) {
-      const z = -6.0 + i * 3.4;
-      b.cylinder("wood", [-13.2, 1.85, z], 0.09, 0.13, 3.7, 6);
-      b.sphere("lamp", [-13.2, 3.65, z], 0.42, [0.85, 1.15, 0.85]);
-      b.cylinder("vermilion", [-13.2, 4.1, z], 0.24, 0.24, 0.12, 8);
-    }
-    // 5 maisons traditionnelles machiya de la Capitale des Fleurs.
-    const town: Array<[number, number, number, number, number]> = [
-      [-14.6, 2.2, 3.8, 3.4, 3.6],
-      [-14.4, 8.2, 3.6, 4.2, 3.8],
-      [-7.2, -16.8, 4.2, 3.6, 3.8],
-      [-5.2, 16.0, 4.4, 3.8, 4.0],
-      [2.8, 16.5, 4.0, 3.4, 3.6],
-    ];
-    for (const [hx, hz, hw, hh, hd] of town) {
-      const hy = sceneryTerrainHeight(3, SET_PIECE_OFFSET_X + hx, hz) - 0.06;
-      machiyaHouse(b, hx, hy, hz, hw, hh, hd, -1, false);
-    }
-    // Étendards dorés sur la terrasse du château.
-    for (const side of [-1, 1]) {
-      b.cylinder("vermilion", [cx - 4.7, 20.4, 1.0 + side * 4.2], 0.07, 0.09, 3.2, 6);
-      b.box("gold", [cx - 4.7, 21.3, 1.0 + side * 4.6], [0.1, 1.35, 0.78]);
-    }
-  }
+  // 3. South band (z = +24..+56): Main seaward Wano waterfall gorge between irregular warm ochre rock walls.
+  wanoSeaWaterfall(b, lowPower);
 }
 
 function drumCottage(b: Builder, x: number, y: number, z: number, size: number, facingX: 1 | -1, lowPower: boolean, plaster: boolean) {
@@ -3672,58 +4468,129 @@ export function createOnePieceForeground(zone: number, side: number, lowPower = 
     }
   }
   if (zone === 3) {
-    // Flooded plots and alternating banks form terraces across the slope.
-    for (let i = 0; i < 5; i++) {
-      if ((side < 0 && i === 2) || (lowPower && i % 2 !== 0)) continue;
-      const z = -51 + i * 24.7;
-      const x = side * (34.6 - i % 2 * 2.4);
-      const w = 12.3 + i % 3 * 1.35, d = 10.1 + i % 2 * 2.5;
-      const paddyY = sampleMaxTerrainHeight(3, x - w / 2, x + w / 2, z - d / 2, z + d / 2) + .09;
-      b.box("sandstone", [x, paddyY / 2, z], [w, paddyY, d]);
-      b.box(i % 2 === 0 ? "turquoise" : "leaf", [x, paddyY + .035, z], [w - .83, .105, d - .72]);
+    // Integrated terraced rice paddies placed only in open countryside flats (never colliding with Wano's main landmarks).
+    const paddies: Array<[number, number, number, number, boolean]> = side > 0
+      ? [
+          [14.8, -45.5, 6.8, 8.8, true],
+          [18.8, 54.0, 10.2, 9.0, true],
+          [22.8, 64.0, 11.2, 8.4, false],
+        ]
+      : [
+          [-35.8, -50.5, 11.6, 9.8, true],
+          [-34.2, -25.0, 10.8, 9.6, false],
+          [-34.6, 25.5, 11.2, 9.6, true],
+          [-35.6, 50.0, 11.6, 9.8, true],
+        ];
+    for (const [i, [px, pz, w, d, keepLow]] of paddies.entries()) {
+      if (lowPower && !keepLow) continue;
+      const paddyY = sampleMaxTerrainHeight(3, px - w / 2, px + w / 2, pz - d / 2, pz + d / 2) + 0.08;
+      b.box("sandstone", [px, paddyY / 2 - 0.12, pz], [w, paddyY + 0.24, d]);
+      b.box(i % 2 === 0 ? "turquoise" : "leaf", [px, paddyY + 0.035, pz], [w - 0.82, 0.10, d - 0.72]);
       for (const offset of [-1, 1]) {
-        b.box("leafLight", [x, paddyY + .105, z + offset * (d / 2 - .24)], [w, .27, .53]);
-        b.box("leafLight", [x + offset * (w / 2 - .24), paddyY + .105, z], [.51, .27, d]);
+        b.box("leafLight", [px, paddyY + 0.10, pz + offset * (d / 2 - 0.24)], [w, 0.26, 0.50]);
+        b.box("leafLight", [px + offset * (w / 2 - 0.24), paddyY + 0.10, pz], [0.48, 0.26, d]);
       }
-      for (let row = 0; row < (lowPower ? 3 : 5); row++) {
-        const rowX = x + w * (row / (lowPower ? 3 : 5) * .81 - .31);
-        b.box(row % 2 ? "elbafGrass" : "leafLight", [rowX, paddyY + .13, z], [.38, .23, d * .83]);
+      if (!distantLod) {
+        const rows = lowPower ? 3 : 5;
+        for (let row = 0; row < rows; row++) {
+          const rowX = px + w * (row / rows * 0.80 - 0.30);
+          b.box(row % 2 ? "elbafGrass" : "leafLight", [rowX, paddyY + 0.125, pz], [0.36, 0.22, d * 0.82]);
+        }
       }
     }
-    if (side < 0) {
-      const cherryAY = sceneryTerrainHeight(3, -27.5, -15) - 0.05;
-      const cherryBY = sceneryTerrainHeight(3, -33.5, 33) - 0.05;
-      cherryTree(b, -27.5, cherryAY, -15, 5.0, lowPower);
-      cherryTree(b, -33.5, cherryBY, 33, 5.4, lowPower);
-      // Maison de thé d'O-Tsuru et quartier machiya orientés face au bus (+X) avec fenêtres shoji lumineuses.
-      const houseY = sceneryTerrainHeight(3, -29, 4) - 0.04;
-      machiyaHouse(b, -29, houseY, 4, 6.6, 4.4, 5.4, 1, lowPower);
-      if (!lowPower) {
-        const house2Y = sceneryTerrainHeight(3, -30.5, 16) - 0.04;
-        machiyaHouse(b, -30.5, house2Y, 16, 4.8, 3.8, 4.4, 1, false);
-        // Grand Torii vermillon bordant le chemin de la Capitale des Fleurs côté ouest.
-        const toriiZ = -32.4;
-        const toriiY = sceneryTerrainHeight(3, -22.5, toriiZ) - .04;
-        for (const tz of [toriiZ - 2, toriiZ + 2]) {
-          b.cylinder("rock", [-22.5, toriiY + 0.35, tz], 0.38, 0.46, 0.7, 8);
-          b.cylinder("vermilion", [-22.5, toriiY + 3.0, tz], 0.24, 0.34, 5.6, 10);
+
+    if (side > 0) {
+      // West roadside foreground framing the north/south Capital of Flowers entrances (clear of road & front machiya eaves).
+      if (!distantLod) {
+        for (const [i, [sx, sz, mat]] of ([
+          [11.4, -24.2, "wanoRed"],
+          [11.4, 24.2, "wanoIndigo"],
+        ] as Array<[number, number, MaterialKey]>).entries()) {
+          if (lowPower && i === 1) continue;
+          wanoStall(b, sx, sceneryTerrainHeight(3, sx, sz) - 0.04, sz, -1, mat, lowPower);
         }
-        b.box("vermilion", [-22.5, toriiY + 5.1, toriiZ], [.46, .34, 5.2]);
-        b.box("gold", [-22.38, toriiY + 5.5, toriiZ], [.2, .72, .56]);
-        b.curve("jadeRoof", [[-22.5, toriiY + 5.95, toriiZ - 3.2], [-22.5, toriiY + 5.55, toriiZ], [-22.5, toriiY + 5.95, toriiZ + 3.2]], .26, 10);
-        // Tapis de pétales de sakura roses sous les cerisiers et lanternes Toro en pierre.
-        for (const [px, pz] of [[-27.5, -15], [-33.5, 33]]) {
-          for (let petal = 0; petal < 7; petal++) {
-            const x = px + Math.cos(petal * 2.39) * (1.01 + petal * .37);
-            const z = pz + Math.sin(petal * 2.39) * (1.01 + petal * .31);
-            b.sphere("blossomLight", [x, sceneryTerrainHeight(3, x, z) + .03, z], .51, [1.4, .11, .77], 7);
+        if (!lowPower) {
+          for (const lz of [-28, -16.5, -2.6, 2.6, 16.5, 28]) {
+            const ly = sceneryTerrainHeight(3, 9.75, lz) - 0.04;
+            b.cylinder("wood", [9.75, ly + 1.55, lz], 0.08, 0.11, 3.2, 6);
+            b.sphere("lamp", [9.75, ly + 3.15, lz], 0.34, [0.85, 1.15, 0.85], 6);
+            b.cylinder("wanoRed", [9.75, ly + 3.52, lz], 0.20, 0.20, 0.11, 6);
           }
         }
-        for (const lz of [-8, 4, 16]) {
-          const lanternY = sceneryTerrainHeight(3, -23.5, lz) - 0.03;
-          b.cylinder("rock", [-23.5, lanternY + 0.8, lz], 0.22, 0.3, 1.6, 6);
-          b.box("lamp", [-23.5, lanternY + 1.85, lz], [0.5, 0.55, 0.5]);
-          b.box("rock", [-23.5, lanternY + 2.25, lz], [0.78, 0.24, 0.78]);
+      }
+    }
+
+    if (side < 0) {
+      // East-side Flower Capital neighborhood strip (kept low south of z = +25 so the main camera at [29, 23, 48] stays clear).
+      sceneryRibbon(b, "corvoDirt", [[-18.2, 0, -34], [-18.8, 0, -18], [-19.4, 0, 0], [-18.6, 0, 18], [-19.2, 0, 26]], 2.2, lowPower ? 12 : 20,
+        (x, z) => sceneryTerrainHeight(3, x, z) + 0.06);
+
+      // O-Tsuru's Teahouse & varied multicolored machiya houses facing the bus road (+X authored -> -X world).
+      type EastHouse = [x: number, z: number, w: number, h: number, d: number, roof: MaterialKey, wall: MaterialKey, twoStory: boolean, keepLow: boolean];
+      const eastHouses: EastHouse[] = [
+        [-26.5, 4.0, 5.4, 4.3, 4.8, "jadeRoof", "cream", true, true],
+        [-25.8, -5.2, 4.0, 3.6, 3.8, "wanoIndigo", "castle", false, true],
+        [-26.4, 15.2, 4.4, 3.8, 4.0, "wanoPlum", "cream", true, true],
+        [-24.2, -21.8, 4.2, 3.5, 3.8, "corvoRoof", "sandLight", false, false],
+        [-14.6, -15.6, 3.4, 3.2, 3.5, "wanoIndigo", "cream", false, true],
+        [-14.4, -3.4, 3.5, 3.7, 3.6, "wanoPlum", "castle", false, false],
+        [-14.6, 8.8, 3.4, 3.3, 3.5, "corvoRoof", "cream", false, false],
+      ];
+      for (const [hx, hz, hw, hh, hd, roof, wall, twoStory, keepLow] of eastHouses) {
+        if (lowPower && !keepLow) continue;
+        const hy = sceneryTerrainHeight(3, hx, hz) - 0.05;
+        machiyaHouse(b, hx, hy, hz, hw, hh, hd, 1, lowPower, roof, wall, twoStory);
+      }
+
+      // Roadside market stalls facing the bus.
+      if (!distantLod) {
+        const eastStalls: Array<[number, number, MaterialKey]> = [
+          [-12.4, -9.8, "wanoRed"],
+          [-12.4, 2.4, "wanoIndigo"],
+          [-12.4, 14.4, "wanoPlum"],
+        ];
+        for (const [i, [sx, sz, mat]] of eastStalls.entries()) {
+          if (lowPower && i === 2) continue;
+          wanoStall(b, sx, sceneryTerrainHeight(3, sx, sz) - 0.04, sz, 1, mat, lowPower);
+        }
+      }
+
+      // Blooming pink sakura trees nestled among the east neighborhood.
+      const eastSakuras: Array<[number, number, number, boolean]> = [
+        [-26.8, -14.8, 4.2, true],
+        [-21.2, 12.2, 3.6, true],
+        [-32.5, 22.0, 4.0, false],
+      ];
+      for (const [sx, sz, size, keepLow] of eastSakuras) {
+        if (lowPower && !keepLow) continue;
+        cherryTree(b, sx, sceneryTerrainHeight(3, sx, sz) - 0.05, sz, size, lowPower);
+      }
+
+      // Vermilion Torii gate framing the north east-side approach.
+      const toriiZ = -31.8;
+      const toriiY = sceneryTerrainHeight(3, -19.5, toriiZ) - 0.06;
+      for (const tz of [toriiZ - 2.0, toriiZ + 2.0]) {
+        b.cylinder("rock", [-19.5, toriiY + 0.30, tz], 0.38, 0.48, 0.9, 8);
+        b.cylinder("wanoRed", [-19.5, toriiY + 3.0, tz], 0.24, 0.34, 5.6, 8);
+      }
+      b.box("wanoRed", [-19.5, toriiY + 5.1, toriiZ], [0.46, 0.34, 5.2]);
+      b.box("gold", [-19.38, toriiY + 5.5, toriiZ], [0.20, 0.72, 0.56]);
+      b.curve("wanoIndigo", [[-19.5, toriiY + 5.95, toriiZ - 3.2], [-19.5, toriiY + 5.55, toriiZ], [-19.5, toriiY + 5.95, toriiZ + 3.2]], 0.26, 10);
+
+      if (!lowPower && !distantLod) {
+        // Pink sakura petal carpets & stone toro lanterns along the village path.
+        for (const [px, pz] of [[-26.8, -14.8], [-21.2, 12.2]]) {
+          for (let petal = 0; petal < 6; petal++) {
+            const x = px + Math.cos(petal * 2.39) * (1.0 + petal * 0.35);
+            const z = pz + Math.sin(petal * 2.39) * (1.0 + petal * 0.30);
+            b.sphere("blossomLight", [x, sceneryTerrainHeight(3, x, z) + 0.03, z], 0.48, [1.35, 0.10, 0.76], 6);
+          }
+        }
+        for (const lz of [-24, -10, 4, 16]) {
+          const lanternY = sceneryTerrainHeight(3, -21.2, lz) - 0.04;
+          b.cylinder("rock", [-21.2, lanternY + 0.75, lz], 0.20, 0.28, 1.55, 6);
+          b.box("lamp", [-21.2, lanternY + 1.75, lz], [0.48, 0.52, 0.48]);
+          b.box("rock", [-21.2, lanternY + 2.12, lz], [0.76, 0.22, 0.76]);
         }
       }
     }
@@ -3748,7 +4615,8 @@ export function createOnePieceForeground(zone: number, side: number, lowPower = 
         }
       }
       const trail: Array<[number, number]> = [[-24.8, -49], [-23.8, -34], [-22.4, -17], [-23.1, 0], [-23.8, 16], [-22.8, 32], [-24.3, 48]];
-      sceneryRibbon(b, "castle", trail.map(([x, z]) => [x, sampleMaxTerrainHeight(4, x - 1.2, x + 1.2, z - 1.2, z + 1.2) + .13, z]), 2.45, lowPower ? 19 : 34);
+      sceneryRibbon(b, "castle", trail.map(([x, z]) => [x, 0, z]), 2.45, lowPower ? 80 : 128,
+        (x, z) => sceneryTerrainHeight(4, x, z) + .065);
       drumCottage(b, -29, sceneryTerrainHeight(4, -29, -22) - .1, -22, 1.16, 1, lowPower, false);
       if (!lowPower) {
         drumCottage(b, -31, sceneryTerrainHeight(4, -31, 22) - .1, 22, 1.13, 1, false, true);

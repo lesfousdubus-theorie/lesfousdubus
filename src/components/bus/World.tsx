@@ -148,7 +148,7 @@ function IslandTerrain({ zone, terrainRef }: { zone: number; terrainRef: (el: TH
   const geometry = useMemo(() => createIslandTerrain(zone, ZONES[zone].ground), [zone]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   return (
-    <mesh ref={terrainRef} geometry={geometry} receiveShadow>
+    <mesh ref={terrainRef} name="world-island-terrain" geometry={geometry} receiveShadow>
       <meshStandardMaterial vertexColors roughness={0.95} side={THREE.FrontSide} />
     </mesh>
   );
@@ -414,7 +414,7 @@ const World = memo(function World({
 
   const refreshPropBounds = useCallback((index: number) => {
     const group = propRefs.current[index];
-    propBounds.current[index] = group ? cacheSceneryBounds(group, group.position.z) : null;
+    propBounds.current[index] = group ? cacheSceneryBounds(group, group.position.z, { hideAsUnit: true }) : null;
   }, []);
 
   const refreshZoneBounds = useCallback((zone: number) => {
