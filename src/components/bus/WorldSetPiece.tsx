@@ -14,6 +14,7 @@ const NAMES = [
   "egghead-punk-records",
   "elbaf-adam-tree",
   "enies-lobby-justice-gate",
+  "mont-corvo-dadan",
 ];
 
 /** A destination is baked into a handful of shared-material meshes. */

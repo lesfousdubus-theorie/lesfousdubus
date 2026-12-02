@@ -86,6 +86,15 @@ export const SCENERY_MATERIALS = {
     transparent: true, opacity: .68, depthWrite: false, toneMapped: false }),
   elbafFalls: new THREE.MeshStandardMaterial({ color: "#70bfea", emissive: "#51a7e2", emissiveIntensity: .24,
     side: THREE.DoubleSide, transparent: true, opacity: .93, depthWrite: false }),
+  corvoStone: new THREE.MeshStandardMaterial({ color: "#6d7561", roughness: 1 }),
+  corvoCliff: new THREE.MeshStandardMaterial({ color: "#c9ba93", roughness: 1 }),
+  corvoCliffShade: new THREE.MeshStandardMaterial({ color: "#9c8d6d", roughness: 1 }),
+  corvoMoss: new THREE.MeshStandardMaterial({ color: "#76914d", roughness: 1 }),
+  corvoBark: new THREE.MeshStandardMaterial({ color: "#6c543a", roughness: 1 }),
+  corvoTimber: new THREE.MeshStandardMaterial({ color: "#c39c67", roughness: 1 }),
+  corvoPlank: new THREE.MeshStandardMaterial({ color: "#988160", roughness: 1 }),
+  corvoDirt: new THREE.MeshStandardMaterial({ color: "#9a825c", roughness: 1 }),
+  corvoRoof: new THREE.MeshStandardMaterial({ color: "#9d4e3f", roughness: .96 }),
 };
 
 SCENERY_MATERIALS.elbafRainbow.onBeforeCompile = (shader) => {
@@ -1913,7 +1922,7 @@ function elbafStoneBridge(b: Builder, x: number, z: number, deck: number, span: 
   }
 }
 
-function elbafRopeBridge(b: Builder, x: number, z1: number, z2: number, startY: number, endY: number, lowPower: boolean) {
+function ropeBridge(b: Builder, x: number, z1: number, z2: number, startY: number, endY: number, lowPower: boolean) {
   const floor = (t: number) => THREE.MathUtils.lerp(startY, endY, t) - Math.sin(t * Math.PI) * 1.2;
   const boards = lowPower ? 10 : 16;
   const spacing = (z2 - z1) / boards;
@@ -2117,7 +2126,7 @@ function elbaf(b: Builder, lowPower: boolean) {
   elbafCastle(b, -.1, 14.62, -24.5, lowPower);
   elbafColossalSword(b, 5.4, 9.75, -1.5, lowPower);
   elbafRainbow(b, lowPower);
-  elbafRopeBridge(b, 1.35, -19.2, 13.8, 14.65, 12.7, lowPower);
+  ropeBridge(b, 1.35, -19.2, 13.8, 14.65, 12.7, lowPower);
   for (const [z, y] of [[-37.5, 20], [34.4, 19.1]]) {
     b.sphere("cloudShade", [14.6, y, z], 3.8, [1.15, .49, 1.5]);
     b.sphere("cloud", [13.8, y + 1.1, z + 1.2], 3.65, [1, .67, 1.24]);
@@ -2385,7 +2394,949 @@ function eniesLobby(b: Builder, lowPower: boolean) {
   }
 }
 
-const BUILDERS = [alabasta, waterSeven, skypiea, wano, drum, egghead, elbaf, eniesLobby];
+const CORVO_CANOPY = ["foliageDeep", "leaf", "corvoMoss"] as const;
+const CORVO_BRIDGE = { x: -5.4, northZ: -10.6, southZ: 8.2, northY: 8.45, southY: 7.65, sag: 2.15 };
+
+function corvoBridgeDeck(t: number) {
+  return THREE.MathUtils.lerp(CORVO_BRIDGE.northY, CORVO_BRIDGE.southY, t)
+    - Math.sin(t * Math.PI) * CORVO_BRIDGE.sag;
+}
+
+function corvoGround(ax: number, az: number): number {
+  return sceneryTerrainHeight(8, ax + SET_PIECE_OFFSET_X, az);
+}
+
+function corvoGauss(ax: number, az: number, cx: number, cz: number, rx: number, rz: number): number {
+  const dx = (ax - cx) / rx;
+  const dz = (az - cz) / rz;
+  return Math.exp(-(dx * dx + dz * dz));
+}
+
+/** Continuous forested mountain, low lodge clearing, rocky ravine, and headland shelves for Mont Corvo. */
+function corvoSurfaceY(ax: number, az: number): number {
+  const ground = corvoGround(ax, az);
+  const envX = THREE.MathUtils.smoothstep(ax, -17.5, -13.2) * (1 - THREE.MathUtils.smoothstep(ax, 10.6, 14.0));
+  const envZ = THREE.MathUtils.smoothstep(az, -39.0, -31.5) * (1 - THREE.MathUtils.smoothstep(az, 30.5, 37.0));
+  const env = envX * envZ;
+  if (env <= 0.001) return ground;
+
+  // Continuous mountain massif behind and around the ravine & clearing.
+  const northPeak = 16.4 * corvoGauss(ax, az, 6.2, -25.8, 10.8, 12.8);
+  const midSpine = 12.8 * corvoGauss(ax, az, 8.2, -1.2, 7.6, 17.0);
+  const southPeak = 14.2 * corvoGauss(ax, az, 5.8, 20.6, 9.8, 12.8);
+  const southBerm = 7.4 * corvoGauss(ax, az, -4.6, 30.4, 9.2, 6.8);
+  const northKnoll = 8.9 * corvoGauss(ax, az, -1.8, -19.2, 8.8, 10.2);
+  const northSpur = 8.1 * corvoGauss(ax, az, -5.4, -11.2, 6.0, 4.6);
+  const southSpur = 7.3 * corvoGauss(ax, az, -5.4, 8.6, 5.8, 4.4);
+  const ripple = (Math.sin(ax * .31 + az * .19) * .52 + Math.cos(az * .37 - ax * .23) * .36) * env;
+
+  let relief = Math.max(northPeak, midSpine, southPeak, southBerm, northKnoll, northSpur, southSpur)
+    + (northPeak + midSpine + southPeak) * .09 + ripple * .58;
+
+  // Deep rocky ravine slicing from the mountain saddle out toward the road.
+  const ravineCenter = -1.2 + Math.max(0, ax + 5.5) * .12;
+  const ravineHalf = 6.9;
+  const ravineReach = 1 - THREE.MathUtils.smoothstep(ax, 1.4, 7.4);
+  const ravineMask = (1 - THREE.MathUtils.smoothstep(Math.abs(az - ravineCenter), 4.2, ravineHalf)) * ravineReach;
+  const ravineFloor = Math.max(.42, 1.68 + Math.max(0, ax + 6) * .16 - ground + Math.sin(ax * .48 + az * .65) * .15);
+  relief = THREE.MathUtils.lerp(relief, ravineFloor, ravineMask);
+
+  // Low lush clearing bowl nestled at the foot of the south hillside for Dadan's bandit lodge.
+  const dLodge = Math.hypot((ax + 9.2) / 5.4, (az - 18.8) / 8.2);
+  const lodgeMask = 1 - THREE.MathUtils.smoothstep(dLodge, .76, 1.16);
+  const lodgeRelief = Math.max(.45, 1.95 - ground);
+  relief = THREE.MathUtils.lerp(relief, lodgeRelief, lodgeMask);
+
+  // Smooth hillside ramp carrying the scenic trail from the lodge clearing up to the south bridge headland.
+  const trailT = THREE.MathUtils.clamp((15.0 - az) / 6.8, 0, 1);
+  const trailCenterX = THREE.MathUtils.lerp(-11.8, -5.4, trailT);
+  const trailMask = (1 - THREE.MathUtils.smoothstep(Math.abs(ax - trailCenterX), 1.9, 4.4))
+    * THREE.MathUtils.smoothstep(az, 7.1, 8.8) * (1 - THREE.MathUtils.smoothstep(az, 14.0, 16.0));
+  const trailTarget = THREE.MathUtils.lerp(1.95, 7.65, THREE.MathUtils.smoothstep(trailT, 0, 1)) - ground;
+  relief = THREE.MathUtils.lerp(relief, Math.max(.45, trailTarget), trailMask * .92);
+
+  // Grounded cliff shelves for both bridge pylons and the giant contorted tree knoll.
+  const southPylonMask = 1 - THREE.MathUtils.smoothstep(Math.hypot((ax + 5.4) / 2.6, (az - 8.2) / 1.9), .45, 1.25);
+  relief = THREE.MathUtils.lerp(relief, Math.max(.5, 7.65 - ground), southPylonMask);
+
+  const northPylonMask = 1 - THREE.MathUtils.smoothstep(Math.hypot((ax + 5.4) / 2.8, (az + 10.6) / 2.1), .45, 1.25);
+  relief = THREE.MathUtils.lerp(relief, Math.max(.5, 8.45 - ground), northPylonMask);
+
+  // Ridge walkway connecting the north bridge pylon directly to the giant tree knoll.
+  const ridgeT = THREE.MathUtils.clamp((-10.6 - az) / 8.9, 0, 1);
+  const ridgeX = THREE.MathUtils.lerp(-5.4, -2.0, ridgeT);
+  const ridgeMask = (1 - THREE.MathUtils.smoothstep(Math.abs(ax - ridgeX), 1.7, 3.8))
+    * THREE.MathUtils.smoothstep(az, -20.5, -18.2) * (1 - THREE.MathUtils.smoothstep(az, -11.4, -9.6));
+  const ridgeTarget = THREE.MathUtils.lerp(8.45, 9.25, ridgeT) - ground;
+  relief = THREE.MathUtils.lerp(relief, Math.max(.5, ridgeTarget), ridgeMask * .82);
+
+  const treeKnollMask = 1 - THREE.MathUtils.smoothstep(Math.hypot((ax + 1.6) / 4.2, (az + 19.5) / 4.2), .48, 1.28);
+  relief = THREE.MathUtils.lerp(relief, Math.max(.5, 9.25 - ground), treeKnollMask);
+
+  const surface = ground + Math.max(0, relief) * env;
+  const { x, northZ, southZ } = CORVO_BRIDGE;
+  const t = THREE.MathUtils.clamp((az - northZ) / (southZ - northZ), 0, 1);
+  const crossSpan = 1 - THREE.MathUtils.smoothstep(Math.abs(ax - x), 2.5, 4.2);
+  const inSpan = THREE.MathUtils.smoothstep(az, northZ, northZ + .9)
+    * (1 - THREE.MathUtils.smoothstep(az, southZ - .9, southZ));
+  return THREE.MathUtils.lerp(surface, Math.min(surface, corvoBridgeDeck(t) - .47), crossSpan * inSpan);
+}
+
+function corvoTree(b: Builder, x: number, y: number, z: number, height: number, variant: number, lowPower: boolean) {
+  const leanX = Math.sin(variant * 2.4) * height * .11;
+  const leanZ = Math.cos(variant * 1.9) * height * .08;
+  const crownX = x + leanX;
+  const crownZ = z + leanZ;
+  const shade = CORVO_CANOPY[variant % CORVO_CANOPY.length];
+  const altShade = CORVO_CANOPY[(variant + 1) % CORVO_CANOPY.length];
+  const radius = height * .31;
+  const spread = variant % 2 === 0 ? 1 : -1;
+
+  elbafBeam(b, "corvoBark", [x, y - .38, z], [crownX, y + height * .74, crownZ], height * .058, .48);
+  b.add(new THREE.IcosahedronGeometry(radius, b.distantLod ? 0 : 1), shade,
+    [crownX, y + height * .82, crownZ], [variant * .3, variant * .7, 0], [1.08, .82, 1.04]);
+  b.add(new THREE.IcosahedronGeometry(radius * .74, b.distantLod ? 0 : 1), altShade,
+    [crownX + radius * .58 * spread, y + height * .69, crownZ + radius * .34],
+    [variant * .2, variant * .4, .2], [1.04, .76, .98]);
+  if (!lowPower) {
+    elbafBeam(b, "corvoBark", [x + leanX * .52, y + height * .38, z + leanZ * .52],
+      [crownX + radius * .54 * spread, y + height * .68, crownZ + radius * .3], height * .028, .45);
+    b.add(new THREE.IcosahedronGeometry(radius * .76, 1), variant % 3 === 0 ? "leafLight" : "foliageDeep",
+      [crownX - radius * .48 * spread, y + height * .77, crownZ - radius * .44],
+      [.2, variant * .5, -.15], [1.02, .78, 1.05]);
+  }
+}
+
+function corvoPalm(b: Builder, x: number, y: number, z: number, height: number, leanAngle: number, lowPower: boolean) {
+  const dx = Math.cos(leanAngle) * height * .26;
+  const dz = Math.sin(leanAngle) * height * .26;
+  const mid: Point = [x + dx * .46, y + height * .52, z + dz * .46];
+  const top: Point = [x + dx, y + height, z + dz];
+  elbafBeam(b, "corvoBark", [x, y - .42, z], mid, .24, .76);
+  elbafBeam(b, "corvoBark", mid, top, .185, .64);
+  const fronds = b.distantLod ? 4 : lowPower ? 5 : 7;
+  for (let i = 0; i < fronds; i++) {
+    const angle = leanAngle + (i * Math.PI * 2) / fronds;
+    const len = height * (.34 + (i % 2) * .06);
+    const fx = Math.cos(angle);
+    const fz = Math.sin(angle);
+    const midF: Point = [top[0] + fx * len * .52, top[1] + .34, top[2] + fz * len * .52];
+    const tipF: Point = [top[0] + fx * len, top[1] - .42, top[2] + fz * len];
+    const mat: MaterialKey = i % 3 === 0 ? "foliageDeep" : i % 3 === 1 ? "leaf" : "corvoMoss";
+    b.box(mat, [(top[0] + midF[0]) * .5, (top[1] + midF[1]) * .5, (top[2] + midF[2]) * .5],
+      [len * .56, .14, .44], [0, -angle, .24]);
+    b.box(mat, [(midF[0] + tipF[0]) * .5, (midF[1] + tipF[1]) * .5, (midF[2] + tipF[2]) * .5],
+      [len * .54, .11, .34], [0, -angle, -.56]);
+  }
+}
+
+function corvoBush(b: Builder, x: number, y: number, z: number, radius: number, variant: number, lowPower: boolean) {
+  const mat: MaterialKey = variant % 3 === 0 ? "foliageDeep" : variant % 3 === 1 ? "leaf" : "corvoMoss";
+  b.add(new THREE.IcosahedronGeometry(radius, b.distantLod ? 0 : 1), mat,
+    [x, y + radius * .36, z], [variant * .4, variant * .7, 0], [1.24, .72, 1.12]);
+  if (!lowPower) {
+    b.add(new THREE.IcosahedronGeometry(radius * .68, 0), variant % 2 === 0 ? "leaf" : "corvoMoss",
+      [x + radius * .54, y + radius * .28, z - radius * .32], [0, variant, .2], [1.15, .68, 1.05]);
+  }
+}
+
+function corvoMountainMesh(b: Builder, lowPower: boolean) {
+  const xMin = -17.5, xMax = 14.0;
+  const zMin = -39.0, zMax = 37.0;
+  const cols = b.distantLod ? 12 : lowPower ? 20 : 32;
+  const rows = b.distantLod ? 16 : lowPower ? 28 : 42;
+  const dx = (xMax - xMin) / cols;
+  const dz = (zMax - zMin) / rows;
+
+  const grid: Point[][] = Array.from({ length: rows + 1 }, (_, r) => {
+    const az = zMin + r * dz;
+    const edgeZ = r === 0 || r === rows;
+    return Array.from({ length: cols + 1 }, (_, c) => {
+      const ax = xMin + c * dx;
+      const edgeX = c === 0 || c === cols;
+      const y = corvoSurfaceY(ax, az) - (edgeX || edgeZ ? .32 : 0);
+      return [ax, y, az] as Point;
+    });
+  });
+
+  // Precompute smooth vertex normals for lush grassy slopes.
+  const smoothNormals: THREE.Vector3[][] = Array.from({ length: rows + 1 }, (_, r) =>
+    Array.from({ length: cols + 1 }, (_, c) => {
+      const r0 = Math.max(0, r - 1), r1 = Math.min(rows, r + 1);
+      const c0 = Math.max(0, c - 1), c1 = Math.min(cols, c + 1);
+      const vx = grid[r][c1][0] - grid[r][c0][0];
+      const vyx = grid[r][c1][1] - grid[r][c0][1];
+      const vz = grid[r1][c][2] - grid[r0][c][2];
+      const vyz = grid[r1][c][1] - grid[r0][c][1];
+      return new THREE.Vector3(-vyx / (vx || 1), 1, -vyz / (vz || 1)).normalize();
+    }),
+  );
+
+  const buckets = new Map<MaterialKey, { pos: number[]; norm: number[] }>();
+  const pushTri = (
+    material: MaterialKey,
+    a: Point, bPt: Point, cPt: Point,
+    na: THREE.Vector3, nb: THREE.Vector3, nc: THREE.Vector3,
+    faceted: boolean,
+  ) => {
+    let bucket = buckets.get(material);
+    if (!bucket) {
+      bucket = { pos: [], norm: [] };
+      buckets.set(material, bucket);
+    }
+    bucket.pos.push(...a, ...bPt, ...cPt);
+    if (faceted) {
+      const ab = new THREE.Vector3(bPt[0] - a[0], bPt[1] - a[1], bPt[2] - a[2]);
+      const ac = new THREE.Vector3(cPt[0] - a[0], cPt[1] - a[1], cPt[2] - a[2]);
+      const fn = ab.cross(ac).normalize();
+      bucket.norm.push(fn.x, fn.y, fn.z, fn.x, fn.y, fn.z, fn.x, fn.y, fn.z);
+    } else {
+      bucket.norm.push(na.x, na.y, na.z, nb.x, nb.y, nb.z, nc.x, nc.y, nc.z);
+    }
+  };
+
+  const e1 = new THREE.Vector3();
+  const e2 = new THREE.Vector3();
+  const triN = new THREE.Vector3();
+
+  const classify = (a: Point, bPt: Point, cPt: Point): { material: MaterialKey; faceted: boolean } => {
+    e1.set(bPt[0] - a[0], bPt[1] - a[1], bPt[2] - a[2]);
+    e2.set(cPt[0] - a[0], cPt[1] - a[1], cPt[2] - a[2]);
+    triN.crossVectors(e1, e2).normalize();
+    const cx = (a[0] + bPt[0] + cPt[0]) / 3;
+    const cy = (a[1] + bPt[1] + cPt[1]) / 3;
+    const cz = (a[2] + bPt[2] + cPt[2]) / 3;
+    const inRavine = cz > -11.5 && cz < 8.8 && cx < 4.5;
+    const nearClearing = Math.hypot((cx + 9.2) / 7.5, (cz - 18.8) / 10.5) < 1.05;
+    const hash = Math.sin(cx * .73 + cz * .51 + cy * .4);
+
+    // Steep faces become irregular pale limestone cliffs (matching ref 4 & ref 2 embankments).
+    if (triN.y < (inRavine ? .77 : .65)) {
+      if (inRavine || triN.y < .52) {
+        return {
+          material: hash > .18 ? "corvoCliff" : hash > -.42 ? "corvoCliffShade" : "corvoStone",
+          faceted: true,
+        };
+      }
+      return { material: hash > 0 ? "corvoCliffShade" : "corvoStone", faceted: true };
+    }
+    if (inRavine && cy < 2.65) {
+      return { material: hash > .15 ? "corvoStone" : "foliageDeep", faceted: true };
+    }
+    if (nearClearing && cy < 2.8) {
+      return { material: hash > -.15 ? "elbafGrass" : "corvoMoss", faceted: false };
+    }
+    if (cy > 11.2) {
+      return { material: hash > .15 ? "foliageDeep" : "leaf", faceted: false };
+    }
+    return {
+      material: hash > .35 ? "corvoMoss" : hash > -.3 ? "leaf" : "foliageDeep",
+      faceted: false,
+    };
+  };
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const p00 = grid[r][c], p10 = grid[r][c + 1];
+      const p01 = grid[r + 1][c], p11 = grid[r + 1][c + 1];
+      const n00 = smoothNormals[r][c], n10 = smoothNormals[r][c + 1];
+      const n01 = smoothNormals[r + 1][c], n11 = smoothNormals[r + 1][c + 1];
+
+      const c1 = classify(p00, p01, p10);
+      pushTri(c1.material, p00, p01, p10, n00, n01, n10, c1.faceted);
+      const c2 = classify(p10, p01, p11);
+      pushTri(c2.material, p10, p01, p11, n10, n01, n11, c2.faceted);
+    }
+  }
+
+  for (const [material, { pos, norm }] of buckets) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geometry.setAttribute("normal", new THREE.Float32BufferAttribute(norm, 3));
+    b.add(geometry, material, [0, 0, 0]);
+  }
+}
+
+/** Asymmetric pale jagged cliff spurs reinforcing the ravine walls and headland rock faces. */
+function corvoCliffSpur(b: Builder, x: number, z: number, top: number, width: number, depth: number, phase: number, lowPower: boolean) {
+  const base = Math.min(corvoGround(x, z), 0.4) - .55;
+  sculptedCrag(b, x, z, depth, phase, [
+    [base, width * 1.18, .18, "corvoStone"],
+    [base + (top - base) * .28, width * 1.05, .42, "corvoCliffShade"],
+    [base + (top - base) * .64, width * .94, .48, "corvoCliff"],
+    [top - .45, width * .86, .24, "corvoCliff"],
+    [top, width * .74, .08, "corvoMoss"],
+  ], b.distantLod ? 7 : lowPower ? 10 : 13);
+}
+
+/** Visually traceable scenic path: road meadow -> lodge -> stepped hillside -> bridge -> giant tree. */
+function corvoTrails(b: Builder, lowPower: boolean) {
+  const pathRibbon = (pts: Array<[number, number]>, width: number, lift = .085, segments = lowPower ? 10 : 18) => {
+    const lifted = pts.map(([ax, az]): Point => [ax, corvoSurfaceY(ax, az) + lift, az]);
+    sceneryRibbon(b, "corvoDirt", lifted, width, b.distantLod ? 6 : segments);
+  };
+
+  // 1. Ground-level approach path from road-side meadow into Dadan's lodge front door.
+  pathRibbon([[-17.4, 20.6], [-15.8, 19.7], [-14.4, 19.0], [-13.4, 18.8]], 1.9, .09, 10);
+
+  // 2. Winding hillside trail from lodge clearing up to the south bridge pylon.
+  const climbPts: Array<[number, number]> = [
+    [-13.0, 17.6], [-11.8, 15.2], [-10.4, 13.1], [-8.6, 11.4], [-6.8, 9.8], [-5.4, 8.35],
+  ];
+  pathRibbon(climbPts, 1.55, .10, 16);
+
+  // Rustic timber riser steps embedded along the ascending hillside trail.
+  if (!b.distantLod) {
+    const climbCurve = new THREE.CatmullRomCurve3(climbPts.map(([ax, az]) => new THREE.Vector3(ax, corvoSurfaceY(ax, az), az)));
+    const steps = lowPower ? 9 : 15;
+    for (let i = 1; i < steps; i++) {
+      const t = i / steps;
+      const p = climbCurve.getPoint(t);
+      const tan = climbCurve.getTangent(t);
+      const yaw = Math.atan2(tan.x, tan.z);
+      const groundY = corvoSurfaceY(p.x, p.z);
+      b.box(i % 2 === 0 ? "corvoTimber" : "corvoPlank", [p.x, groundY + .08, p.z], [1.45, .18, .36], [0, yaw, 0]);
+    }
+  }
+
+  // 3. Scenic mossy ridge path from north bridge pylon to the giant tree root climb.
+  const ridgePts: Array<[number, number]> = [
+    [-5.4, -10.75], [-5.1, -12.6], [-4.6, -14.7], [-4.3, -16.6], [-4.15, -17.55],
+  ];
+  pathRibbon(ridgePts, 1.48, .095, 12);
+  if (!b.distantLod) {
+    for (const [ax, az] of [[-5.15, -12.2], [-4.75, -14.1], [-4.45, -15.8], [-4.22, -17.0]]) {
+      const sy = corvoSurfaceY(ax, az);
+      b.box("corvoPlank", [ax, sy + .07, az], [1.28, .14, .48], [0, .18, 0]);
+    }
+  }
+}
+
+/** Wide, low rustic bandit lodge with shallow wings, centered horned gable, and X-braced lookout tower. */
+function dadanHideout(b: Builder, x: number, y: number, z: number, lowPower: boolean) {
+  const wingLen = 13.8;
+  const wingDepth = 4.6;
+  const wallH = 2.35;
+  const wallFront = x - wingDepth * .5;
+  const eaveY = y + wallH;
+  const ridgeY = y + 4.05;
+
+  // Embedded stone/timber foundation plinth gripping cleanly into the clearing meadow.
+  b.box("corvoStone", [x - .22, y - .24, z], [wingDepth + .65, .95, wingLen + .55]);
+  // Main horizontal timber wings (left & right of the centered entrance gable).
+  b.box("corvoTimber", [x, y + wallH * .5, z], [wingDepth, wallH, wingLen]);
+
+  // Long, low-slung weathered reddish shingled roof across both wings.
+  const roofHalfX = wingDepth * .5 + .62;
+  const roofRise = ridgeY - (eaveY - .18);
+  const roofLen = Math.hypot(roofHalfX, roofRise);
+  const roofSlope = Math.atan2(roofRise, roofHalfX);
+  for (const side of [-1, 1]) {
+    b.box("corvoRoof", [x + side * roofHalfX * .5, eaveY - .18 + roofRise * .5, z],
+      [roofLen, .22, wingLen + .75], [0, 0, -side * roofSlope]);
+    // Eave trim beam & subtle weathered tile step courses.
+    b.box("corvoBark", [x + side * roofHalfX, eaveY - .22, z], [.16, .16, wingLen + .82]);
+    if (!lowPower) {
+      for (const f of [.32, .64]) {
+        b.box("vermilion", [x + side * roofHalfX * f, eaveY - .1 + roofRise * (1 - f), z],
+          [.42, .08, wingLen + .68], [0, 0, -side * roofSlope]);
+      }
+    }
+  }
+  // Pale weathered timber ridge cap running the full length of the lodge.
+  b.box("corvoTimber", [x, ridgeY + .06, z], [.34, .22, wingLen + .88]);
+
+  // Wing end gables (hipped/enclosed timber triangles).
+  const wingGable = new THREE.Shape()
+    .moveTo(-wingDepth * .5, 0)
+    .lineTo(wingDepth * .5, 0)
+    .lineTo(0, ridgeY - eaveY)
+    .closePath();
+  for (const end of [-1, 1]) {
+    b.add(new THREE.ExtrudeGeometry(wingGable, { depth: .18, bevelEnabled: false }),
+      "corvoTimber", [x, eaveY, z + end * (wingLen * .5 - .09)], [0, 0, 0]);
+  }
+
+  // Narrow continuous row of dark rectangular window openings along both shallow wings.
+  for (const wingSide of [-1, 1]) {
+    const winCenterZ = z + wingSide * 4.45;
+    const winSpan = 4.55;
+    b.box("dark", [wallFront - .04, y + .92, winCenterZ], [.12, .56, winSpan]);
+    b.box("corvoBark", [wallFront - .07, y + 1.24, winCenterZ], [.14, .1, winSpan + .18]);
+    b.box("corvoBark", [wallFront - .07, y + .60, winCenterZ], [.14, .1, winSpan + .18]);
+    if (!b.distantLod) {
+      const mullions = lowPower ? 4 : 7;
+      for (let m = 0; m <= mullions; m++) {
+        const mz = winCenterZ - winSpan * .5 + (m / mullions) * winSpan;
+        b.box("corvoBark", [wallFront - .08, y + .92, mz], [.12, .58, .09]);
+      }
+    }
+    // Sturdy vertical structural posts along the wing facade.
+    for (const pz of [2.25, 4.55, 6.75]) {
+      b.box("corvoBark", [wallFront - .06, y + wallH * .5, z + wingSide * pz], [.2, wallH + .08, .2]);
+    }
+  }
+  if (!lowPower) {
+    for (const h of [.42, 1.52, 1.98]) {
+      b.box("corvoBark", [wallFront - .025, y + h, z], [.05, .06, wingLen - .2]);
+    }
+  }
+
+  // Prominent centered entrance gable projecting forward toward the road.
+  const gableW = 4.15;
+  const gableProj = 2.05;
+  const gableCenterX = wallFront - gableProj * .5 + .22;
+  const gableFrontX = wallFront - gableProj + .22;
+  const gablePeakY = y + 5.18;
+  b.box("corvoStone", [gableCenterX - .1, y - .24, z], [gableProj + .55, .95, gableW + .42]);
+  b.box("corvoTimber", [gableCenterX, y + wallH * .52, z], [gableProj + .35, wallH + .1, gableW]);
+
+  const frontTri = new THREE.Shape()
+    .moveTo(-gableW * .5, 0)
+    .lineTo(gableW * .5, 0)
+    .lineTo(0, gablePeakY - eaveY)
+    .closePath();
+  b.add(new THREE.ExtrudeGeometry(frontTri, { depth: gableProj + 1.85, bevelEnabled: false }),
+    "corvoTimber", [gableFrontX, eaveY, z], [0, Math.PI / 2, 0]);
+
+  const gSpan = gableW * .5 + .58;
+  const gRise = gablePeakY - (eaveY - .24);
+  const gSlope = Math.atan2(gRise, gSpan);
+  for (const side of [-1, 1]) {
+    b.box("corvoRoof", [gableCenterX + .65, eaveY - .24 + gRise * .5, z + side * gSpan * .5],
+      [gableProj + 2.45, .24, Math.hypot(gSpan, gRise)], [side * gSlope, 0, 0]);
+    b.box("corvoBark", [gableFrontX - .06, y + wallH * .52, z + side * (gableW * .5 - .1)], [.24, wallH + .18, .24]);
+    // Flanking X-braced dark timber bays on either side of the central doorway.
+    const bayZ = z + side * 1.38;
+    b.box("dark", [gableFrontX - .05, y + 1.18, bayZ], [.1, .92, .96]);
+    b.box("corvoBark", [gableFrontX - .09, y + 1.66, bayZ], [.14, .11, 1.06]);
+    b.box("corvoBark", [gableFrontX - .09, y + .70, bayZ], [.14, .11, 1.06]);
+    if (!b.distantLod) {
+      b.box("corvoBark", [gableFrontX - .11, y + 1.18, bayZ], [.09, .09, 1.24], [.74, 0, 0]);
+      b.box("corvoBark", [gableFrontX - .11, y + 1.18, bayZ], [.09, .09, 1.24], [-.74, 0, 0]);
+    }
+    // Bargeboard trim framing the projecting front gable triangle.
+    b.box("corvoBark", [gableFrontX - .07, eaveY + (gablePeakY - eaveY) * .5, z + side * gableW * .26],
+      [.18, .18, Math.hypot(gableW * .52, gablePeakY - eaveY)], [side * Math.atan2(gablePeakY - eaveY, gableW * .52), 0, 0]);
+  }
+  b.box("corvoTimber", [gableCenterX + .55, gablePeakY + .08, z], [gableProj + 2.75, .24, .34]);
+
+  // Iconic crossed wooden gable horn finials at the front gable apex (pure timber, no logo).
+  for (const side of [-1, 1]) {
+    elbafBeam(b, "corvoTimber",
+      [gableFrontX - .16, gablePeakY - .38, z - side * .26],
+      [gableFrontX - .26, gablePeakY + 1.68, z + side * 1.38], .17, .52);
+  }
+  b.box("corvoBark", [gableFrontX - .18, gablePeakY + .18, z], [.34, .68, .44]);
+
+  // Central plank doorway & pitched entrance awning.
+  b.box("corvoBark", [gableFrontX - .09, y + 1.18, z], [.22, 2.34, 1.48]);
+  b.box("corvoPlank", [gableFrontX - .16, y + 1.12, z], [.12, 2.1, 1.14]);
+  b.box("corvoRoof", [gableFrontX - .46, y + 2.52, z], [1.18, .16, 2.1], [0, 0, .28]);
+  b.box("corvoTimber", [gableFrontX - .92, y + 1.25, z - .84], [.16, 2.5, .16]);
+  b.box("corvoTimber", [gableFrontX - .92, y + 1.25, z + .84], [.16, 2.5, .16]);
+  b.box("corvoTimber", [gableFrontX - .72, y + .08, z], [.82, .18, 1.95]);
+
+  // Open square X-braced roof lookout tower behind the central gable.
+  const tx = x + .55;
+  const turretBaseY = ridgeY - .3;
+  const turretTopY = y + 5.15;
+  b.cylinder("corvoRoof", [tx, (turretBaseY + turretTopY) * .5, z], 1.38, 1.92, turretTopY - turretBaseY, 4, [0, Math.PI / 4, 0]);
+  b.box("corvoTimber", [tx, turretTopY + .06, z], [2.45, .18, 2.45]);
+
+  const deckY = y + 9.45;
+  const postHalf = 1.02;
+  const bays = 2;
+  const bayH = (deckY - turretTopY) / bays;
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      b.box("corvoTimber", [tx + sx * postHalf, (turretTopY + deckY) * .5, z + sz * postHalf],
+        [.22, deckY - turretTopY + .12, .22]);
+    }
+  }
+  for (let bay = 0; bay <= bays; bay++) {
+    const by = turretTopY + bay * bayH;
+    for (const side of [-1, 1]) {
+      b.box("corvoBark", [tx + side * postHalf, by, z], [.16, .16, postHalf * 2 + .18]);
+      b.box("corvoBark", [tx, by, z + side * postHalf], [postHalf * 2 + .18, .16, .16]);
+    }
+    if (bay < bays && !b.distantLod) {
+      const y0 = by + .1;
+      const y1 = by + bayH - .1;
+      for (const side of [-1, 1]) {
+        elbafBeam(b, "corvoBark", [tx + side * postHalf, y0, z - postHalf], [tx + side * postHalf, y1, z + postHalf], .085, 1);
+        elbafBeam(b, "corvoBark", [tx + side * postHalf, y0, z + postHalf], [tx + side * postHalf, y1, z - postHalf], .085, 1);
+        elbafBeam(b, "corvoBark", [tx - postHalf, y0, z + side * postHalf], [tx + postHalf, y1, z + side * postHalf], .085, 1);
+        elbafBeam(b, "corvoBark", [tx + postHalf, y0, z + side * postHalf], [tx - postHalf, y1, z + side * postHalf], .085, 1);
+      }
+    }
+  }
+  // Observation platform deck, slatted wooden parapet railing, and plain timber mast.
+  b.box("corvoTimber", [tx, deckY + .11, z], [2.75, .22, 2.75]);
+  const railH = .82;
+  const railHalf = 1.24;
+  for (const side of [-1, 1]) {
+    b.box("corvoTimber", [tx + side * railHalf, deckY + railH, z], [.14, .14, railHalf * 2 + .16]);
+    b.box("corvoTimber", [tx, deckY + railH, z + side * railHalf], [railHalf * 2 + .16, .14, .14]);
+    b.box("corvoPlank", [tx + side * railHalf, deckY + railH * .48, z], [.1, .52, railHalf * 2]);
+    b.box("corvoPlank", [tx, deckY + railH * .48, z + side * railHalf], [railHalf * 2, .52, .1]);
+    for (const c of [-1, 1]) {
+      b.box("corvoBark", [tx + side * railHalf, deckY + railH * .56, z + c * railHalf], [.18, railH + .14, .18]);
+    }
+  }
+  b.cylinder("corvoBark", [tx, deckY + 1.35, z], .065, .09, 2.45, 6);
+
+  // Non-lowPower rustic yard details: leaning wing ladder & stacked firewood logs.
+  if (!lowPower) {
+    const lz = z + 5.6;
+    for (const dz of [-.26, .26]) {
+      elbafBeam(b, "corvoBark", [wallFront - .95, y - .05, lz + dz], [wallFront - .12, eaveY - .15, lz + dz], .055, 1);
+    }
+    for (let r = 1; r <= 5; r++) {
+      const t = r / 6;
+      b.box("corvoTimber", [THREE.MathUtils.lerp(wallFront - .95, wallFront - .12, t),
+        THREE.MathUtils.lerp(y, eaveY - .15, t), lz], [.07, .06, .58]);
+    }
+    for (const [ly, lzOff] of [[.21, -6.1], [.21, -5.68], [.56, -5.89]]) {
+      b.cylinder("corvoBark", [wallFront - .65, y + ly, z + lzOff], .19, .2, 1.15, 7, [0, 0, Math.PI / 2]);
+      b.cylinder("corvoTimber", [wallFront - 1.22, y + ly, z + lzOff], .16, .16, .04, 7, [0, 0, Math.PI / 2]);
+    }
+  }
+}
+
+/** Sagging rope suspension walkway with spaced boards, dense rope hangers, tall anchored pylons & guy ropes. */
+function corvoRopeBridge(b: Builder, lowPower: boolean) {
+  const { x, northZ: zNorth, southZ: zSouth, northY: yNorth, southY: ySouth } = CORVO_BRIDGE;
+  const span = zSouth - zNorth;
+  const deckY = corvoBridgeDeck;
+  const zAt = (t: number) => THREE.MathUtils.lerp(zNorth, zSouth, t);
+  const halfW = .96;
+
+  // Spaced wooden plank treads with subtle rustic gaps and organic variation.
+  const boards = b.distantLod ? 10 : lowPower ? 15 : 22;
+  const stepZ = span / boards;
+  for (let i = 0; i < boards; i++) {
+    const t = (i + .5) / boards;
+    const rise = deckY((i + 1) / boards) - deckY(i / boards);
+    const pitch = -Math.atan2(rise, stepZ);
+    const tilt = Math.sin(i * 2.1) * .04;
+    b.box(i % 3 === 0 ? "corvoTimber" : "corvoPlank",
+      [x + Math.sin(i * 1.7) * .04, deckY(t), zAt(t)],
+      [halfW * 2 - .1, .14, stepZ * .76], [pitch, tilt, 0]);
+  }
+
+  // Tall anchored dual-post end pylons + guy ropes staked firmly into both rocky headlands.
+  for (const [endZ, endY, outDir] of [[zNorth, yNorth, -1], [zSouth, ySouth, 1]] as const) {
+    const postTop = endY + 2.45;
+    const postBase = endY - 1.65;
+    for (const side of [-1, 1]) {
+      const px = x + side * (halfW + .08);
+      elbafBeam(b, "corvoBark", [px, postBase, endZ], [px, postTop, endZ], .16, .84);
+      // Angled back guy rope anchored to heavy wooden stake embedded in the rocky rim.
+      const stakeZ = endZ + outDir * 2.15;
+      const stakeY = corvoSurfaceY(px, stakeZ);
+      elbafBeam(b, "corvoBark", [px, stakeY - .55, stakeZ], [px, stakeY + .68, stakeZ], .13, .85);
+      elbafBeam(b, "wood", [px, postTop - .15, endZ], [px, stakeY + .52, stakeZ], .062, 1);
+    }
+    // Lashed horizontal top & base anchor beams tying each pylon pair together.
+    b.box("corvoBark", [x, postTop - .22, endZ], [halfW * 2 + .58, .18, .22]);
+    b.box("corvoCliffShade", [x, endY - .78, endZ + outDir * .3], [halfW * 2 + .34, 1.36, .86]);
+    b.box("corvoTimber", [x, endY - .06, endZ + outDir * .24], [halfW * 2 + .42, .22, .62]);
+  }
+
+  // Lower deck-carrying cables, upper handrail ropes, and frequent vertical rope hangers.
+  const cablePts = [0, .15, .32, .5, .68, .85, 1];
+  for (const side of [-1, 1]) {
+    const edge = x + side * halfW;
+    b.curve("wood", cablePts.map(t => [edge, deckY(t) - .09, zAt(t)]), .078, 14);
+    b.curve("corvoBark", cablePts.map(t => [edge, deckY(t) + 1.28 + Math.pow(Math.abs(t - .5) * 2, 2.2) * .88, zAt(t)]), .072, 14);
+    if (!b.distantLod) {
+      const hangers = lowPower ? 8 : 13;
+      for (let h = 1; h < hangers; h++) {
+        const t = h / hangers;
+        const hz = zAt(t);
+        const lowY = deckY(t) - .04;
+        const hiY = lowY + 1.32 + Math.pow(Math.abs(t - .5) * 2, 2.2) * .88;
+        elbafBeam(b, "wood", [edge, lowY, hz], [edge, hiY, hz], .042, 1);
+      }
+      // Hanging jungle vine ropes under mid-span for character.
+      if (!lowPower) {
+        for (const [vt, drop] of [[.36, 1.35], [.54, 1.65], [.69, 1.15]]) {
+          const vz = zAt(vt);
+          const vy = deckY(vt) - .08;
+          elbafBeam(b, "foliageDeep", [edge, vy, vz], [edge + side * .12, vy - drop, vz + .15], .038, .65);
+        }
+      }
+    }
+  }
+}
+
+/** Rustic timber ladder helper between two 3D points with rails oriented toward normal direction. */
+function corvoLadder(b: Builder, start: Point, end: Point, width: number, railAxis: Point, rungs: number, lowPower: boolean) {
+  const rx = railAxis[0] * width * .5;
+  const rz = railAxis[2] * width * .5;
+  for (const s of [-1, 1]) {
+    elbafBeam(b, "corvoBark",
+      [start[0] + rx * s, start[1], start[2] + rz * s],
+      [end[0] + rx * s, end[1], end[2] + rz * s], .075, .95);
+  }
+  if (b.distantLod) return;
+  const count = lowPower ? Math.max(4, Math.round(rungs * .65)) : rungs;
+  for (let i = 1; i <= count; i++) {
+    const t = i / (count + 1);
+    const px = THREE.MathUtils.lerp(start[0], end[0], t);
+    const py = THREE.MathUtils.lerp(start[1], end[1], t);
+    const pz = THREE.MathUtils.lerp(start[2], end[2], t);
+    elbafBeam(b, "corvoTimber",
+      [px - rx * .96, py, pz - rz * .96],
+      [px + rx * .96, py, pz + rz * .96], .055, 1);
+  }
+}
+
+/** Massive contorted giant tree with spreading buttresses, moss streaks, continuous climb & handmade treehouse hideout. */
+function corvoGiantTree(b: Builder, x: number, y: number, z: number, lowPower: boolean) {
+  // 1. Thick gnarled contorted trunk ascending from the rocky headland knoll to the main fork.
+  const basePt: Point = [x, y - 1.1, z];
+  const mid1: Point = [x + .38, y + 3.8, z - .32];
+  const mid2: Point = [x - .22, y + 7.6, z + .24];
+  const forkPt: Point = [x - .48, y + 10.6, z + .15];
+  elbafBeam(b, "corvoBark", basePt, mid1, 2.45, .82);
+  elbafBeam(b, "corvoBark", mid1, mid2, 2.08, .85);
+  elbafBeam(b, "corvoBark", mid2, forkPt, 1.82, .9);
+  b.sphere("corvoBark", mid1, 2.02, [1.08, .85, 1.04], 10);
+  b.sphere("corvoBark", forkPt, 2.05, [1.14, .82, 1.12], 10);
+
+  // Twisted secondary bark ribs & bright green moss streaks climbing up the gnarled trunk (ref 5).
+  const flutes: Array<[number, number, number, MaterialKey]> = [
+    [-.65, .76, 1.08, "elbafBark"],
+    [-.95, -.28, .92, "corvoBark"],
+    [-.28, .96, .88, "corvoMoss"],
+    [-.86, .48, .72, "corvoMoss"],
+    [.55, .82, .96, "elbafBark"],
+    [.85, -.52, 1.02, "corvoBark"],
+    [.15, -.98, .85, "corvoMoss"],
+  ];
+  for (let i = 0; i < flutes.length; i++) {
+    const [dx, dz, scale, mat] = flutes[i];
+    const twist = (i % 2 === 0 ? 1 : -1) * .35;
+    const p0: Point = [x + dx * 2.15, y - .8, z + dz * 2.15];
+    const p1: Point = [mid1[0] + (dx * Math.cos(twist) - dz * Math.sin(twist)) * 1.65, mid1[1] + .4,
+      mid1[2] + (dx * Math.sin(twist) + dz * Math.cos(twist)) * 1.65];
+    const p2: Point = [forkPt[0] + dx * 1.38, forkPt[1] - .2, forkPt[2] + dz * 1.38];
+    if (mat === "corvoMoss") {
+      if (!b.distantLod) {
+        elbafBeam(b, "corvoMoss", [p0[0], y + .3, p0[2]], p1, .42 * scale, .74);
+        elbafBeam(b, "leaf", p1, [p2[0], p2[1] - .4, p2[2]], .32 * scale, .62);
+      }
+    } else {
+      elbafBeam(b, mat, p0, p1, .76 * scale, .75);
+      elbafBeam(b, mat, p1, p2, .56 * scale, .68);
+    }
+  }
+
+  // 2. Massive spreading rooted buttresses gripping the surrounding rocky slopes.
+  const roots: Array<[number, number, number]> = [
+    [-2.75, 2.25, 1.15], // South-east buttress receiving the ridge trail & root climb!
+    [-3.45, -.35, 1.02],
+    [-2.25, -2.85, .95],
+    [1.15, -3.55, 1.05],
+    [3.35, -1.55, 1.08],
+    [2.95, 2.15, 1.04],
+    [.25, 3.35, .98],
+  ];
+  for (let i = 0; i < roots.length; i++) {
+    const [rx, rz, weight] = roots[i];
+    const rootTipX = x + rx * 1.32;
+    const rootTipZ = z + rz * 1.32;
+    const tipY = corvoSurfaceY(rootTipX, rootTipZ) - .65;
+    const knee: Point = [x + rx * .76, y + 1.55, z + rz * .76];
+    const trunkAnchor: Point = [x + rx * .32, y + 4.35, z + rz * .32];
+    elbafBeam(b, i % 2 === 0 ? "corvoBark" : "elbafBark", trunkAnchor, knee, 1.02 * weight, .72);
+    elbafBeam(b, "corvoBark", knee, [rootTipX, tipY, rootTipZ], .72 * weight, .44);
+    if (!lowPower && i % 2 === 0) {
+      elbafBeam(b, "corvoMoss",
+        [trunkAnchor[0], trunkAnchor[1] + .35, trunkAnchor[2]],
+        [knee[0], knee[1] + .32, knee[2]], .34 * weight, .62);
+    }
+  }
+
+  // 3. Towering forked primary branches cradling the treehouse and supporting a high framing canopy.
+  const boughs: Array<{ elbow: Point; tip: Point; r: number; moss?: boolean }> = [
+    // South-ravine cradling fork arm (left side of treehouse in camera view, well clear of lookout & north bridge pylon)
+    { elbow: [x - 1.9, y + 13.6, z + 2.7], tip: [x - 2.9, y + 16.9, z + 4.8], r: 1.08, moss: true },
+    // North-roadside cradling fork arm (right side of treehouse in camera view)
+    { elbow: [x - 2.1, y + 13.5, z - 3.5], tip: [x - 3.2, y + 17.0, z - 6.2], r: 1.08, moss: true },
+    // Deep mountain-side heavy bough (behind treehouse)
+    { elbow: [x + 2.8, y + 14.3, z + 1.2], tip: [x + 5.8, y + 18.2, z + 2.8], r: 1.22 },
+    // Deep north-back giant bough
+    { elbow: [x + 2.2, y + 15.2, z - 3.2], tip: [x + 4.6, y + 19.8, z - 6.0], r: 1.16, moss: true },
+    // Tall central crown leader soaring behind the treehouse
+    { elbow: [x + .8, y + 15.4, z - .6], tip: [x + 1.3, y + 20.4, z - 1.1], r: 1.14 },
+  ];
+  for (const bough of boughs) {
+    elbafBeam(b, "corvoBark", forkPt, bough.elbow, bough.r, .66);
+    elbafBeam(b, "elbafBark", bough.elbow, bough.tip, bough.r * .68, .44);
+    b.sphere("corvoBark", bough.elbow, bough.r * .68, [1, .86, 1], 7);
+    if (bough.moss && !b.distantLod) {
+      elbafBeam(b, "corvoMoss", [forkPt[0], forkPt[1] + .4, forkPt[2]],
+        [bough.elbow[0], bough.elbow[1] + .35, bough.elbow[2]], bough.r * .32, .58);
+    }
+  }
+
+  // Lush high multi-tiered jungle canopy framing ABOVE & AROUND the fork — never obscuring the treehouse front!
+  const crownPuffs: Array<[MaterialKey, number, number, number, Point]> = [
+    ["foliageDeep", 1.3, 19.8, -1.2, [5.8, 2.9, 6.2]],
+    ["leaf", .6, 21.8, -.9, [5.1, 2.6, 5.4]],
+    ["corvoMoss", 1.7, 22.8, -2.0, [3.9, 2.0, 4.1]],
+    ["foliageDeep", -2.6, 17.5, 4.5, [3.5, 2.0, 3.4]],
+    ["leaf", -3.0, 19.0, 4.9, [3.1, 1.8, 3.0]],
+    ["foliageDeep", -3.0, 17.6, -6.1, [4.2, 2.2, 4.4]],
+    ["leaf", -3.4, 19.2, -6.7, [3.5, 2.0, 3.8]],
+    ["foliageDeep", 5.6, 18.6, 2.8, [4.4, 2.4, 4.6]],
+    ["corvoMoss", 5.4, 20.3, 3.0, [3.7, 2.0, 3.8]],
+    ["foliageDeep", 4.6, 20.0, -5.8, [4.6, 2.4, 4.8]],
+    ["leaf", 4.3, 21.7, -6.1, [3.8, 2.0, 4.0]],
+  ];
+  for (let i = 0; i < crownPuffs.length; i++) {
+    const [mat, dx, dy, dz, scale] = crownPuffs[i];
+    if (lowPower && i >= 9) continue;
+    b.add(new THREE.IcosahedronGeometry(1, b.distantLod ? 0 : 1), mat,
+      [x + dx, y + dy, z + dz], [dy * .06, dz * .11, dx * .09], scale);
+  }
+  if (!lowPower) {
+    for (const [mat, dx, dy, dz, scale] of [
+      ["leafLight", .2, 23.4, -.5, [2.8, 1.4, 3.0]],
+      ["leafLight", -3.2, 19.9, 5.1, [2.1, 1.2, 2.2]],
+      ["leafLight", -3.6, 20.2, -7.2, [2.3, 1.3, 2.5]],
+    ] as Array<[MaterialKey, number, number, number, Point]>) {
+      b.add(new THREE.IcosahedronGeometry(1, 1), mat, [x + dx, y + dy, z + dz], [.2, dz * .1, 0], scale);
+    }
+  }
+
+  // 4. Handmade curved-board treehouse hideout wedged right inside the main fork (ref 3).
+  // Completely distinct curved nest-like plank silhouette (no red roof), lookout aimed toward camera & road!
+  const hx = x - .85;
+  const hy = y + 10.25;
+  const hz = z + .45;
+  const lookYaw = Math.atan2(.56, -.83); // Front normal points toward authored (-0.83, 0, +0.56) -> world (+0.83, 0, +0.56).
+
+  // Irregular wraparound plank floor deck + diagonal timber struts wedging tightly against the trunk & fork.
+  b.cylinder("corvoPlank", [hx, hy, hz], 2.75, 2.55, .28, 7, [0, lookYaw, 0]);
+  b.cylinder("corvoBark", [hx, hy - .22, hz], 2.45, 2.25, .2, 7, [0, lookYaw + .25, 0]);
+  for (let s = 0; s < 6; s++) {
+    const ang = lookYaw + (s * Math.PI * 2) / 6;
+    const rimPt: Point = [hx + Math.cos(ang) * 2.45, hy - .15, hz + Math.sin(ang) * 2.45];
+    const bracePt: Point = [forkPt[0] + Math.cos(ang) * .85, hy - 2.35, forkPt[2] + Math.sin(ang) * .85];
+    elbafBeam(b, s % 2 === 0 ? "corvoBark" : "corvoPlank", rimPt, bracePt, .14, .88);
+  }
+
+  // Keep the shadows behind the lookout and leave the ladder entrance open.
+  b.cylinder("dark", [hx + .45, hy + 1.55, hz], 1.46, 1.53, 2.75, 7, [0, lookYaw, 0]);
+
+  // Curved overlapping rough plank wall segments wrapping around the nest, leaving a wide rectangular lookout open in front!
+  const segments = 9;
+  const radiusWall = 2.42;
+  for (let s = 0; s < segments; s++) {
+    const relAng = -Math.PI + ((s + .5) / segments) * Math.PI * 2;
+    const ang = lookYaw + relAng;
+    const isEntrance = s === 5;
+    const isLookout = Math.abs(relAng) < .92;
+    const px = hx + Math.cos(ang) * radiusWall;
+    const pz = hz + Math.sin(ang) * radiusWall;
+    const yaw = -ang + Math.PI / 2;
+    const chord = 2 * radiusWall * Math.sin(Math.PI / segments) * 1.14;
+
+    // The lookout has a parapet. The neighboring bay opens onto the ladder landing.
+    for (let row = 0; !isEntrance && row < 3; row++) {
+      const mat: MaterialKey = (s + row) % 2 === 0 ? "corvoPlank" : "corvoTimber";
+      b.box(mat, [px + Math.cos(ang) * (row * .03), hy + .38 + row * .36, pz + Math.sin(ang) * (row * .03)],
+        [chord, .32, .16], [0, yaw, Math.sin(s * 1.9 + row) * .045]);
+    }
+    // Upper wall boards enclose sides & back, while remaining OPEN across the front lookout window!
+    if (!isLookout && !isEntrance) {
+      for (let row = 3; row < 7; row++) {
+        const mat: MaterialKey = (s + row) % 3 === 0 ? "corvoTimber" : "corvoPlank";
+        b.box(mat, [px + Math.cos(ang) * ((row % 2) * .04), hy + .38 + row * .36, pz + Math.sin(ang) * ((row % 2) * .04)],
+          [chord * 1.05, .33, .16], [0, yaw, Math.cos(s * 1.3 + row) * .04]);
+      }
+    } else {
+      // Heavy rough curved lintel boards arching over the rectangular lookout opening (ref 3!).
+      b.box("corvoTimber", [px + Math.cos(ang) * .12, hy + 2.66, pz + Math.sin(ang) * .12],
+        [chord * 1.18, .38, .22], [0, yaw, Math.sin(s) * .05]);
+      b.box("corvoPlank", [px + Math.cos(ang) * .05, hy + 3.02, pz + Math.sin(ang) * .05],
+        [chord * 1.12, .34, .2], [0, yaw, -Math.sin(s) * .04]);
+    }
+    // Vertical rough corner/framing posts & crossed rope lashings.
+    if (!isLookout || Math.abs(relAng) > .62) {
+      const postX = hx + Math.cos(ang) * (radiusWall + .1);
+      const postZ = hz + Math.sin(ang) * (radiusWall + .1);
+      elbafBeam(b, "corvoBark", [postX, hy - .35, postZ], [postX, hy + 3.15, postZ], .11, .9);
+      if (!lowPower) {
+        b.box("wood", [postX, hy + 1.15, postZ], [.28, .22, .28], [.35, yaw, .28]);
+      }
+    }
+  }
+
+  // Rough domed/curved overlapping driftwood plank roof cap (NO pitched red roof!).
+  for (let tier = 0; tier < 3; tier++) {
+    const rOuter = 2.68 - tier * .62;
+    const tierY = hy + 3.15 + tier * .38;
+    const planks = b.distantLod ? 6 : 8;
+    for (let p = 0; p < planks; p++) {
+      const ang = lookYaw + (p * Math.PI * 2) / planks + tier * .28;
+      const rx = hx + Math.cos(ang) * (rOuter * .68);
+      const rz = hz + Math.sin(ang) * (rOuter * .68);
+      b.box((p + tier) % 2 === 0 ? "corvoPlank" : "corvoTimber",
+        [rx, tierY, rz], [rOuter * .95, .17, rOuter * .78],
+        [.22 * Math.sin(ang), -ang, -.22 * Math.cos(ang)]);
+    }
+  }
+  b.sphere("corvoMoss", [hx + .65, hy + 3.72, hz - .55], .95, [1.2, .45, 1.05], 7);
+
+  // 5. Continuous visually traceable rustic wooden climb from the ridge trail right into the treehouse!
+  // Stage A: Root buttress plank steps climbing from the ridge path end onto the lower root landing.
+  const rootStart: Point = [x - 2.55, corvoSurfaceY(x - 2.55, z + 1.95) + .1, z + 1.95];
+  const lowerDeck: Point = [x - 2.15, y + 1.85, z + 1.45];
+  for (const offset of [-.38, .38]) {
+    elbafBeam(b, "corvoBark", [rootStart[0] + offset, rootStart[1] - .15, rootStart[2] + .1],
+      [lowerDeck[0] + offset, lowerDeck[1] - .15, lowerDeck[2]], .11, 1);
+  }
+  for (let s = 0; s < 5; s++) {
+    const t = s / 4;
+    const sx = THREE.MathUtils.lerp(rootStart[0], lowerDeck[0], t);
+    const sy = THREE.MathUtils.lerp(rootStart[1], lowerDeck[1], t);
+    const sz = THREE.MathUtils.lerp(rootStart[2], lowerDeck[2], t);
+    b.box(s % 2 === 0 ? "corvoTimber" : "corvoPlank", [sx, sy, sz], [1.18, .18, .42], [0, -.42, 0]);
+  }
+  b.box("corvoPlank", [lowerDeck[0], lowerDeck[1] - .05, lowerDeck[2]], [1.55, .2, 1.35], [0, -.35, 0]);
+  elbafBeam(b, "corvoBark", [lowerDeck[0] - .55, lowerDeck[1] - .1, lowerDeck[2] + .45],
+    [lowerDeck[0] - .55, corvoSurfaceY(lowerDeck[0] - .55, lowerDeck[2] + .45) - .4, lowerDeck[2] + .45], .12, 1);
+
+  // Stage B: Lower rustic ladder leaning tightly against the camera-facing flank of the giant trunk.
+  const midLandingY = y + 5.65;
+  const midLandEntry: Point = [x - 2.18, midLandingY, z + 1.15];
+  corvoLadder(b, [lowerDeck[0] - .15, lowerDeck[1], lowerDeck[2] - .15], midLandEntry, .86, [.42, 0, .91], 8, lowPower);
+
+  // Stage C: Mid-trunk wraparound wooden landing platform with diagonal trunk braces & lashed handrail.
+  const midAngles = [-.52, -.14, .24];
+  for (const ang of midAngles) {
+    const rad = 2.58;
+    const lx = x - Math.cos(ang) * rad;
+    const lz = z + Math.sin(ang) * rad;
+    b.box("corvoPlank", [lx, midLandingY, lz], [1.35, .2, 1.38], [0, ang, 0]);
+    // Diagonal timber strut bracing the landing back into the trunk.
+    elbafBeam(b, "corvoBark", [lx - Math.cos(ang) * .25, midLandingY - .1, lz + Math.sin(ang) * .25],
+      [x - Math.cos(ang) * 1.45, midLandingY - 1.55, z + Math.sin(ang) * 1.45], .1, 1);
+    // Outer rustic handrail posts.
+    const railX = x - Math.cos(ang) * (rad + .55);
+    const railZ = z + Math.sin(ang) * (rad + .55);
+    elbafBeam(b, "corvoBark", [railX, midLandingY, railZ], [railX, midLandingY + .92, railZ], .075, 1);
+  }
+  b.curve("corvoTimber", midAngles.map(ang => [
+    x - Math.cos(ang) * 3.12, midLandingY + .86, z + Math.sin(ang) * 3.12,
+  ]), .068, 8);
+
+  // Stage D: Upper angled rustic ladder ascending from the mid-trunk landing straight onto the treehouse entry deck!
+  const upperStart: Point = [x - 2.55, midLandingY + .05, z - .65];
+  const upperEnd: Point = [hx - 2.95, hy + .13, hz - .3];
+  corvoLadder(b, upperStart, upperEnd, .88, [.24, 0, .97], 9, lowPower);
+  // Entry balcony lip overlapping both the upper ladder top and the treehouse wraparound floor.
+  b.box("corvoTimber", [upperEnd[0] + .38, hy + .025, upperEnd[2] + .05], [1.4, .22, 1.36], [0, .12, 0]);
+  elbafBeam(b, "corvoBark", [upperEnd[0] - .1, hy - .1, upperEnd[2]],
+    [forkPt[0] - 1.1, hy - 1.85, forkPt[2] - .4], .11, 1);
+}
+
+function montCorvo(b: Builder, lowPower: boolean) {
+  // 1. Continuous sculpted forested mountain with low clearing, pale rocky ravine & asymmetric headlands.
+  corvoMountainMesh(b, lowPower);
+
+  // 2. Jagged pale limestone rock spurs reinforcing both sides of the deep ravine & headland flanks.
+  const cliffSpurs: Array<[number, number, number, number, number, number]> = [
+    // South ravine cliff wall (facing north into the gorge)
+    [-9.2, 6.2, 6.4, 2.9, 1.15, .4],
+    [-1.5, 6.8, 7.3, 2.4, 1.05, 1.3],
+    [-.6, 6.2, 8.2, 3.1, 1.1, 2.1],
+    [-12.6, 7.6, 3.8, 2.3, 1.1, 3.0],
+    // North ravine cliff wall (facing directly toward the hero camera & road!)
+    [-10.4, -8.8, 6.5, 3.2, 1.15, .9],
+    [-2, -9.2, 8.2, 2.15, 1.08, 1.8],
+    [-.4, -8.4, 9.0, 3.3, 1.12, 2.7],
+    [-13.2, -12.6, 5.2, 2.6, 1.18, 3.5],
+    // Road-facing rocky flanks framing the north headland (staying low enough to keep the tree climb open!)
+    [-12.8, -22.5, 4.4, 2.8, 1.25, 4.1],
+    [-11.8, -28.5, 6.2, 3.1, 1.22, 4.9],
+    // Ravine gorge floor boulders
+    [-8.5, -1.6, 2.6, 1.5, 1.15, 5.4],
+    [-3.2, .8, 2.9, 1.7, 1.1, 6.1],
+  ];
+  for (const [ax, az, top, width, depth, phase] of cliffSpurs) {
+    corvoCliffSpur(b, ax, az, top, width, depth, phase, lowPower);
+  }
+
+  // 3. Visually continuous scenic trails connecting road meadow -> lodge -> hillside steps -> bridge -> giant tree.
+  corvoTrails(b, lowPower);
+
+  // 4. Dadan's broad low rustic bandit lodge & X-braced lookout tower nestled in the low clearing.
+  dadanHideout(b, -9.2, 1.95, 18.8, lowPower);
+
+  // 5. Sagging rope suspension bridge spanning the deep rocky ravine between anchored cliff pylons.
+  corvoRopeBridge(b, lowPower);
+
+  // 6. Massive contorted giant tree, continuous trunk climb, and handmade curved-board treehouse hideout.
+  corvoGiantTree(b, -1.6, corvoSurfaceY(-1.6, -19.5), -19.5, lowPower);
+
+  // 7. Tropical jungle palms framing Dadan's lodge clearing (ref 1 & ref 2), clear of the front facade!
+  const palms: Array<[number, number, number, number]> = [
+    [-10.6, 27.6, 7.6, 2.6],
+    [-7.4, 28.4, 8.4, 2.2],
+    [-3.6, 15.8, 7.8, 1.9],
+    [-3.2, 22.8, 8.2, 2.4],
+  ];
+  for (const [px, pz, h, lean] of palms) {
+    corvoPalm(b, px, corvoSurfaceY(px, pz), pz, h, lean, lowPower);
+  }
+
+  // 8. Dense multi-layered mountain forest canopy framing the ridges, ravine tops & backdrop
+  //    while strictly keeping sightlines open to the lodge front, ravine bridge, tree climb & treehouse.
+  const trees: Array<[number, number, number]> = [
+    // Northern mountain crest behind the giant tree
+    [4.6, -33.2, 6.4], [8.8, -31.0, 6.8], [1.4, -32.4, 5.8], [6.4, -26.8, 7.2],
+    [10.2, -23.4, 6.6], [4.8, -22.2, 6.2], [8.6, -16.8, 6.8], [3.6, -14.2, 5.6],
+    [-7.8, -29.8, 5.6], [-4.2, -28.6, 6.1], [-10.8, -33.5, 5.2],
+    // Continuous forested mountain saddle behind the deep ravine
+    [7.4, -10.4, 6.4], [9.6, -5.2, 6.9], [6.2, -2.4, 5.8], [9.8, 1.4, 6.7],
+    [7.2, 5.8, 6.2], [9.4, 10.6, 6.8], [4.4, 11.4, 5.5],
+    // Southern forested slopes framing behind & south of Dadan's lodge clearing
+    [6.4, 16.4, 6.8], [9.6, 20.8, 7.2], [4.8, 22.8, 6.4], [8.2, 27.2, 6.6],
+    [3.4, 28.8, 6.0], [-1.8, 29.8, 5.8], [-6.8, 31.6, 5.5], [-11.8, 30.8, 5.0],
+    [6.0, 32.4, 5.8],
+  ];
+  trees.forEach(([ax, az, height], index) => {
+    if (b.distantLod && index % 2 === 1) return;
+    corvoTree(b, ax, corvoSurfaceY(ax, az), az, height, index, lowPower);
+  });
+
+  // 9. Thick cliff-draping vegetation hedges along both pale ravine rims & ravine floor undergrowth (ref 4).
+  const shrubs: Array<[number, number, number]> = [
+    // Ravine north & south cliff rim vegetation
+    [-8.6, -9.4, 1.35], [-2.2, -9.2, 1.45], [-7.8, 7.4, 1.3], [-1.6, 7.6, 1.4],
+    [2.4, -7.8, 1.65], [2.6, 6.6, 1.55], [-11.6, -10.4, 1.2], [-11.2, 8.8, 1.15],
+    // Deep ravine floor jungle foliage
+    [-10.2, -2.6, 1.3], [-6.4, 1.8, 1.45], [-2.4, -3.2, 1.5], [1.2, -1.0, 1.75],
+    [-12.8, 1.2, 1.2], [-4.2, 3.2, 1.25],
+    // Lush clearing rim & embankment shrubs framing the lodge
+    [-13.8, 25.4, 1.25], [-12.2, 26.8, 1.35], [-5.4, 26.4, 1.45], [-4.8, 12.2, 1.35],
+    [-14.2, 13.4, 1.1],
+    // Mossy undergrowth around the north headland (staying low and off the climb path!)
+    [-8.2, -14.8, 1.15], [-7.4, -22.2, 1.35], [1.8, -17.2, 1.45],
+  ];
+  shrubs.forEach(([ax, az, radius], index) => {
+    if (b.distantLod && index % 2 === 1) return;
+    corvoBush(b, ax, corvoSurfaceY(ax, az), az, radius, index, lowPower);
+  });
+}
+
+const BUILDERS = [alabasta, waterSeven, skypiea, wano, drum, egghead, elbaf, eniesLobby, montCorvo];
 export const SET_PIECE_OFFSET_X = 33;
 
 /** Inverse une géométrie en miroir sur X (gauche <-> droite) en préservant le sens FrontSide des triangles et des normales. */
@@ -2879,7 +3830,7 @@ export function createOnePieceForeground(zone: number, side: number, lowPower = 
       elbafLodge(b, -27.1, sceneryTerrainHeight(6, -27.1, 25.7) - 0.04, 25.7, 3.1, lowPower, 1);
       elbafPine(b, -34.9, 4.19, 20.7, 4.85);
       elbafPine(b, -32.2, 3.25, -27.6, 3.9);
-      elbafRopeBridge(b, -33.9, -15.6, 7.9, 3.23, 4.26, lowPower);
+      ropeBridge(b, -33.9, -15.6, 7.9, 3.23, 4.26, lowPower);
       if (!lowPower) {
         const drakkarY = sceneryTerrainHeight(6, -41.4, 34);
         b.sphere("wood", [-41.4, drakkarY + .45, 34], 1.36, [1.1, .6, 3.25]);
@@ -2993,6 +3944,30 @@ export function createOnePieceForeground(zone: number, side: number, lowPower = 
         for (const fz of [-1.2, 0.8, 2.8]) b.box("lamp", [-42.1, 2.15, fz], [2.16, 0.5, 0.75]);
       }
     }
+  }
+  if (zone === 8) {
+    // Keep the road-facing sightlines open to reveal the lodge clearing, ravine bridge, and giant tree.
+    const groves = side > 0
+      ? [[12.2, -40, 6.3], [18.5, -46.6, 8.5], [21, -37, 6.2], [15.2, -33, 5.2],
+        [13.4, -29.2, 4.8], [13.8, 29.8, 5.0], [17.3, 33.4, 5.9], [24, 37.5, 7.4], [11.7, 42, 4.6], [21, 48, 7]]
+      : [[13.4, -43, 6.8], [19, -36, 7.6], [25.2, -42, 8.1], [29.8, -31, 7.5],
+        [16.9, -18.8, 5.6], [24.5, -14.3, 7.5], [31, -8.4, 8.5], [20.1, 3.2, 6.3],
+        [25.8, 10.1, 7.4], [15.6, 17.9, 6], [20.7, 25.8, 8.6], [31, 33.6, 8], [15.1, 39.8, 6.6]];
+    groves.forEach(([distance, z, height], index) => {
+      const x = side * distance;
+      const y = sceneryTerrainHeight(zone, x, z);
+      corvoTree(b, x, y, z, height, index + (side > 0 ? 1 : 0), lowPower);
+      if (!lowPower) {
+        const rockX = x + side * 1.48;
+        const rockZ = z + 1.1;
+        const rockY = sceneryTerrainHeight(zone, rockX, rockZ);
+        b.sphere("corvoStone", [rockX, rockY + .15, rockZ], .65, [1.32, .78, 1], 7);
+        const shrubX = x - side * 1.35;
+        const shrubZ = z - .61;
+        const shrubY = sceneryTerrainHeight(zone, shrubX, shrubZ);
+        b.sphere("foliageDeep", [shrubX, shrubY + .19, shrubZ], .76, [1.24, .69, .93], 8);
+      }
+    });
   }
   return mirrorBatchesX(b.finish());
 }

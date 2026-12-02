@@ -38,7 +38,7 @@ const MOON_LIGHT = new THREE.Color("#9fb4ff");
 const DUSK_LIGHT = new THREE.Color("#ffcf9a");
 const SUN_LIGHT = new THREE.Color("#ffffff");
 const ISLAND_HORIZONS = [
-  "#e8d4af", "#b3d4df", "#dbd6fa", "#e2cedf", "#c3d6f1", "#aee1e2", "#c9ddca", "#d6e8ed",
+  "#e8d4af", "#b3d4df", "#dbd6fa", "#e2cedf", "#c3d6f1", "#aee1e2", "#c9ddca", "#d6e8ed", "#c6ddce",
 ].map((color) => new THREE.Color(color));
 
 const skyVertex = `

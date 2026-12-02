@@ -36,6 +36,7 @@ export const ZONES = [
   { name: "Egghead", subtitle: "L'île du futur", ground: "#83cfa3", shore: "#80cfda" },
   { name: "Elbaf", subtitle: "Royaume des géants", ground: "#76a951", shore: "#9a8664" },
   { name: "Enies Lobby", subtitle: "L'île judiciaire", ground: "#78a962", shore: "#c6f0ed" },
+  { name: "Mont Corvo", subtitle: "La forêt du royaume de Goa", ground: "#668653", shore: "#a1a378" },
 ] as const;
 
 const LOOP = ZONE_LEN * ZONES.length;
@@ -49,6 +50,7 @@ const ZONE_PROPS: ReadonlyArray<{ count: number; types: readonly PropType[] }> =
   { count: 5, types: ["palm"] },
   { count: 8, types: ["runestone", "rock", "rock"] },
   { count: 6, types: ["justicePillar", "rock"] },
+  { count: 0, types: [] },
 ];
 
 function weatherForLandscape(zone: number, visit: number, seed: number): WorldState["weather"] {
@@ -327,7 +329,7 @@ const World = memo(function World({
   const distantZoneMeshRefs = useRef<(THREE.InstancedMesh | null)[][]>(ZONES.map(() => []));
   const distantZoneZsRef = useRef<number[][]>(ZONES.map(() => []));
   const tileDashOffsets = useMemo(() => Array.from({ length: 16 }, (_, i) => -75 + i * 10), []);
-  // Géométries & matériaux de route fusionnés et partagés entre les 8 îles détaillées (4 draw calls par île au lieu de 21).
+  // Géométries & matériaux de route fusionnés et partagés entre les îles détaillées (4 draw calls par île au lieu de 21).
   const sharedRoadAssets = useMemo(() => {
     const gapCenter = ZONE_LEN / 2 - 3.1;
     const roadParts = [new THREE.BoxGeometry(7.92, .16, ZONE_LEN).translate(0, -.052, 0)];
@@ -546,7 +548,7 @@ const World = memo(function World({
     const loopStart = Math.max(sceneryCenterZ - LOOP / 2, minAllowedCenterZ - 1);
     const loopEnd = loopStart + LOOP;
 
-    // Boucler les 8 îles détaillées dans un ordre aléatoire sans répétition avant la fin du tour ;
+    // Boucler les îles détaillées dans un ordre aléatoire sans répétition avant la fin du tour ;
     // au-delà de detailedSwitchDist (~180–220 m), la tuile LOD allégée (mêmes structures) prend le relais.
     const detailedSwitchDist = Math.min(islandCullDistance ?? 480, lowPower ? 180 : 220);
     for (let i = 0; i < ZONES.length; i++) {
@@ -818,7 +820,7 @@ const World = memo(function World({
         />
       )}
 
-      {/* Îles des 8 mondes avec apparition progressive des reliefs et décors */}
+      {/* Îles avec apparition progressive des reliefs et décors */}
       {ZONES.map((zone, i) => {
         const stage = zoneStageFor(i);
         return (

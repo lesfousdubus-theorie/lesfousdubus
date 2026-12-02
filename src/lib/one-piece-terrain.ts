@@ -16,6 +16,7 @@ const SURFACES = [
   { relief: .45, dark: "#58a296", light: "#b4d79a", verge: "#a4aaa2", rim: "#c5dad8", shelf: "#58babc", irregularity: .52 },
   { relief: .64, dark: "#466a46", light: "#b3c781", verge: "#9b8c62", rim: "#a9977d", shelf: "#689c91", irregularity: 1.25 },
   { relief: .25, dark: "#56856d", light: "#b9cc91", verge: "#a9aa91", rim: "#dad7bc", shelf: "#83c8c0", irregularity: .74 },
+  { relief: 1.4, dark: "#3d6048", light: "#9bb36f", verge: "#92856a", rim: "#b3ab83", shelf: "#64978e", irregularity: 1.16 },
 ] as const;
 
 function smoothstep(start: number, end: number, value: number) {
