@@ -2,24 +2,9 @@
 
 import { useEffect, useRef } from "react";
 import Link from "next/link";
-import { Cinzel, DM_Sans } from "next/font/google";
 import { mountChronologie } from "./mount";
 import { THEORY_VIDEO_URL } from "@/lib/theory-video";
 import "./chronologie.css";
-
-const cinzel = Cinzel({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-cinzel",
-  display: "swap",
-});
-
-const dmSans = DM_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-dm-sans",
-  display: "swap",
-});
 
 export default function ChronologieClient() {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -31,7 +16,7 @@ export default function ChronologieClient() {
   }, []);
 
   return (
-    <div ref={rootRef} className={`chronologie-root ${cinzel.variable} ${dmSans.variable}`}>
+    <div ref={rootRef} className="chronologie-root">
       <header className="chrono-header">
         <h1>Frise chronologique de One Piece</h1>
         <p className="subtitle">Selon la théorie des fous du bus (Mont Corvo)</p>
