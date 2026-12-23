@@ -286,9 +286,8 @@ export function createSpace(viewport: Vector2) {
       if (hitArc) return;
     }
 
-    const portrait = viewport.y > viewport.x * 1.14;
     let bestT = Infinity;
-    if (!portrait && Math.abs(ray.direction.z) > 1e-4) {
+    if (Math.abs(ray.direction.z) > 1e-4) {
       const tZ = -ray.origin.z / ray.direction.z;
       if (tZ > 0.2 && tZ < bestT) {
         planeHit.copy(ray.origin).addScaledVector(ray.direction, tZ);
@@ -303,7 +302,7 @@ export function createSpace(viewport: Vector2) {
       if (tY > 0.2 && tY < bestT) {
         planeHit.copy(ray.origin).addScaledVector(ray.direction, tY);
         if (
-          (portrait || (planeHit.z >= -0.6 && planeHit.z <= 45))
+          planeHit.z >= -0.6 && planeHit.z <= 45
           && planeHit.x >= leftEnd - 12
           && planeHit.x <= rightEnd + 12
         ) {
@@ -378,7 +377,7 @@ export function createSpace(viewport: Vector2) {
   ) {
     const focus = selection ?? hover;
     labels.update(smoothing);
-    harley.update(positions, viewport.y > viewport.x * 1.14, camera, viewport, smoothing);
+    harley.update(positions, camera, viewport, smoothing);
     const narrow = Math.min(viewport.x, viewport.y) < 550;
     dust.material.uniforms.seconds.value = seconds;
     dust.material.uniforms.pixelRatio.value = ratio;

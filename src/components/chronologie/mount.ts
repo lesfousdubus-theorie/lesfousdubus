@@ -18,7 +18,9 @@ export function mountChronologie(scope: HTMLElement): () => void {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.autoClear = false;
   const camera = new PerspectiveCamera(28, 1, 0.05, 500);
-  const defaultDistance = 92;
+  const baseDistance = 92;
+  const maxFovRad = MathUtils.degToRad(56);
+  let defaultDistance = baseDistance;
   const space = createSpace(viewport);
   const glass = glassLayer();
   const markers = createMarkers(scope, viewport, glass);
@@ -96,17 +98,10 @@ export function mountChronologie(scope: HTMLElement): () => void {
   const inline = createInlineCard(scope, markers, navigate, dismiss, openDetail);
 
   function defaultPose() {
-    const { x: width, y: height } = viewport;
-    const portrait = height > width * 1.14;
-    const yaw = MathUtils.degToRad(portrait ? -90 : 0);
-    const elevation = MathUtils.degToRad(portrait ? 86 : 32);
-    const direction = new Vector3(
-      Math.sin(yaw) * Math.cos(elevation),
-      Math.sin(elevation),
-      Math.cos(yaw) * Math.cos(elevation),
-    );
+    const elevation = MathUtils.degToRad(32);
+    const direction = new Vector3(0, Math.sin(elevation), Math.cos(elevation));
     const middle = (leftEnd + rightEnd) / 2;
-    const target = new Vector3(portrait ? middle - 3.1 : middle, portrait ? 0 : 2.4, portrait ? 4 : 5);
+    const target = new Vector3(middle, 2.4, 5);
     const position = target.clone().addScaledVector(direction, defaultDistance);
     return { target, position };
   }
@@ -214,8 +209,7 @@ export function mountChronologie(scope: HTMLElement): () => void {
     const width = world.clientWidth;
     const height = world.clientHeight;
     if (!width || !height) return;
-    const portrait = height > width * 1.14;
-    const reframe = viewport.x === 0 || portrait !== viewport.y > viewport.x * 1.14;
+    const isInitial = viewport.x === 0;
     const nextRatio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(5200000 / (width * height)));
     const sizeChanged = width !== viewport.x || height !== viewport.y || Math.abs(nextRatio - renderer.getPixelRatio()) > 1e-4;
     viewport.set(width, height);
@@ -228,11 +222,16 @@ export function mountChronologie(scope: HTMLElement): () => void {
     const bottomInset = Math.max(24, height * 0.04);
     const usableHeight = Math.max(height * 0.45, height - 2 * (Math.max(headerBottom, bottomInset) + 14));
     const span = rightEnd - leftEnd;
-    const viewHeight = portrait
-      ? Math.max(((span + 2) * height) / usableHeight, 55 / camera.aspect)
-      : Math.max((span + 10) / camera.aspect, (44 * height) / usableHeight);
+    const spanPadding = camera.aspect < 1 ? 18 : 10;
+    const viewHeight = Math.max((span + spanPadding) / camera.aspect, (44 * height) / usableHeight);
+    const neededDistance = viewHeight / (2 * Math.tan(maxFovRad / 2));
+    const nextDefaultDistance = Math.max(baseDistance, neededDistance);
+    const reframe = isInitial || Math.abs(nextDefaultDistance - defaultDistance) > 0.5;
+    defaultDistance = nextDefaultDistance;
     camera.fov = MathUtils.radToDeg(2 * Math.atan(viewHeight / (2 * defaultDistance)));
+    camera.far = Math.max(500, defaultDistance * 4);
     camera.updateProjectionMatrix();
+    controls.maxDistance = Math.max(200, defaultDistance * 2.2);
     if (reframe) resetCamera();
     dirty = true;
     drawFrame(performance.now());

@@ -214,36 +214,33 @@ export function timelineLabels(viewport: Vector2, outerArc: Vector3[], firstArri
 
   function layout(camera: PerspectiveCamera, zoom: number) {
     const occupied: Box[] = [];
-    const portrait = viewport.y > viewport.x * 1.14;
     const focalLength = 0.5 * viewport.y * camera.projectionMatrix.elements[5];
     for (const label of ordered) {
-      const sideways = portrait && !label.fixed;
       const { mesh } = label;
-      mesh.rotation.y = sideways ? -Math.PI / 2 : 0;
+      mesh.rotation.y = 0;
       const depth = -p.set(mesh.position.x, 0.018, label.z).applyMatrix4(camera.matrixWorldInverse).z;
       const pixelsPerUnit = focalLength / Math.max(0.01, depth);
-      const density = sideways ? Infinity : pixelsPerUnit;
+      const density = pixelsPerUnit;
       if (zoom < label.minZoom || (label.density < 0 ? density >= -label.density : density < label.density)) {
         label.goal = 0;
         continue;
       }
       const ideal = label.rows > 1 ? 2.5 : 1.65;
-      const small = portrait ? viewport.y < 670 : viewport.x < 970;
+      const small = viewport.x < 970;
       const minHeight = label.rows > 1 ? (small ? 21 : 25) : (small ? 14 : 17);
       const maxHeight = label.rows > 1 ? 46 : 31;
       const height = MathUtils.clamp(ideal * pixelsPerUnit, minHeight, maxHeight);
-      const widthLimit = sideways ? Math.min(viewport.x * 0.29, 155) : Math.min(204, label.maxSpan * pixelsPerUnit);
+      const widthLimit = Math.min(204, label.maxSpan * pixelsPerUnit);
       const scale = Math.min(height / label.height, widthLimit / label.width) / pixelsPerUnit;
-      mesh.scale.set(scale, scale * (portrait ? 1 : 1.78), 1);
-      if (sideways) mesh.position.z = 1.2 + (label.width * scale) / 2;
-      else if (label.fixed) mesh.position.z = label.z;
+      mesh.scale.set(scale, scale * 1.78, 1);
+      if (label.fixed) mesh.position.z = label.z;
       else mesh.position.z = Math.max(label.z, 0.55 + label.height * mesh.scale.y * 0.5);
       const box = screenBox(label, camera);
       const footprint = {
         x: mesh.position.x,
         y: mesh.position.z,
-        width: sideways ? label.height * mesh.scale.y : label.width * mesh.scale.x,
-        height: sideways ? label.width * mesh.scale.x : label.height * mesh.scale.y,
+        width: label.width * mesh.scale.x,
+        height: label.height * mesh.scale.y,
       };
       const visible = Boolean(box)
         && box!.width > 8 && box!.height > 4

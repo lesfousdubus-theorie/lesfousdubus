@@ -91,8 +91,7 @@ export function createMarkers(scope: HTMLElement, viewport: Vector2, glass: Glas
   preview.append(previewTitle, previewDate);
   root.after(preview);
 
-  const upright = cardRails(shells, false);
-  const flat = cardRails(shells, true);
+  const rails = cardRails(shells);
   const viewPoint = new Vector3();
   const rotation = new Euler(0, 0, 0, "YXZ");
   const turn = new Quaternion();
@@ -120,15 +119,13 @@ export function createMarkers(scope: HTMLElement, viewport: Vector2, glass: Glas
   function layout(camera: PerspectiveCamera, zoom: number) {
     const { x: w, y: h } = viewport;
     const compact = Math.min(w, h) < 580;
-    const portrait = h > w * 1.14;
     const focal = 0.5 * h * camera.projectionMatrix.elements[5];
-    const rails = portrait ? flat : upright;
     const occupied: Box[] = [];
 
     for (const marker of order) {
       const { event, mesh, centre, direction } = marker;
       const { x, height } = rails.placements[event.index];
-      mesh.position.set(x, portrait ? 0 : height, portrait ? -height : 0);
+      mesh.position.set(x, height, 0);
       const screen = project(marker.anchor, camera, viewport, marker.screen);
       project(mesh.position, camera, viewport, centre);
       marker.depth = -viewPoint.copy(mesh.position).applyMatrix4(camera.matrixWorldInverse).z;
@@ -143,7 +140,7 @@ export function createMarkers(scope: HTMLElement, viewport: Vector2, glass: Glas
 
       const onscreen = centre.z > -1 && centre.z < 1 && centre.x > -marker.width && centre.x < w + marker.width
         && centre.y > -marker.height && centre.y < h + marker.height;
-      marker.goal = showingCards && onscreen ? smoothstep(marker.width, 3, 6) : 0;
+      marker.goal = showingCards && onscreen ? smoothstep(marker.width, 1.5, 3.5) : 0;
       if (marker.goal > 0.15) occupied.push(marker);
     }
 

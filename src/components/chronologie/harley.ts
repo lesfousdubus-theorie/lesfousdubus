@@ -107,13 +107,13 @@ export function harleyCurtains() {
 
   const viewPosition = new Vector3();
 
-  function update(positions: Vector3[], portrait: boolean, camera: PerspectiveCamera, viewport: Vector2, smoothing: number) {
+  function update(positions: Vector3[], camera: PerspectiveCamera, viewport: Vector2, smoothing: number) {
     const focalLength = 0.5 * viewport.y * camera.projectionMatrix.elements[5];
     let portalDesired = 2.8;
     let zoroDesired = 2.8;
     const shellTop = (event: (typeof events)[number], position: Vector3) => {
-      const halfHeight = portrait ? 1.25 : (event.trip?.members.length ?? 1) * 0.97;
-      return (portrait ? -position.z : position.y) + halfHeight;
+      const halfHeight = (event.trip?.members.length ?? 1) * 0.97;
+      return position.y + halfHeight;
     };
     for (const event of events) {
       const top = shellTop(event, positions[event.index]);
@@ -147,13 +147,13 @@ export function harleyCurtains() {
       if (world.group === "portal") portalHeight = height;
       if (world.group === "zoro") zoroHeight = height;
       curtain.scale.set(width, height, 1);
-      curtain.rotation.x = portrait ? -Math.PI / 2 : 0;
-      curtain.position.set(centre, portrait ? -0.035 : height / 2, portrait ? -height / 2 : -0.34);
+      curtain.rotation.x = 0;
+      curtain.position.set(centre, height / 2, -0.34);
 
       if (label) {
-        label.mesh.rotation.x = curtain.rotation.x;
+        label.mesh.rotation.x = 0;
         const labelOffset = world.group === "harley" ? 0.76 : 0.8;
-        label.mesh.position.set(centre, portrait ? 0.014 : height + labelOffset, portrait ? -height - labelOffset : -0.32);
+        label.mesh.position.set(centre, height + labelOffset, -0.32);
         const depth = -viewPosition.copy(label.mesh.position).applyMatrix4(camera.matrixWorldInverse).z;
         const labelScale = MathUtils.clamp(
           Math.min(
@@ -170,11 +170,11 @@ export function harleyCurtains() {
 
     function place({ bar, title, centre, width }: typeof harley, level: number) {
       bar.scale.set(width, 0.075, 1);
-      bar.rotation.x = portrait ? -Math.PI / 2 : 0;
-      bar.position.set(centre, portrait ? 0.012 : level, portrait ? -level : -0.32);
-      title.mesh.rotation.x = bar.rotation.x;
+      bar.rotation.x = 0;
+      bar.position.set(centre, level, -0.32);
+      title.mesh.rotation.x = 0;
       const probeLevel = level + title.height * 0.4 + 0.12;
-      viewPosition.set(centre, portrait ? 0.015 : probeLevel, portrait ? -probeLevel : -0.32);
+      viewPosition.set(centre, probeLevel, -0.32);
       const depth = -viewPosition.applyMatrix4(camera.matrixWorldInverse).z;
       const scale = MathUtils.clamp(
         Math.min(
@@ -186,7 +186,7 @@ export function harleyCurtains() {
         1,
       );
       const titleLevel = level + (title.height * scale) / 2 + 0.16;
-      title.mesh.position.set(centre, portrait ? 0.015 : titleLevel, portrait ? -titleLevel : -0.32);
+      title.mesh.position.set(centre, titleLevel, -0.32);
       title.mesh.scale.setScalar(scale);
     }
 

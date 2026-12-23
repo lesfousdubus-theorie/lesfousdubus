@@ -1146,7 +1146,7 @@
     width: 12px;
   }
   .chronologie-root .video-card {
-    top: max(76px, calc(env(safe-area-inset-top) + 68px));
+    top: max(86px, calc(env(safe-area-inset-top) + 78px));
     left: 12px;
     width: 118px;
     border-radius: 20px;
@@ -1163,7 +1163,7 @@
     font-size: 11px;
   }
   .chronologie-root .back-link {
-    top: max(76px, calc(env(safe-area-inset-top) + 68px));
+    top: max(86px, calc(env(safe-area-inset-top) + 78px));
     right: 12px;
     padding: 8px 12px;
     font-size: 12px;
