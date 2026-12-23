@@ -1,4 +1,4 @@
-const HTML_EDGE_CACHE_CONTROL = "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
+const HTML_EDGE_CACHE_CONTROL = "public, max-age=0, s-maxage=300, stale-while-revalidate=600, must-revalidate";
 
 function parseNonNegativeInteger(value, fallback, maximum = 10_000_000) {
   if (value === null) return fallback;
@@ -114,7 +114,13 @@ export function createEdgeCachedFetch(upstreamFetch) {
     }
 
     if ((url.pathname === "/" || url.pathname === "/chronologie") && !isNextRouterSubrequest(request)) {
-      const canonicalHtmlReq = new Request(`${url.origin}${url.pathname}`, { method: "GET" });
+      const deployVersion = typeof env?.CF_VERSION_METADATA?.id === "string" && env.CF_VERSION_METADATA.id
+        ? env.CF_VERSION_METADATA.id
+        : "";
+      const canonicalHtmlUrl = deployVersion
+        ? `${url.origin}${url.pathname}?__v=${encodeURIComponent(deployVersion)}`
+        : `${url.origin}${url.pathname}`;
+      const canonicalHtmlReq = new Request(canonicalHtmlUrl, { method: "GET" });
       try {
         const cachedHtml = await edgeCache.match(canonicalHtmlReq);
         if (cachedHtml) {
