@@ -214,6 +214,8 @@ export function timelineLabels(viewport: Vector2, outerArc: Vector3[], firstArri
 
   function layout(camera: PerspectiveCamera, zoom: number) {
     const occupied: Box[] = [];
+    const curtainZ = -0.34;
+    const cameraSide = camera.position.z - curtainZ;
     const focalLength = 0.5 * viewport.y * camera.projectionMatrix.elements[5];
     for (const label of ordered) {
       const { mesh } = label;
@@ -235,6 +237,7 @@ export function timelineLabels(viewport: Vector2, outerArc: Vector3[], firstArri
       mesh.scale.set(scale, scale * 1.78, 1);
       if (label.fixed) mesh.position.z = label.z;
       else mesh.position.z = Math.max(label.z, 0.55 + label.height * mesh.scale.y * 0.5);
+      mesh.renderOrder = (mesh.position.z - curtainZ) * cameraSide < 0 ? -3 : 1;
       const box = screenBox(label, camera);
       const footprint = {
         x: mesh.position.x,

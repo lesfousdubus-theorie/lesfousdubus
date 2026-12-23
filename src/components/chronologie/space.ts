@@ -122,6 +122,7 @@ export function project(point: Vector3, camera: PerspectiveCamera, viewport: Vec
 export function createSpace(viewport: Vector2) {
   const scene = new Scene();
   const dust = suspendedDust();
+  dust.renderOrder = -10;
   scene.add(dust);
 
   const orderedReturns = returns
@@ -248,7 +249,10 @@ export function createSpace(viewport: Vector2) {
     const distance = -position.set(0, 0, 0).applyMatrix4(camera.matrixWorldInverse).z;
     graduations.scale.z = Math.max(0, Math.min(1, (distance * baseSize) / focalLength));
     for (const segment of axis) segment.material.uniforms.thickness.value = narrow ? 2.45 : 3.25;
+    const behindCurtains = camera.position.z < -0.34;
     for (const path of paths) {
+      path.stroke.renderOrder = behindCurtains ? -4 : 0;
+      path.arrow.renderOrder = behindCurtains ? -3 : 2;
       for (let index = 0; index < path.points.length; index++) {
         project(path.points[index], camera, viewport, path.screen[index]);
       }
