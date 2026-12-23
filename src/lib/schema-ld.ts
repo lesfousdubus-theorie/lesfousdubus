@@ -1,3 +1,4 @@
+import chronologieData from "@/components/chronologie/chronologie.json";
 import {
   THEORY_VIDEO_URL,
   THEORY_VIDEO_EMBED_URL,
@@ -13,7 +14,18 @@ import {
 
 export const SITE_URL = "https://lesfousdubus.sbs";
 /** Dernière modification significative des pages et de leurs métadonnées. */
-export const SITE_UPDATED_AT = "2026-11-26T12:30:00Z";
+export const SITE_UPDATED_AT = "2026-12-23T18:00:00Z";
+export const CHRONOLOGIE_URL = `${SITE_URL}/chronologie`;
+export const CHRONOLOGIE_TITLE = "Frise chronologique de One Piece : La Théorie des Fous du Bus";
+export const CHRONOLOGIE_DESCRIPTION =
+  "Explore la frise chronologique 3D interactive de One Piece selon la théorie des fous du bus (Mont Corvo) : les 83 événements clés du Passé, du Présent et du Futur et les 14 retours dans le temps.";
+export const CHRONOLOGIE_SOCIAL_IMAGE = {
+  url: `${SITE_URL}/og-chronologie-preview.jpg`,
+  width: 1200,
+  height: 630,
+  alt: CHRONOLOGIE_TITLE,
+  type: "image/jpeg",
+};
 export const SITE_NAME = "Les Fous du Bus — La Théorie One Piece";
 export const THEORY_TITLE = "La Théorie des Fous du Bus — Le Siècle Oublié est le Présent";
 export const THEORY_DESCRIPTION =
@@ -144,4 +156,58 @@ export const videoJsonLd = {
     sameAs: "https://www.youtube.com/@MontCorvo",
   },
   inLanguage: "fr-FR",
+};
+
+export const chronologiePageJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "@id": `${CHRONOLOGIE_URL}/#webpage`,
+  url: CHRONOLOGIE_URL,
+  name: CHRONOLOGIE_TITLE,
+  description: CHRONOLOGIE_DESCRIPTION,
+  isPartOf: { "@id": `${SITE_URL}/#website` },
+  inLanguage: "fr-FR",
+  dateModified: SITE_UPDATED_AT,
+  primaryImageOfPage: {
+    "@type": "ImageObject",
+    url: CHRONOLOGIE_SOCIAL_IMAGE.url,
+    width: CHRONOLOGIE_SOCIAL_IMAGE.width,
+    height: CHRONOLOGIE_SOCIAL_IMAGE.height,
+  },
+  about: onePieceWorkEntity,
+  creator: siteCreatorEntity,
+  publisher: sitePublisherEntity,
+};
+
+export const chronologieBreadcrumbJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    {
+      "@type": "ListItem",
+      position: 1,
+      name: "Accueil",
+      item: SITE_URL,
+    },
+    {
+      "@type": "ListItem",
+      position: 2,
+      name: "Chronologie",
+      item: CHRONOLOGIE_URL,
+    },
+  ],
+};
+
+export const chronologieItemListJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  name: "Événements de la frise chronologique de One Piece (Théorie des Fous du Bus)",
+  numberOfItems: chronologieData.events.length,
+  itemListOrder: "https://schema.org/ItemListOrderAscending",
+  itemListElement: chronologieData.events.map((event, index) => ({
+    "@type": "ListItem",
+    position: index + 1,
+    name: event.title,
+    description: event.text,
+  })),
 };

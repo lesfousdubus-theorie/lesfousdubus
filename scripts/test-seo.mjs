@@ -6,7 +6,7 @@ const load = async (path, plugins = []) => {
   const result = await build({ entryPoints: [path], bundle: true, write: false, format: "esm", platform: "node", plugins });
   return import(`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`);
 };
-const { SITE_URL, SITE_UPDATED_AT, SITE_CREATOR_HANDLE, websiteJsonLd, webApplicationJsonLd, videoJsonLd } = await load("src/lib/schema-ld.ts");
+const { SITE_URL, CHRONOLOGIE_URL, SITE_UPDATED_AT, SITE_CREATOR_HANDLE, websiteJsonLd, webApplicationJsonLd, videoJsonLd } = await load("src/lib/schema-ld.ts");
 const { default: sitemap } = await load("src/app/sitemap.ts");
 const { default: robotsConfig } = await load("src/app/robots.ts");
 
@@ -19,7 +19,7 @@ assert.equal(websiteJsonLd.creator.name, "Epikaigle");
 assert.equal(webApplicationJsonLd["@type"], "WebApplication");
 assert.equal(webApplicationJsonLd.isAccessibleForFree, true);
 assert.equal(SITE_CREATOR_HANDLE, "@Epikaigle");
-assert.deepEqual(sitemap().map(item => item.url), [SITE_URL]);
+assert.deepEqual(sitemap().map(item => item.url), [SITE_URL, CHRONOLOGIE_URL]);
 assert(sitemap().every(item => item.lastModified === SITE_UPDATED_AT), "Sitemap dates must describe a real update rather than the request time.");
 assert(Array.isArray(robotsConfig().rules) && robotsConfig().rules.length >= 2, "Robots config must include explicit AI crawler rules.");
 
@@ -60,11 +60,15 @@ if (base) {
   };
   const jsonLd = html => [...html.matchAll(/<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map(match => JSON.parse(match[1]));
   const meta = (html, property) => [...html.matchAll(/<meta\b[^>]*>/g)].map(match => match[0]).find(tag => tag.includes(`property="${property}"`) || tag.includes(`name="${property}"`))?.match(/content="([^"]*)"/)?.[1];
-  const [home, removed, missing, xml, robots] = await Promise.all([get("/"), get("/theorie"), get("/seo-regression-missing-page"), get("/sitemap.xml"), get("/robots.txt")]);
+  const [home, chronologie, removed, missing, xml, robots] = await Promise.all([get("/"), get("/chronologie"), get("/theorie"), get("/seo-regression-missing-page"), get("/sitemap.xml"), get("/robots.txt")]);
   assert.equal(home.status, 200);
+  assert.equal(chronologie.status, 200);
   assert.equal(removed.status, 404, "The dedicated reading page has been removed.");
   assert.equal(missing.status, 404);
   assert.deepEqual(jsonLd(home.html).map(item => item["@type"]).sort(), ["VideoObject", "WebApplication", "WebSite"]);
+  assert.deepEqual(jsonLd(chronologie.html).map(item => item["@type"]).sort(), ["BreadcrumbList", "ItemList", "WebPage"]);
+  assert.equal(meta(chronologie.html, "og:image"), `${SITE_URL}/og-chronologie-preview.jpg`);
+  assert.equal(meta(chronologie.html, "twitter:image"), `${SITE_URL}/og-chronologie-preview.jpg`);
   assert.equal(jsonLd(removed.html).length, 0);
   assert.equal(jsonLd(home.html).find(item => item["@type"] === "VideoObject").uploadDate, videoJsonLd.uploadDate);
   assert.equal(jsonLd(home.html).find(item => item["@type"] === "VideoObject").duration, videoJsonLd.duration);

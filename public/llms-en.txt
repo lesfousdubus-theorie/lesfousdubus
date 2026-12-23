@@ -226,5 +226,6 @@ It would be tied to the complete story of Luffy’s adventure, uncovered by Roge
 - [Site Creator: @Epikaigle](https://x.com/Epikaigle)
 - [GitHub Source Code](https://github.com/lesfousdubus-theorie/lesfousdubus)
 - [Interactive 3D Bus](https://lesfousdubus.sbs/)
+- [Interactive 3D Timeline (French)](https://lesfousdubus.sbs/chronologie)
 - [French AI Summary (llms.txt)](https://lesfousdubus.sbs/llms.txt)
 - [French Full Theory & FAQ (llms-full.txt)](https://lesfousdubus.sbs/llms-full.txt)

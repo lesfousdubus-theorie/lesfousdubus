@@ -29,6 +29,7 @@ Luffy agirait pour ses amis et ses convictions. Les légendes raconteraient ensu
 - [Théorie complète et FAQ (Français)](https://lesfousdubus.sbs/llms-full.txt) : tous les arguments, parallèles de personnages, sources X et 12 questions fréquentes.
 - [Full Theory and FAQ (English)](https://lesfousdubus.sbs/llms-en.txt) : complete English version of the Bus Fools One Piece theory and FAQ.
 - [Expérience interactive 3D](https://lesfousdubus.sbs/) : le bus des Fous du Bus sur Grand Line (français et anglais).
+- [Frise chronologique 3D interactive](https://lesfousdubus.sbs/chronologie) : les 83 événements clés du Passé, du Présent et du Futur et les 14 retours temporels.
 
 ## Les thèmes de la théorie
 
@@ -54,3 +55,4 @@ Luffy agirait pour ses amis et ses convictions. Les légendes raconteraient ensu
 - [Créateur du site : @Epikaigle](https://x.com/Epikaigle)
 - [Code source GitHub](https://github.com/lesfousdubus-theorie/lesfousdubus)
 - [Expérience du bus](https://lesfousdubus.sbs/)
+- [Frise chronologique 3D interactive](https://lesfousdubus.sbs/chronologie)

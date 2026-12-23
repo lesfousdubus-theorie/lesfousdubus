@@ -19,6 +19,7 @@ import {
   HandshakeIcon,
   HelpCircleIcon,
   ScrollIcon,
+  TimelineIcon,
   TvIcon,
 } from "../ui/BusIcons";
 
@@ -28,7 +29,7 @@ interface TheoryModalProps {
   onVideoPlaybackChange?: (active: boolean) => void;
 }
 
-const THEORY_TABS: TheoryTab[] = ["thesis", "video", "faq", "participate"];
+const THEORY_TABS: TheoryTab[] = ["thesis", "video", "faq", "chronologie", "participate"];
 
 export default function TheoryModal({
   isOpen: externalIsOpen,
@@ -195,9 +196,20 @@ export default function TheoryModal({
             />
             <TabButton
               buttonRef={(element) => { tabRefs.current[3] = element; }}
+              active={activeTab === "chronologie"}
+              onClick={() => selectTab("chronologie")}
+              onKeyDown={(event) => handleTabKeyDown(event, 3)}
+              tabId="theory-tab-chronologie"
+              panelId="theory-panel-chronologie"
+              icon={<TimelineIcon className="hidden h-4 w-4 shrink-0 text-current sm:block" />}
+              label={pickLocale(locale, "Chronologie", "Timeline")}
+              shortLabel={pickLocale(locale, "Chrono", "Timeline")}
+            />
+            <TabButton
+              buttonRef={(element) => { tabRefs.current[4] = element; }}
               active={activeTab === "participate"}
               onClick={() => selectTab("participate")}
-              onKeyDown={(event) => handleTabKeyDown(event, 3)}
+              onKeyDown={(event) => handleTabKeyDown(event, 4)}
               tabId="theory-tab-participate"
               panelId="theory-panel-participate"
               icon={<HandshakeIcon className="hidden h-4 w-4 shrink-0 text-current sm:block" />}

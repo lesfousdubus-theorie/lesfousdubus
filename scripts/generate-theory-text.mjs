@@ -40,6 +40,7 @@ const aiDocsFr = [
     `- [Théorie complète et FAQ (Français)](${SITE_URL}/llms-full.txt) : tous les arguments, parallèles de personnages, sources X et 12 questions fréquentes.`,
     `- [Full Theory and FAQ (English)](${SITE_URL}/llms-en.txt) : complete English version of the Bus Fools One Piece theory and FAQ.`,
     `- [Expérience interactive 3D](${SITE_URL}/) : le bus des Fous du Bus sur Grand Line (français et anglais).`,
+    `- [Frise chronologique 3D interactive](${SITE_URL}/chronologie) : les 83 événements clés du Passé, du Présent et du Futur et les 14 retours temporels.`,
   ].join("\n"),
 ];
 
@@ -54,6 +55,7 @@ const resourcesFr = [
     `- [Créateur du site : @Epikaigle](${CREATOR_URL})`,
     `- [Code source GitHub](${GITHUB_URL})`,
     `- [Expérience du bus](${SITE_URL}/)`,
+    `- [Frise chronologique 3D interactive](${SITE_URL}/chronologie)`,
   ].join("\n"),
 ];
 
@@ -101,6 +103,7 @@ const fullEn = [
     `- [Site Creator: @Epikaigle](${CREATOR_URL})`,
     `- [GitHub Source Code](${GITHUB_URL})`,
     `- [Interactive 3D Bus](${SITE_URL}/)`,
+    `- [Interactive 3D Timeline (French)](${SITE_URL}/chronologie)`,
     `- [French AI Summary (llms.txt)](${SITE_URL}/llms.txt)`,
     `- [French Full Theory & FAQ (llms-full.txt)](${SITE_URL}/llms-full.txt)`,
   ].join("\n"),

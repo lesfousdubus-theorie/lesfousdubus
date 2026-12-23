@@ -1,0 +1,448 @@
+import { MathUtils, PerspectiveCamera, Vector2, Vector3, WebGLRenderer } from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { eventById, leftEnd, partnerOf, rightEnd, type TimelineEvent } from "./chronology";
+import { createDetail, createInlineCard } from "./detail";
+import { glassLayer } from "./glass";
+import { createMarkers } from "./markers";
+import { createSpace } from "./space";
+
+export function mountChronologie(scope: HTMLElement): () => void {
+  const world = scope.querySelector<HTMLElement>(".chrono-world")!;
+  const canvas = scope.querySelector<HTMLCanvasElement>(".chrono-canvas")!;
+  const resetBtn = scope.querySelector<HTMLButtonElement>(".chrono-reset")!;
+  const fullscreenBtn = scope.querySelector<HTMLButtonElement>(".chrono-fullscreen")!;
+  const header = scope.querySelector<HTMLElement>(".chrono-header")!;
+
+  const viewport = new Vector2();
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.autoClear = false;
+  const camera = new PerspectiveCamera(28, 1, 0.05, 500);
+  const defaultDistance = 92;
+  const space = createSpace(viewport);
+  const glass = glassLayer();
+  const markers = createMarkers(scope, viewport, glass);
+  const detail = createDetail(scope);
+  let hover: TimelineEvent | undefined;
+  let selection: TimelineEvent[] = [];
+  let dirty = true;
+  let firstFrame = true;
+  let zoomTarget = 0;
+  let disposed = false;
+  let rafId = 0;
+
+  const controls = new OrbitControls(camera, world);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.125;
+  controls.zoomToCursor = true;
+  controls.zoomSpeed = 1.15;
+  controls.rotateSpeed = 0.47;
+  controls.panSpeed = 0.9;
+  controls.minPolarAngle = 0.045;
+  controls.maxPolarAngle = Math.PI / 2 - 0.105;
+  controls.minDistance = 0.45;
+  controls.maxDistance = 200;
+  controls.maxTargetRadius = 110;
+  controls.listenToKeyEvents(world);
+
+  const focusPoint = new Vector3();
+  const pivotPoint = new Vector3();
+  const lookDir = new Vector3();
+  let resetAnim:
+    | {
+        start: number;
+        duration: number;
+        fromPos: Vector3;
+        fromTarget: Vector3;
+        toPos: Vector3;
+        toTarget: Vector3;
+      }
+    | undefined;
+
+  function select(event?: TimelineEvent, pair = false) {
+    const close = selection.length === (pair ? 2 : 1) && event && selection.includes(event);
+    const partner = pair && event?.trip && (partnerOf(event) ?? eventById.get(event.trip.route.from));
+    selection = event && !close ? (partner ? [event, partner] : [event]) : [];
+    hover = undefined;
+    dirty = true;
+  }
+
+  function navigate(event: TimelineEvent) {
+    if (
+      selection.length === 2
+      && event.trip
+      && !selection.includes(event)
+      && selection.some((current) => current.trip?.members === event.trip!.members)
+    ) {
+      select(event, true);
+    } else {
+      select(event);
+    }
+  }
+
+  function dismiss(event: TimelineEvent) {
+    selection = selection.filter((item) => item !== event);
+    dirty = true;
+  }
+
+  function openDetail(event: TimelineEvent) {
+    cancelResetAnim();
+    hover = undefined;
+    zoomTarget = 0;
+    controls.enabled = false;
+    detail.open(event);
+  }
+
+  const inline = createInlineCard(scope, markers, navigate, dismiss, openDetail);
+
+  function defaultPose() {
+    const { x: width, y: height } = viewport;
+    const portrait = height > width * 1.14;
+    const yaw = MathUtils.degToRad(portrait ? -90 : 0);
+    const elevation = MathUtils.degToRad(portrait ? 86 : 32);
+    const direction = new Vector3(
+      Math.sin(yaw) * Math.cos(elevation),
+      Math.sin(elevation),
+      Math.cos(yaw) * Math.cos(elevation),
+    );
+    const middle = (leftEnd + rightEnd) / 2;
+    const target = new Vector3(portrait ? middle - 3.1 : middle, portrait ? 0 : 2.4, portrait ? 4 : 5);
+    const position = target.clone().addScaledVector(direction, defaultDistance);
+    return { target, position };
+  }
+
+  function cancelResetAnim() {
+    if (!resetAnim) return;
+    resetAnim = undefined;
+    controls.enableDamping = !motion.matches;
+  }
+
+  function resetCamera() {
+    cancelResetAnim();
+    const { target, position } = defaultPose();
+    controls.maxPolarAngle = Math.PI / 2 - 0.105;
+    controls.enableDamping = false;
+    controls.update();
+    controls.target.copy(target);
+    camera.position.copy(position);
+    controls.update();
+    controls.enableDamping = !motion.matches;
+    zoomTarget = 0;
+    dirty = true;
+  }
+
+  function reset() {
+    selection = [];
+    hover = undefined;
+    zoomTarget = 0;
+    const { target, position } = defaultPose();
+    const distMoved = camera.position.distanceTo(position) + controls.target.distanceTo(target);
+    if (motion.matches || distMoved < 0.05) {
+      resetCamera();
+      return;
+    }
+    controls.maxPolarAngle = Math.PI / 2 - 0.105;
+    controls.enableDamping = false;
+    controls.update();
+    resetAnim = {
+      start: 0,
+      duration: MathUtils.clamp(420 + distMoved * 4, 520, 860),
+      fromPos: camera.position.clone(),
+      fromTarget: controls.target.clone(),
+      toPos: position,
+      toTarget: target,
+    };
+    dirty = true;
+  }
+
+  let last = performance.now();
+  function drawFrame(now: number) {
+    if (disposed || detail.dialog.open) return;
+    const dt = Math.min(Math.max(0, (now - last) / 1000), 0.05);
+    last = now;
+    const smoothing = motion.matches || firstFrame ? 1 : 1 - Math.exp(-dt * 13);
+    if (resetAnim) {
+      if (!resetAnim.start) resetAnim.start = now;
+      const raw = Math.min(1, (now - resetAnim.start) / resetAnim.duration);
+      const t = 1 - Math.pow(1 - raw, 3);
+      camera.position.lerpVectors(resetAnim.fromPos, resetAnim.toPos, t);
+      controls.target.lerpVectors(resetAnim.fromTarget, resetAnim.toTarget, t);
+      dirty = true;
+      if (raw >= 1) {
+        resetAnim = undefined;
+        controls.enableDamping = !motion.matches;
+      }
+    } else if (zoomTarget) {
+      const distance = controls.getDistance();
+      const next = MathUtils.lerp(distance, zoomTarget, smoothing);
+      const move = 1 - next / Math.max(distance, 1e-4);
+      camera.position.lerp(focusPoint, move);
+      controls.target.lerp(focusPoint, move);
+      dirty = true;
+      if (Math.abs(next - zoomTarget) < 0.002) {
+        zoomTarget = 0;
+        reanchorTarget();
+      }
+    }
+    if (!resetAnim) updatePolarLimit();
+    controls.update();
+    if (dirty && !resetAnim) space.constrainView(camera, controls.target, markers.positions);
+    camera.updateMatrixWorld();
+    const layoutChanged = dirty;
+    if (layoutChanged) {
+      const distance = controls.getDistance();
+      space.projectPaths(camera, defaultDistance / distance);
+      markers.layout(camera, defaultDistance / distance);
+      dirty = false;
+    }
+    const selected = selection[0];
+    markers.update(camera, motion.matches || firstFrame ? 1 : 1 - Math.exp(-dt * 7), hover, selected);
+    if (layoutChanged) {
+      inline.update(selection, viewport.x, viewport.y, viewport.y - 12);
+    }
+    space.update(motion.matches ? -1 : now / 1000, renderer.getPixelRatio(), hover, selected, markers.positions, camera, smoothing);
+    renderer.clear();
+    renderer.render(space.scene, camera);
+    markers.renderLeaders(renderer, camera);
+    renderer.clearDepth();
+    glass.render(renderer, camera);
+    firstFrame = false;
+  }
+
+  function resize() {
+    if (disposed) return;
+    const width = world.clientWidth;
+    const height = world.clientHeight;
+    if (!width || !height) return;
+    const portrait = height > width * 1.14;
+    const reframe = viewport.x === 0 || portrait !== viewport.y > viewport.x * 1.14;
+    const nextRatio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(5200000 / (width * height)));
+    const sizeChanged = width !== viewport.x || height !== viewport.y || Math.abs(nextRatio - renderer.getPixelRatio()) > 1e-4;
+    viewport.set(width, height);
+    if (sizeChanged) {
+      renderer.setPixelRatio(nextRatio);
+      renderer.setSize(width, height, false);
+    }
+    camera.aspect = width / height;
+    const headerBottom = header.getBoundingClientRect().bottom;
+    const bottomInset = Math.max(24, height * 0.04);
+    const usableHeight = Math.max(height * 0.45, height - 2 * (Math.max(headerBottom, bottomInset) + 14));
+    const span = rightEnd - leftEnd;
+    const viewHeight = portrait
+      ? Math.max(((span + 2) * height) / usableHeight, 55 / camera.aspect)
+      : Math.max((span + 10) / camera.aspect, (44 * height) / usableHeight);
+    camera.fov = MathUtils.radToDeg(2 * Math.atan(viewHeight / (2 * defaultDistance)));
+    camera.updateProjectionMatrix();
+    if (reframe) resetCamera();
+    dirty = true;
+    drawFrame(performance.now());
+  }
+
+  function reanchorTarget() {
+    if (!viewport.x || !viewport.y) return;
+    lookDir.copy(controls.target).sub(camera.position);
+    if (lookDir.lengthSq() < 1e-8) return;
+    lookDir.normalize();
+    const cx = viewport.x * 0.5;
+    const cy = viewport.y * 0.5;
+    space.zoomPoint(cx, cy, camera, pivotPoint, !markers.pickCard(cx, cy, camera));
+    const depth = pivotPoint.sub(camera.position).dot(lookDir);
+    if (!Number.isFinite(depth) || depth <= 0.1) return;
+    const clamped = MathUtils.clamp(depth, controls.minDistance, controls.maxDistance);
+    controls.target.copy(camera.position).addScaledVector(lookDir, clamped);
+  }
+
+  function updatePolarLimit() {
+    const minCamY = 0.65;
+    const distance = Math.max(controls.getDistance(), controls.minDistance);
+    const maxCos = MathUtils.clamp((minCamY - controls.target.y) / distance, -0.35, 0.15);
+    controls.maxPolarAngle = Math.acos(maxCos);
+  }
+
+  function changeZoom(factor: number, focus?: Vector3) {
+    cancelResetAnim();
+    if (!zoomTarget) reanchorTarget();
+    if (focus) focusPoint.copy(focus);
+    else if (selection.length === 1) focusPoint.copy(markers.positions[selection[0].index]);
+    else focusPoint.copy(controls.target);
+    const distance = controls.getDistance();
+    if (zoomTarget && ((factor < 1 && zoomTarget > distance) || (factor > 1 && zoomTarget < distance))) {
+      zoomTarget = 0;
+    }
+    const base = zoomTarget || distance;
+    zoomTarget = MathUtils.clamp(base * factor, controls.minDistance, controls.maxDistance);
+  }
+
+  let lastWheel = 0;
+  let lastWheelX = 0;
+  let lastWheelY = 0;
+  const onWheel = (event: WheelEvent) => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (detail.dialog.open || !event.deltaY) return;
+    const moved = Math.hypot(event.clientX - lastWheelX, event.clientY - lastWheelY) > 12;
+    if (!zoomTarget || event.timeStamp - lastWheel > 140 || moved) {
+      space.zoomPoint(event.clientX, event.clientY, camera, focusPoint, !markers.pickCard(event.clientX, event.clientY, camera));
+    }
+    lastWheelX = event.clientX;
+    lastWheelY = event.clientY;
+    lastWheel = event.timeStamp;
+    const unit = event.deltaMode === 1 ? 18 : event.deltaMode === 2 ? 0.72 * viewport.y : 1;
+    const amount = event.deltaY * unit * (event.ctrlKey ? 0.005 : 0.00092);
+    changeZoom(Math.exp(MathUtils.clamp(amount, -0.6, 0.6)), focusPoint);
+    hover = undefined;
+  };
+  world.addEventListener("wheel", onWheel, { capture: true, passive: false });
+
+  resetBtn.onclick = reset;
+  if (!document.fullscreenEnabled) {
+    fullscreenBtn.hidden = true;
+  }
+  fullscreenBtn.onclick = async () => {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  };
+  const onFullscreenChange = () => {
+    const full = Boolean(document.fullscreenElement);
+    fullscreenBtn.setAttribute("aria-pressed", String(full));
+    fullscreenBtn.setAttribute("aria-label", full ? "Quitter le plein écran" : "Plein écran");
+    resize();
+  };
+  document.addEventListener("fullscreenchange", onFullscreenChange);
+
+  const onDialogClose = () => {
+    controls.enabled = true;
+    dirty = true;
+  };
+  detail.dialog.addEventListener("close", onDialogClose);
+
+  let press: { x: number; y: number; event?: TimelineEvent; pair: boolean } | undefined;
+  const pointers = new Set<number>();
+
+  function findTarget(target: EventTarget | null) {
+    const id = (target as HTMLElement | null)?.closest<HTMLElement>("[data-event]")?.dataset.event;
+    return id ? eventById.get(id) : undefined;
+  }
+
+  function pickTimeline(e: PointerEvent) {
+    const radius = e.pointerType === "touch" ? 18 : 10;
+    const marker = markers.pickMarker(e.clientX, e.clientY, radius + 3);
+    const reach = marker ? Math.max(0, marker.distance - 5) : radius;
+    const curve = reach > 0 ? space.pickPath(e.clientX, e.clientY, Math.min(radius, reach)) : undefined;
+    return { event: curve ?? marker?.event, pair: Boolean(curve) };
+  }
+
+  const onPointerMove = (e: PointerEvent) => {
+    if (pointers.size && !press) world.setAttribute("data-dragging", "");
+    else if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) >= 6) world.setAttribute("data-dragging", "");
+    markers.lookAt(e.clientX, e.clientY);
+    if (e.pointerType !== "mouse" || pointers.size || detail.dialog.open) return;
+    const card = markers.pickCard(e.clientX, e.clientY, camera);
+    hover = card ?? pickTimeline(e).event;
+    if (hover) world.setAttribute("data-pointing", "");
+    else world.removeAttribute("data-pointing");
+  };
+  const onPointerLeave = () => {
+    markers.lookAt(viewport.x * 0.5, viewport.y * 0.5);
+    hover = undefined;
+    world.removeAttribute("data-pointing");
+  };
+  const onPointerDown = (e: PointerEvent) => {
+    if (pointers.size === 0 && !detail.dialog.open) {
+      cancelResetAnim();
+      zoomTarget = 0;
+      reanchorTarget();
+      updatePolarLimit();
+    }
+    pointers.add(e.pointerId);
+    press = undefined;
+    if (e.button !== 0 || pointers.size !== 1) return;
+    const card = markers.pickCard(e.clientX, e.clientY, camera, e.pointerType === "touch");
+    const target = card ? { event: card, pair: false } : pickTimeline(e);
+    press = { x: e.clientX, y: e.clientY, ...target };
+  };
+  const endPointer = (e: PointerEvent) => {
+    pointers.delete(e.pointerId);
+    if (!pointers.size) world.removeAttribute("data-dragging");
+    if (press && e.type === "pointerup" && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 6) {
+      select(press.event, press.pair);
+    }
+    press = undefined;
+  };
+  const onClick = (e: MouseEvent) => {
+    const event = findTarget(e.target);
+    if (e.detail === 0 && event) select(event);
+  };
+  const onFocusIn = (e: FocusEvent) => {
+    hover = findTarget(e.target);
+  };
+  const onFocusOut = () => {
+    hover = undefined;
+  };
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (detail.dialog.open || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "+" || e.key === "=") changeZoom(0.67);
+    if (e.key === "-") changeZoom(1 / 0.67);
+    if (e.key === "Home") reset();
+    if (e.key === "Escape") select();
+  };
+
+  world.addEventListener("pointermove", onPointerMove);
+  world.addEventListener("pointerleave", onPointerLeave);
+  world.addEventListener("pointerdown", onPointerDown, { capture: true });
+  world.addEventListener("pointerup", endPointer);
+  world.addEventListener("pointercancel", endPointer);
+  world.addEventListener("click", onClick);
+  world.addEventListener("focusin", onFocusIn);
+  world.addEventListener("focusout", onFocusOut);
+  document.addEventListener("keydown", onKeyDown);
+
+  const onControlsChange = () => {
+    dirty = true;
+  };
+  const onControlsStart = () => {
+    cancelResetAnim();
+    zoomTarget = 0;
+    hover = undefined;
+  };
+  controls.addEventListener("change", onControlsChange);
+  controls.addEventListener("start", onControlsStart);
+
+  function render(now: number) {
+    if (disposed) return;
+    rafId = requestAnimationFrame(render);
+    drawFrame(now);
+  }
+
+  resize();
+  const resizeObserver = new ResizeObserver(resize);
+  resizeObserver.observe(world);
+  document.fonts.ready.then(resize).catch(() => undefined);
+  rafId = requestAnimationFrame(render);
+
+  return () => {
+    disposed = true;
+    cancelAnimationFrame(rafId);
+    resizeObserver.disconnect();
+    world.removeEventListener("wheel", onWheel, { capture: true });
+    world.removeEventListener("pointermove", onPointerMove);
+    world.removeEventListener("pointerleave", onPointerLeave);
+    world.removeEventListener("pointerdown", onPointerDown, { capture: true });
+    world.removeEventListener("pointerup", endPointer);
+    world.removeEventListener("pointercancel", endPointer);
+    world.removeEventListener("click", onClick);
+    world.removeEventListener("focusin", onFocusIn);
+    world.removeEventListener("focusout", onFocusOut);
+    document.removeEventListener("keydown", onKeyDown);
+    document.removeEventListener("fullscreenchange", onFullscreenChange);
+    detail.dialog.removeEventListener("close", onDialogClose);
+    controls.removeEventListener("change", onControlsChange);
+    controls.removeEventListener("start", onControlsStart);
+    controls.dispose();
+    inline.dispose();
+    detail.dispose();
+    markers.dispose();
+    glass.dispose();
+    renderer.dispose();
+  };
+}

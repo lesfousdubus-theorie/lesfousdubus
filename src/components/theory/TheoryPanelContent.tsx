@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { getTheoryData } from "@/lib/theory-data-en";
 import { pickLocale, useLocale } from "@/lib/i18n";
 import TheorySummary from "./TheorySummary";
@@ -7,13 +8,15 @@ import { THEORY_VIDEO_URL } from "@/lib/theory-video";
 import SyncedTheoryVideo from "./SyncedTheoryVideo";
 import {
   ChevronDownIcon,
+  ChevronRightIcon,
   ExternalArrowIcon,
   GitHubIcon,
+  TimelineIcon,
   TvIcon,
   WrenchIcon,
 } from "../ui/BusIcons";
 
-export type TheoryTab = "thesis" | "video" | "faq" | "participate";
+export type TheoryTab = "thesis" | "video" | "faq" | "chronologie" | "participate";
 
 export default function TheoryPanelContent({
   activeTab,
@@ -93,7 +96,59 @@ export default function TheoryPanelContent({
         </div>
       )}
 
-      {/* 4. ONGLET PARTICIPER */}
+      {/* 4. ONGLET CHRONOLOGIE */}
+      {activeTab === "chronologie" && (
+        <div className="mx-auto max-w-[820px]">
+          <section className="bus-case-highlight rounded-2xl p-5 text-center sm:p-8">
+            <span
+              className="bus-icon-badge mx-auto grid h-14 w-14 place-items-center rounded-2xl"
+              aria-hidden="true"
+            >
+              <TimelineIcon className="h-7 w-7" />
+            </span>
+            <p className="mt-4 text-xs font-black uppercase tracking-[0.16em] text-[#c4b5fd]">
+              {pickLocale(locale, "Explorer la boucle temporelle en 3D", "Explore the time loop in 3D")}
+            </p>
+            <h3 className="mt-2 text-2xl font-black text-white sm:text-3xl">
+              {pickLocale(locale, "Frise chronologique de One Piece", "One Piece Interactive Timeline")}
+            </h3>
+            <p className="mx-auto mt-3 max-w-2xl text-sm leading-7 text-[#dfe5ff] sm:text-[15px]">
+              {pickLocale(
+                locale,
+                "Parcours les 83 événements clés du Passé, du Présent et du Futur et suis les 14 retours dans le passé envoyés depuis la Porte temporelle.",
+                "Browse the 83 key events across Past, Present, and Future, and follow the 14 trips sent back in time through the Time Portal.",
+              )}
+            </p>
+            <Link
+              href="/chronologie"
+              className="group relative mt-6 block overflow-hidden rounded-2xl border border-[#947eef]/40 bg-[#050d26] shadow-[0_14px_40px_rgba(2,6,23,0.65)] transition-transform duration-200 hover:scale-[1.01] focus-visible:outline-none"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/og-chronologie-preview.jpg"
+                alt={pickLocale(
+                  locale,
+                  "Aperçu de la frise chronologique 3D de One Piece selon la théorie des fous du bus",
+                  "Preview of the 3D One Piece timeline for the Bus Fools theory",
+                )}
+                width={1200}
+                height={630}
+                className="aspect-[1200/630] w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+              />
+            </Link>
+            <Link
+              href="/chronologie"
+              className="bus-btn-primary mt-6 inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold focus-visible:outline-none"
+            >
+              <TimelineIcon className="h-5 w-5 shrink-0" />
+              <span>{pickLocale(locale, "Voir la chronologie", "View the timeline")}</span>
+              <ChevronRightIcon className="h-4 w-4 shrink-0" />
+            </Link>
+          </section>
+        </div>
+      )}
+
+      {/* 5. ONGLET PARTICIPER */}
       {activeTab === "participate" && (
         <div className="mx-auto max-w-[760px]">
           <section className="bus-case-highlight rounded-2xl p-6 text-center sm:p-9">

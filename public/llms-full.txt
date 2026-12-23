@@ -226,3 +226,4 @@ Il serait lié à l’histoire complète de Luffy, découverte par Roger avant d
 - [Créateur du site : @Epikaigle](https://x.com/Epikaigle)
 - [Code source GitHub](https://github.com/lesfousdubus-theorie/lesfousdubus)
 - [Expérience du bus](https://lesfousdubus.sbs/)
+- [Frise chronologique 3D interactive](https://lesfousdubus.sbs/chronologie)

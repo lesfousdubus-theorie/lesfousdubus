@@ -1,0 +1,1133 @@
+.chronologie-root {
+  --safe-bottom: max(24px, 4dvh, env(safe-area-inset-bottom));
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  color-scheme: dark;
+  color: #f2f8ff;
+  font-family: var(--font-dm-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+  background:
+    linear-gradient(180deg, #01082063, transparent 31%, #00051740 100%),
+    radial-gradient(ellipse at 54% 60%, #162a756b, transparent 68%),
+    #020c21 url("/chronologie/images/ocean.webp") center top / cover no-repeat;
+}
+
+.chronologie-root *,
+.chronologie-root *::before,
+.chronologie-root *::after {
+  box-sizing: border-box;
+}
+
+.chronologie-root h1,
+.chronologie-root h2,
+.chronologie-root p {
+  margin: 0;
+}
+
+.chronologie-root button {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.chronologie-root button:focus-visible,
+.chronologie-root a:focus-visible {
+  outline: 2px solid #aff1ff;
+  outline-offset: 3px;
+}
+
+.chronologie-root button:disabled {
+  opacity: 0.28;
+  cursor: default;
+}
+
+.chronologie-root button svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  pointer-events: none;
+}
+
+.chronologie-root button[aria-pressed="false"] .off,
+.chronologie-root button[aria-pressed="true"] .on {
+  display: none;
+}
+
+.chronologie-root [hidden] {
+  display: none !important;
+}
+
+.chronologie-root .chrono-header {
+  position: absolute;
+  z-index: 4;
+  top: max(2.2dvh, env(safe-area-inset-top));
+  width: 100%;
+  padding: 0 16px;
+  text-align: center;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 6px #000930);
+  transition: opacity 0.24s;
+}
+
+.chronologie-root .chrono-header h1 {
+  font-family: var(--font-cinzel), Georgia, serif;
+  font-size: clamp(14px, min(1.55vw, 2.5dvh), 24px);
+  text-transform: uppercase;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  padding-left: 0.12em;
+  line-height: 1.18;
+  text-shadow: 0 0 22px #afd7ff77;
+}
+
+.chronologie-root .subtitle {
+  margin-top: 4px;
+  font-size: clamp(10px, min(0.95vw, 1.45dvh), 13.5px);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-weight: 500;
+  color: #b8dcff;
+  text-shadow: 0 1px 6px #020b20;
+}
+
+.chronologie-root .ornament {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: clamp(5px, 0.9dvh, 10px);
+}
+
+.chronologie-root .ornament i {
+  width: clamp(36px, 5vw, 86px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #b5dfffbd);
+}
+
+.chronologie-root .ornament i:last-child {
+  transform: rotate(180deg);
+}
+
+.chronologie-root .ornament b {
+  width: 4px;
+  height: 4px;
+  background: #b7dcf7;
+  transform: rotate(45deg);
+}
+
+.chronologie-root .ornament span {
+  width: 12px;
+  height: 14px;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  background: white;
+}
+
+.chronologie-root:has(.inline-card:not([hidden])) .chrono-header {
+  opacity: 0 !important;
+}
+
+.chronologie-root .back-link {
+  position: absolute;
+  z-index: 4;
+  top: max(16px, 2dvh, env(safe-area-inset-top));
+  right: max(16px, 1.8vw, env(safe-area-inset-right));
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: #eaf4ff;
+  border: 1.5px solid #d5eaff7a;
+  background: linear-gradient(155deg, #4b74aa9e 0%, #163160d6 45%, #0a1b3be8 100%);
+  box-shadow:
+    inset 0 2px 3px #ffffff44,
+    0 8px 24px #000a24a8;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s, box-shadow 0.2s, opacity 0.24s;
+}
+
+.chronologie-root .back-link svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+
+@media (hover: hover) {
+  .chronologie-root .back-link:hover {
+    transform: translateY(-1px);
+    border-color: #ffffffcc;
+    box-shadow:
+      inset 0 2px 4px #ffffff55,
+      0 0 22px #7cc4ff44,
+      0 10px 28px #000a24cc;
+  }
+}
+
+.chronologie-root:has(.inline-card:not([hidden])) .back-link {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.chronologie-root .video-card {
+  position: absolute;
+  z-index: 4;
+  top: max(16px, 2dvh, env(safe-area-inset-top));
+  left: max(16px, 1.8vw, env(safe-area-inset-left));
+  width: clamp(144px, 12.2vw, 174px);
+  padding: 8px 8px 9px;
+  border-radius: 25px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-decoration: none;
+  color: #fff;
+  border: 1.5px solid #d5eaff8a;
+  background: linear-gradient(155deg, #4b74aa9e 0%, #163160d6 45%, #0a1b3be8 100%);
+  box-shadow:
+    inset 0 2px 3px #ffffff55,
+    inset 0 -3px 7px #07193acc,
+    0 0 24px #6eb3ff38,
+    0 12px 30px #000a24a8;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  transition: opacity 0.24s;
+}
+
+.chronologie-root .video-card:active {
+  transform: scale(0.97);
+}
+
+.chronologie-root:has(.inline-card:not([hidden])) .video-card {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.chronologie-root .video-thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.84;
+  border-radius: 17px;
+  overflow: hidden;
+  border: 1.5px solid #e5f7ff6b;
+  background: #071633;
+}
+
+.chronologie-root .video-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.chronologie-root .yt-badge {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 40px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 3px 10px #000000aa);
+}
+
+.chronologie-root .yt-badge svg {
+  width: 38px;
+  height: 27px;
+  display: block;
+}
+
+.chronologie-root .yt-bg {
+  fill: #ff0033;
+}
+
+.chronologie-root .yt-play {
+  fill: #fff;
+}
+
+.chronologie-root .video-title {
+  display: block;
+  text-align: center;
+  font: 600 13px/1.18 var(--font-dm-sans), system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  color: #fff;
+  text-shadow: 0 2px 6px #020f2b;
+  padding: 0 4px;
+}
+
+.chronologie-root .chrono-world,
+.chronologie-root .chrono-canvas,
+.chronologie-root .markers-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.chronologie-root .chrono-world {
+  touch-action: none;
+  cursor: grab;
+  outline: none;
+}
+
+.chronologie-root .chrono-world[data-dragging] *,
+.chronologie-root .chrono-world[data-dragging] {
+  cursor: grabbing;
+}
+
+.chronologie-root .chrono-world[data-pointing] {
+  cursor: pointer;
+}
+
+.chronologie-root .chrono-canvas,
+.chronologie-root .markers-layer {
+  pointer-events: none;
+}
+
+.chronologie-root .chrono-canvas {
+  z-index: 1;
+}
+
+.chronologie-root .markers-layer {
+  z-index: 2;
+}
+
+.chronologie-root .markers-layer > * {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.chronologie-root .event-button {
+  white-space: nowrap;
+  pointer-events: auto;
+  transform-origin: center;
+  border-radius: 17% / 22%;
+  font-size: 0;
+  color: transparent;
+  will-change: transform;
+}
+
+.chronologie-root .inline-card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  pointer-events: auto;
+  max-height: min(var(--available), 490px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 8px;
+  border-radius: 22px;
+  color: #f3f8ff;
+  border: 1px solid color-mix(in srgb, var(--event-color, #b9dfff) 68%, transparent);
+  background: linear-gradient(140deg, #315684e6, #0c2043f5 50%, #112247f2);
+  box-shadow:
+    inset 0 0 14px color-mix(in srgb, var(--event-color, #c4deff) 24%, transparent),
+    0 0 34px color-mix(in srgb, var(--event-color, #618aff) 34%, transparent),
+    0 18px 52px #000a24cc;
+  backdrop-filter: blur(22px);
+  animation: chrono-inline-entrance 0.22s cubic-bezier(0.15, 0.75, 0.3, 1);
+}
+
+@keyframes chrono-inline-entrance {
+  from {
+    opacity: 0;
+    transform: scale(0.74);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes chrono-show-expand {
+  from {
+    visibility: hidden;
+    opacity: 0;
+  }
+  to {
+    visibility: visible;
+    opacity: 1;
+  }
+}
+
+.chronologie-root .travellers {
+  display: flex;
+  flex: none;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--event-color) 66%, transparent);
+  border-radius: 12px;
+  align-items: stretch;
+  margin: 8px 8px 0;
+  animation: chrono-unfold 0.25s ease-out;
+  transform-origin: center top;
+}
+
+@keyframes chrono-unfold {
+  from {
+    opacity: 0;
+    transform: translateY(-5px) scaleY(0.86);
+  }
+}
+
+.chronologie-root .traveller {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  padding: 5px 2px;
+  background: #04163766;
+  color: #d3e2f6;
+  font-size: 11.5px;
+  line-height: 1.15;
+  font-weight: 600;
+  text-wrap: balance;
+  transition: background 0.16s, border-color 0.16s;
+}
+
+.chronologie-root .traveller img {
+  width: min(100% - 6px, 52px);
+  height: 28px;
+  object-fit: cover;
+  border-radius: 7px;
+}
+
+.chronologie-root .traveller + .traveller {
+  border-left: 1px solid color-mix(in srgb, var(--event-color) 42%, transparent);
+}
+
+.chronologie-root .traveller:focus-visible {
+  outline-offset: -3px;
+}
+
+.chronologie-root .traveller:hover {
+  background: #97caff28;
+}
+
+.chronologie-root .traveller[aria-pressed="true"] {
+  box-shadow: inset 0 -2px var(--event-color);
+  background: color-mix(in srgb, var(--event-color) 20%, #0c2243);
+  color: white;
+  cursor: default;
+}
+
+.chronologie-root dialog .travellers {
+  margin: 0 0 16px;
+}
+
+.chronologie-root dialog .traveller {
+  font-size: 13px;
+  padding: 7px 4px;
+}
+
+.chronologie-root dialog .traveller img {
+  height: 40px;
+  width: min(90%, 76px);
+}
+
+.chronologie-root .picture-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(22px) brightness(0.52) saturate(1.15);
+  transform: scale(1.16);
+  pointer-events: none;
+}
+
+.chronologie-root .inline-card .picture {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  border-radius: 15px;
+  border: 1px solid #ffffff3d;
+  background: #0a1832;
+}
+
+.chronologie-root .inline-card .picture img.picture-fg {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.84;
+  max-height: calc(var(--available) * 0.46);
+  object-fit: cover;
+  background: transparent;
+}
+
+.chronologie-root .inline-card .actions {
+  display: flex;
+  gap: 6px;
+  position: absolute;
+  z-index: 2;
+  right: 7px;
+  top: 7px;
+}
+
+.chronologie-root .inline-card .actions button {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 11px;
+  background: #071a37e8;
+  color: #fff;
+  border: 1px solid #ffffff55;
+  backdrop-filter: blur(8px);
+  transition: background 0.2s, box-shadow 0.2s;
+}
+
+.chronologie-root .inline-card .actions .expand-event {
+  animation: chrono-show-expand 0.15s ease 0.21s backwards;
+  border-color: var(--event-color, #bdefff);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--event-color, #bdefff) 42%, transparent);
+}
+
+.chronologie-root .inline-card .actions svg {
+  width: 18px;
+  height: 18px;
+}
+
+.chronologie-root .inline-card .actions button:hover {
+  background: #213d61;
+  box-shadow: 0 0 14px var(--event-color);
+}
+
+.chronologie-root .inline-card .heading {
+  padding: 11px 10px 0;
+  flex: none;
+  min-width: 0;
+}
+
+.chronologie-root .inline-card .story {
+  padding: 8px 10px 10px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #b0d6ff66 transparent;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.chronologie-root .inline-card .story:focus-visible {
+  outline: 1px solid #bcdeff88;
+  outline-offset: -2px;
+  border-radius: 12px;
+}
+
+.chronologie-root .inline-card .story[data-more] {
+  mask-image: linear-gradient(black calc(100% - 14px), transparent);
+}
+
+.chronologie-root .inline-card .event-date {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  line-height: 1.3;
+}
+
+.chronologie-root .inline-card h2 {
+  margin: 4px 0 0;
+  font: 560 18px/1.2 var(--font-cinzel), Georgia, serif;
+  text-wrap: balance;
+}
+
+.chronologie-root .inline-card p {
+  font-size: 14px;
+  line-height: 1.45;
+  color: #e2ecfe;
+  white-space: pre-line;
+}
+
+.chronologie-root .imu-error {
+  display: grid;
+  gap: 4px;
+  margin: 3px 0 11px;
+  padding-left: 10px;
+  border-left: 2px solid #ffd08b;
+  line-height: 1.34;
+  text-wrap: pretty;
+}
+
+.chronologie-root .imu-error span {
+  color: #ffda99;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.chronologie-root .imu-error strong {
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.chronologie-root dialog .imu-error {
+  margin-block: 0 14px;
+  padding-left: 12px;
+}
+
+.chronologie-root dialog .imu-error span {
+  font-size: 13px;
+}
+
+.chronologie-root dialog .imu-error strong {
+  font-size: 17px;
+}
+
+.chronologie-root .inline-card.compact {
+  display: grid;
+  grid-template-columns: min(23%, 72px) 1fr auto;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  column-gap: 9px;
+  align-items: center;
+  max-height: var(--available);
+}
+
+.chronologie-root .inline-card.compact .picture {
+  display: contents;
+  border-radius: 12px;
+}
+
+.chronologie-root .inline-card.compact .picture-bg {
+  display: none;
+}
+
+.chronologie-root .inline-card.compact .picture img.picture-fg {
+  height: 66px;
+  aspect-ratio: auto;
+  max-height: none;
+  object-fit: cover;
+}
+
+.chronologie-root .inline-card.compact .heading {
+  padding: 0;
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.chronologie-root .inline-card.compact .actions {
+  position: static;
+  grid-column: 3;
+  grid-row: 1;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.chronologie-root .inline-card.compact .actions button {
+  width: 32px;
+  height: 32px;
+}
+
+.chronologie-root .inline-card.compact h2 {
+  font-size: 15px;
+}
+
+.chronologie-root .inline-card.compact .event-date {
+  font-size: 11px;
+}
+
+.chronologie-root .inline-card.compact .travellers {
+  grid-column: 1 / -1;
+  margin: 6px 1px 0;
+}
+
+.chronologie-root .inline-card.compact .traveller {
+  padding: 4px 2px;
+  font-size: 11px;
+  justify-content: center;
+  min-height: 36px;
+}
+
+.chronologie-root .inline-card.compact .traveller img {
+  display: none;
+}
+
+.chronologie-root .inline-card.compact .story {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  align-self: stretch;
+  padding: 10px 5px 6px;
+}
+
+.chronologie-root .inline-card.compact p {
+  font-size: 13.5px;
+  line-height: 1.42;
+}
+
+.chronologie-root .inline-card.compact .imu-error strong {
+  font-size: 14px;
+}
+
+.chronologie-root .marker-preview {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  display: grid;
+  gap: 2px;
+  width: max-content;
+  max-width: min(260px, 85vw);
+  padding: 7px 12px;
+  border: 1px solid color-mix(in srgb, var(--event-color, white) 60%, transparent);
+  border-radius: 12px;
+  color: #f5faff;
+  background: #061734ed;
+  box-shadow: 0 5px 20px #000b22aa;
+  font-size: 13px;
+  text-wrap: balance;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+.chronologie-root .marker-preview.visible {
+  opacity: 1;
+}
+
+.chronologie-root .marker-preview span {
+  color: var(--event-color);
+  font-size: 11px;
+}
+
+.chronologie-root .chrono-nav {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: absolute;
+  z-index: 5;
+  right: max(18px, 1.8vw, env(safe-area-inset-right));
+  bottom: max(18px, var(--safe-bottom));
+  gap: 10px;
+}
+
+.chronologie-root .chrono-nav button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: #e6f2ff;
+  background: linear-gradient(155deg, #3c5f9299, #0b1c3cd6);
+  border: 1px solid #b9dfff70;
+  box-shadow: inset 0 1px 2px #d8eeff3b, 0 8px 24px #000a24b5;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition: background 0.2s, color 0.2s, transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+
+.chronologie-root dialog button:not(.traveller) {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  color: #e2efff;
+  transition: background 0.2s, color 0.2s, transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+
+@media (hover: hover) {
+  .chronologie-root .chrono-nav button:enabled:hover {
+    background: linear-gradient(155deg, #4f79b5c4, #143062ea);
+    border-color: #dcf0ff;
+    color: #fff;
+    box-shadow: inset 0 1px 2px #ffffff44, 0 0 18px #6bbcff55, 0 8px 24px #000a24cc;
+  }
+  .chronologie-root dialog button:not(.traveller):enabled:hover {
+    background-color: #9dcaff28;
+    color: #fff;
+  }
+}
+
+.chronologie-root .chrono-nav button:enabled:active,
+.chronologie-root dialog button:enabled:active {
+  transform: scale(0.93);
+}
+
+.chronologie-root dialog.chrono-dialog {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+  color: #f3f8ff;
+}
+
+.chronologie-root dialog.chrono-dialog[open] {
+  display: grid;
+  place-items: center;
+}
+
+.chronologie-root dialog.chrono-dialog::backdrop {
+  background: radial-gradient(ellipse at 50% 45%, #07193ad6, #010715f2 78%);
+}
+
+.chronologie-root .detail-stage {
+  --card-w: min(560px, calc(100vw - 156px));
+  --peek: clamp(320px, 37vw, 525px);
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  perspective: 1350px;
+  perspective-origin: 50% 50%;
+  overflow: hidden;
+}
+
+.chronologie-root .detail-stage.opening {
+  animation: chrono-entrance 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.chronologie-root .detail-card {
+  --inset: 10px;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--card-w);
+  max-width: 100%;
+  max-height: min(88dvh, calc(100dvh - 26px));
+  overflow-y: auto;
+  color: #f3f8ff;
+  padding: var(--inset);
+  border: 1px solid #b9dfff91;
+  border-radius: 35px;
+  background: linear-gradient(145deg, #254673 0%, #0d2144 48%, #0e1e40 100%);
+  box-shadow: inset 0 0 12px #c4deff2e, 0 18px 46px #000a24cc;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  contain: layout style paint;
+  backface-visibility: hidden;
+  transform-origin: center center;
+  will-change: transform, opacity;
+  transition:
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.chronologie-root .detail-card.no-transition {
+  transition: none !important;
+}
+
+.chronologie-root .detail-card[data-slot="0"] {
+  z-index: 5;
+  opacity: 1;
+  pointer-events: auto;
+  box-shadow: var(--card-shadow, inset 0 0 12px #c4deff2e, 0 18px 46px #000a24cc);
+  transform: translate(-50%, -50%) translate3d(0, 0, 0) rotateY(0deg) scale(1);
+}
+
+.chronologie-root .detail-card[data-slot="-1"] {
+  z-index: 3;
+  opacity: 0.42;
+  pointer-events: auto;
+  cursor: pointer;
+  overflow: hidden;
+  box-shadow: 0 12px 28px #000a2488;
+  transform: translate(-50%, -50%) translate3d(calc(-1 * var(--peek)), 0, -210px) rotateY(28deg) scale(0.82);
+}
+
+.chronologie-root .detail-card[data-slot="1"] {
+  z-index: 3;
+  opacity: 0.42;
+  pointer-events: auto;
+  cursor: pointer;
+  overflow: hidden;
+  box-shadow: 0 12px 28px #000a2488;
+  transform: translate(-50%, -50%) translate3d(var(--peek), 0, -210px) rotateY(-28deg) scale(0.82);
+}
+
+@media (hover: hover) {
+  .chronologie-root .detail-card[data-slot="-1"]:hover,
+  .chronologie-root .detail-card[data-slot="1"]:hover {
+    opacity: 0.64;
+  }
+}
+
+.chronologie-root .detail-card[data-slot="-2"] {
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+  box-shadow: none;
+  transform: translate(-50%, -50%) translate3d(calc(-1.82 * var(--peek)), 0, -390px) rotateY(42deg) scale(0.64);
+}
+
+.chronologie-root .detail-card[data-slot="2"] {
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+  box-shadow: none;
+  transform: translate(-50%, -50%) translate3d(calc(1.82 * var(--peek)), 0, -390px) rotateY(-42deg) scale(0.64);
+}
+
+.chronologie-root .detail-card:not([data-slot="0"]) .detail-close {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.chronologie-root .detail-card:not([data-slot="0"]) .travellers button {
+  pointer-events: none;
+}
+
+@keyframes chrono-entrance {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.chronologie-root .detail-card.morph-height,
+.chronologie-root .inline-card.morph-height {
+  transition:
+    height 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    translate 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.chronologie-root .tab-out {
+  animation: chrono-tab-fade-out 0.11s ease-out forwards;
+}
+
+.chronologie-root .tab-in {
+  animation: chrono-tab-fade-in 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes chrono-tab-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes chrono-tab-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.chronologie-root dialog button.dialog-arrow {
+  position: fixed;
+  top: 50%;
+  translate: 0 -50%;
+  z-index: 10;
+  width: 52px;
+  height: 52px;
+  border: 1px solid #b9dfff88;
+  background: #081b3cf2;
+  box-shadow: inset 0 1px 2px #c2e6ff33, 0 8px 24px #000a24cc;
+}
+
+.chronologie-root .dialog-arrow svg {
+  width: 24px;
+  height: 24px;
+}
+
+.chronologie-root .dialog-prev {
+  left: max(18px, calc(50% - 280px - 70px));
+}
+
+.chronologie-root .dialog-next {
+  right: max(18px, calc(50% - 280px - 70px));
+}
+
+@media (hover: hover) {
+  .chronologie-root .dialog-arrow:enabled:hover {
+    background: #173668f0;
+    border-color: #dcf0ff;
+    box-shadow: 0 0 22px #6bbcff66, 0 8px 28px #000a24cc;
+  }
+}
+
+.chronologie-root .dialog-arrow:disabled {
+  opacity: 0.22;
+}
+
+@media (max-width: 720px) {
+  .chronologie-root .detail-stage {
+    --card-w: min(520px, calc(100vw - 108px));
+    --peek: 78vw;
+  }
+  .chronologie-root dialog button.dialog-arrow {
+    width: 42px;
+    height: 42px;
+  }
+  .chronologie-root .dialog-prev {
+    left: 8px;
+  }
+  .chronologie-root .dialog-next {
+    right: 8px;
+  }
+}
+
+.chronologie-root dialog .picture {
+  position: relative;
+  overflow: hidden;
+  border-radius: calc(35px - var(--inset));
+  border: 1px solid #ffffff42;
+  background: #0a1832;
+}
+
+.chronologie-root .detail-cover {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.84;
+  object-fit: cover;
+  background: transparent;
+}
+
+.chronologie-root .detail-cover[data-whole] {
+  aspect-ratio: 1.84;
+  object-fit: contain;
+  width: 100%;
+  background: transparent;
+}
+
+.chronologie-root .inline-card .picture img[data-whole] {
+  object-fit: contain;
+}
+
+.chronologie-root .detail-close {
+  position: absolute;
+  z-index: 2;
+  right: 12px;
+  top: 12px;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #ffffff61;
+  background: #07162de0;
+  color: white;
+}
+
+.chronologie-root .detail-close:hover {
+  background: #07162de3;
+}
+
+.chronologie-root .detail-card .story {
+  padding: 22px 18px 10px;
+}
+
+.chronologie-root .event-date {
+  font-size: 13px;
+  font-weight: 600;
+  color: #b4d7ff;
+  letter-spacing: 0.05em;
+}
+
+.chronologie-root .detail-card h2 {
+  margin: 5px 0 12px;
+  font: 520 clamp(21px, 5.5vw, 28px)/1.2 var(--font-cinzel), Georgia, serif;
+}
+
+.chronologie-root .detail-description {
+  font-size: 16px;
+  line-height: 1.56;
+  color: #e2ecfe;
+  white-space: pre-line;
+}
+
+.chronologie-root .detail-card footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 18px 10px;
+}
+
+.chronologie-root .detail-progress {
+  height: 3px;
+  width: 62%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #acd3ff var(--portion), #c7d4ff30 var(--portion));
+}
+
+@media (max-width: 700px) {
+  .chronologie-root .chrono-header h1 {
+    font-size: clamp(12.5px, 3.5vw, 17px);
+    letter-spacing: 0.09em;
+  }
+  .chronologie-root .subtitle {
+    font-size: clamp(9px, 2.5vw, 11.5px);
+    letter-spacing: 0.12em;
+  }
+  .chronologie-root .ornament {
+    gap: 7px;
+  }
+  .chronologie-root .ornament span {
+    height: 14px;
+    width: 12px;
+  }
+  .chronologie-root .video-card {
+    top: max(76px, calc(env(safe-area-inset-top) + 68px));
+    left: 12px;
+    width: 118px;
+    border-radius: 20px;
+    padding: 6px 6px 7px;
+  }
+  .chronologie-root .video-thumb {
+    border-radius: 13px;
+  }
+  .chronologie-root .yt-badge svg {
+    width: 30px;
+    height: 21px;
+  }
+  .chronologie-root .video-title {
+    font-size: 11px;
+  }
+  .chronologie-root .back-link {
+    top: max(76px, calc(env(safe-area-inset-top) + 68px));
+    right: 12px;
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+}

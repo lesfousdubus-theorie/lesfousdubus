@@ -387,3 +387,15 @@ export function ShuffleIcon({ className = "h-4 w-4 shrink-0" }: IconProps) {
     </svg>
   );
 }
+
+export function TimelineIcon({ className = "h-4 w-4 shrink-0" }: IconProps) {
+  return (
+    <svg aria-hidden="true" focusable="false" className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 13h18" />
+      <circle cx="7" cy="13" r="2" fill="currentColor" />
+      <circle cx="12" cy="13" r="2" fill="currentColor" />
+      <circle cx="17" cy="13" r="2" fill="currentColor" />
+      <path d="M17 15a5 5 0 0 1-10 0" />
+    </svg>
+  );
+}

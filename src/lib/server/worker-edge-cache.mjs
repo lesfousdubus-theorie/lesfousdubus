@@ -113,8 +113,8 @@ export function createEdgeCachedFetch(upstreamFetch) {
       return upstreamFetch(request, env, ctx);
     }
 
-    if (url.pathname === "/" && !isNextRouterSubrequest(request)) {
-      const canonicalHtmlReq = new Request(`${url.origin}/`, { method: "GET" });
+    if ((url.pathname === "/" || url.pathname === "/chronologie") && !isNextRouterSubrequest(request)) {
+      const canonicalHtmlReq = new Request(`${url.origin}${url.pathname}`, { method: "GET" });
       try {
         const cachedHtml = await edgeCache.match(canonicalHtmlReq);
         if (cachedHtml) {
