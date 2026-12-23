@@ -370,6 +370,10 @@ export function createSpace(viewport: Vector2) {
     return selected;
   }
 
+  function pickWorld(x: number, y: number, camera: PerspectiveCamera, touch = false) {
+    return harley.pickWorld(x, y, camera, viewport, touch);
+  }
+
   function update(
     seconds: number,
     ratio: number,
@@ -404,5 +408,5 @@ export function createSpace(viewport: Vector2) {
     }
   }
 
-  return { scene, update, projectPaths, pickPath, zoomPoint, constrainView };
+  return { scene, update, projectPaths, pickPath, pickWorld, zoomPoint, constrainView };
 }

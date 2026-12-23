@@ -3,8 +3,10 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { eventById, leftEnd, partnerOf, rightEnd, type TimelineEvent } from "./chronology";
 import { createDetail, createInlineCard } from "./detail";
 import { glassLayer } from "./glass";
+import type { HarleyWorldInfo } from "./harley";
 import { createMarkers } from "./markers";
 import { createSpace } from "./space";
+import { createWorldModal } from "./world-modal";
 
 export function mountChronologie(scope: HTMLElement): () => void {
   const world = scope.querySelector<HTMLElement>(".chrono-world")!;
@@ -25,7 +27,9 @@ export function mountChronologie(scope: HTMLElement): () => void {
   const glass = glassLayer();
   const markers = createMarkers(scope, viewport, glass);
   const detail = createDetail(scope);
+  const worldModal = createWorldModal(scope);
   let hover: TimelineEvent | undefined;
+  let hoveredWorld: HarleyWorldInfo | undefined;
   let selection: TimelineEvent[] = [];
   let dirty = true;
   let firstFrame = true;
@@ -90,9 +94,20 @@ export function mountChronologie(scope: HTMLElement): () => void {
   function openDetail(event: TimelineEvent) {
     cancelResetAnim();
     hover = undefined;
+    hoveredWorld = undefined;
     zoomTarget = 0;
     controls.enabled = false;
     detail.open(event);
+  }
+
+  function openWorld(info: HarleyWorldInfo) {
+    cancelResetAnim();
+    selection = [];
+    hover = undefined;
+    hoveredWorld = undefined;
+    zoomTarget = 0;
+    controls.enabled = false;
+    worldModal.open(info);
   }
 
   const inline = createInlineCard(scope, markers, navigate, dismiss, openDetail);
@@ -152,7 +167,7 @@ export function mountChronologie(scope: HTMLElement): () => void {
 
   let last = performance.now();
   function drawFrame(now: number) {
-    if (disposed || detail.dialog.open) return;
+    if (disposed || detail.dialog.open || worldModal.dialog.open) return;
     const dt = Math.min(Math.max(0, (now - last) / 1000), 0.05);
     last = now;
     const smoothing = motion.matches || firstFrame ? 1 : 1 - Math.exp(-dt * 13);
@@ -278,7 +293,7 @@ export function mountChronologie(scope: HTMLElement): () => void {
   const onWheel = (event: WheelEvent) => {
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (detail.dialog.open || !event.deltaY) return;
+    if (detail.dialog.open || worldModal.dialog.open || !event.deltaY) return;
     const moved = Math.hypot(event.clientX - lastWheelX, event.clientY - lastWheelY) > 12;
     if (!zoomTarget || event.timeStamp - lastWheel > 140 || moved) {
       space.zoomPoint(event.clientX, event.clientY, camera, focusPoint, !markers.pickCard(event.clientX, event.clientY, camera));
@@ -314,8 +329,9 @@ export function mountChronologie(scope: HTMLElement): () => void {
     dirty = true;
   };
   detail.dialog.addEventListener("close", onDialogClose);
+  worldModal.dialog.addEventListener("close", onDialogClose);
 
-  let press: { x: number; y: number; event?: TimelineEvent; pair: boolean } | undefined;
+  let press: { x: number; y: number; event?: TimelineEvent; world?: HarleyWorldInfo; pair: boolean } | undefined;
   const pointers = new Set<number>();
 
   function findTarget(target: EventTarget | null) {
@@ -335,19 +351,22 @@ export function mountChronologie(scope: HTMLElement): () => void {
     if (pointers.size && !press) world.setAttribute("data-dragging", "");
     else if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) >= 6) world.setAttribute("data-dragging", "");
     markers.lookAt(e.clientX, e.clientY);
-    if (e.pointerType !== "mouse" || pointers.size || detail.dialog.open) return;
+    if (e.pointerType !== "mouse" || pointers.size || detail.dialog.open || worldModal.dialog.open) return;
     const card = markers.pickCard(e.clientX, e.clientY, camera);
-    hover = card ?? pickTimeline(e).event;
-    if (hover) world.setAttribute("data-pointing", "");
+    const worldHit = card ? undefined : space.pickWorld(e.clientX, e.clientY, camera, false);
+    hoveredWorld = worldHit;
+    hover = card ?? (worldHit ? undefined : pickTimeline(e).event);
+    if (hover || hoveredWorld) world.setAttribute("data-pointing", "");
     else world.removeAttribute("data-pointing");
   };
   const onPointerLeave = () => {
     markers.lookAt(viewport.x * 0.5, viewport.y * 0.5);
     hover = undefined;
+    hoveredWorld = undefined;
     world.removeAttribute("data-pointing");
   };
   const onPointerDown = (e: PointerEvent) => {
-    if (pointers.size === 0 && !detail.dialog.open) {
+    if (pointers.size === 0 && !detail.dialog.open && !worldModal.dialog.open) {
       cancelResetAnim();
       zoomTarget = 0;
       reanchorTarget();
@@ -356,15 +375,22 @@ export function mountChronologie(scope: HTMLElement): () => void {
     pointers.add(e.pointerId);
     press = undefined;
     if (e.button !== 0 || pointers.size !== 1) return;
-    const card = markers.pickCard(e.clientX, e.clientY, camera, e.pointerType === "touch");
-    const target = card ? { event: card, pair: false } : pickTimeline(e);
+    const isTouch = e.pointerType === "touch";
+    const card = markers.pickCard(e.clientX, e.clientY, camera, isTouch);
+    const worldHit = card ? undefined : space.pickWorld(e.clientX, e.clientY, camera, isTouch);
+    const target = card
+      ? { event: card, pair: false }
+      : worldHit
+        ? { world: worldHit, pair: false }
+        : pickTimeline(e);
     press = { x: e.clientX, y: e.clientY, ...target };
   };
   const endPointer = (e: PointerEvent) => {
     pointers.delete(e.pointerId);
     if (!pointers.size) world.removeAttribute("data-dragging");
     if (press && e.type === "pointerup" && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 6) {
-      select(press.event, press.pair);
+      if (press.world) openWorld(press.world);
+      else select(press.event, press.pair);
     }
     press = undefined;
   };
@@ -379,7 +405,7 @@ export function mountChronologie(scope: HTMLElement): () => void {
     hover = undefined;
   };
   const onKeyDown = (e: KeyboardEvent) => {
-    if (detail.dialog.open || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (detail.dialog.open || worldModal.dialog.open || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === "+" || e.key === "=") changeZoom(0.67);
     if (e.key === "-") changeZoom(1 / 0.67);
     if (e.key === "Home") reset();
@@ -403,6 +429,7 @@ export function mountChronologie(scope: HTMLElement): () => void {
     cancelResetAnim();
     zoomTarget = 0;
     hover = undefined;
+    hoveredWorld = undefined;
   };
   controls.addEventListener("change", onControlsChange);
   controls.addEventListener("start", onControlsStart);
@@ -435,11 +462,13 @@ export function mountChronologie(scope: HTMLElement): () => void {
     document.removeEventListener("keydown", onKeyDown);
     document.removeEventListener("fullscreenchange", onFullscreenChange);
     detail.dialog.removeEventListener("close", onDialogClose);
+    worldModal.dialog.removeEventListener("close", onDialogClose);
     controls.removeEventListener("change", onControlsChange);
     controls.removeEventListener("start", onControlsStart);
     controls.dispose();
     inline.dispose();
     detail.dispose();
+    worldModal.dispose();
     markers.dispose();
     glass.dispose();
     renderer.dispose();

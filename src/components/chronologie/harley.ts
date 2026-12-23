@@ -6,16 +6,51 @@ import {
   Mesh,
   MeshBasicMaterial,
   PlaneGeometry,
+  Raycaster,
   ShaderMaterial,
+  Vector2,
   Vector3,
   type PerspectiveCamera,
-  type Vector2,
 } from "three";
-import { events, futureStages, leftEnd, portalStages, yearToX } from "./chronology";
+import { events, futureStages, portalStages, yearToX } from "./chronology";
 import { textPlane } from "./labels";
 
+export type HarleyWorldInfo = {
+  id: "premier_monde" | "deuxieme_monde" | "troisieme_monde";
+  shortTitle: string;
+  title: string;
+  color: string;
+  image: string;
+};
+
+export const harleyWorlds: HarleyWorldInfo[] = [
+  {
+    id: "premier_monde",
+    shortTitle: "1ER MONDE",
+    title: "Premier Monde",
+    color: "#ff5478",
+    image: "/chronologie/images/harley_premier_monde.webp",
+  },
+  {
+    id: "deuxieme_monde",
+    shortTitle: "2E MONDE",
+    title: "Deuxième Monde",
+    color: "#38b6ff",
+    image: "/chronologie/images/harley_deuxieme_monde.webp",
+  },
+  {
+    id: "troisieme_monde",
+    shortTitle: "3E MONDE",
+    title: "Troisième Monde",
+    color: "#a868ff",
+    image: "/chronologie/images/harley_troisieme_monde.webp",
+  },
+];
+
+const harleyWorldByTitle = new Map(harleyWorlds.map((w) => [w.shortTitle, w]));
+
 const midpoint = (a: number, b: number) => (a + b) / 2;
-const giantsStart = leftEnd + 0.5;
+const giantsStart = midpoint(yearToX(-1100), yearToX(-1000));
 const giantsEnd = 4.225;
 const firstStart = midpoint(yearToX(-1.92), yearToX(-0.05));
 const elbafSplit = midpoint(yearToX(-0.05), yearToX(0));
@@ -77,13 +112,14 @@ export function harleyCurtains() {
     const curtain = new Mesh(geometry, material);
     curtain.renderOrder = -2;
     group.add(curtain);
+    const worldInfo = world.group === "harley" ? harleyWorldByTitle.get(world.title) : undefined;
     let label: ReturnType<typeof textPlane> | undefined;
     if (world.title) {
       label = textPlane(world.title, world.color, world.group === "harley" ? 1.32 : 1.64);
       label.mesh.renderOrder = -1;
       group.add(label.mesh);
     }
-    return { world, curtain, label };
+    return { world, worldInfo, curtain, label };
   });
 
   function heading(text: string, tint: string, size: number, start: number, end: number) {
@@ -106,6 +142,57 @@ export function harleyCurtains() {
   const zoroPortal = heading("PORTE\nTEMPORELLE", "#ffdf7a", 1.6, zoroStart, zoroEnd);
 
   const viewPosition = new Vector3();
+  const corner = new Vector3();
+  const ndc = new Vector2();
+  const ray = new Raycaster();
+  const clickable = curtains.filter(
+    (item): item is typeof item & { worldInfo: HarleyWorldInfo; label: ReturnType<typeof textPlane> } =>
+      Boolean(item.worldInfo && item.label),
+  );
+
+  function pickWorld(x: number, y: number, camera: PerspectiveCamera, viewport: Vector2, touch = false) {
+    ndc.set((2 * x) / viewport.x - 1, 1 - (2 * y) / viewport.y);
+    ray.setFromCamera(ndc, camera);
+    const meshes = clickable.map((item) => item.label.mesh);
+    const hit = ray.intersectObjects(meshes, false)[0];
+    if (hit) {
+      return clickable.find((item) => item.label.mesh === hit.object)?.worldInfo;
+    }
+    const pad = touch ? 14 : 7;
+    let best: { worldInfo: HarleyWorldInfo; dist: number } | undefined;
+    for (const item of clickable) {
+      const { mesh, width, height } = item.label;
+      let minX = Infinity;
+      let minY = Infinity;
+      let maxX = -Infinity;
+      let maxY = -Infinity;
+      let valid = true;
+      for (const sx of [-width / 2, width / 2]) {
+        for (const sy of [-height / 2, height / 2]) {
+          corner.set(sx, sy, 0).multiplyScalar(mesh.scale.x).applyQuaternion(mesh.quaternion).add(mesh.position).project(camera);
+          if (corner.z < -1 || corner.z > 1) {
+            valid = false;
+            break;
+          }
+          const px = ((corner.x + 1) * viewport.x) / 2;
+          const py = ((1 - corner.y) * viewport.y) / 2;
+          minX = Math.min(minX, px);
+          maxX = Math.max(maxX, px);
+          minY = Math.min(minY, py);
+          maxY = Math.max(maxY, py);
+        }
+        if (!valid) break;
+      }
+      if (!valid) continue;
+      if (x >= minX - pad && x <= maxX + pad && y >= minY - pad && y <= maxY + pad) {
+        const cx = (minX + maxX) / 2;
+        const cy = (minY + maxY) / 2;
+        const dist = (x - cx) ** 2 + (y - cy) ** 2;
+        if (!best || dist < best.dist) best = { worldInfo: item.worldInfo, dist };
+      }
+    }
+    return best?.worldInfo;
+  }
 
   function update(positions: Vector3[], camera: PerspectiveCamera, viewport: Vector2, smoothing: number) {
     const focalLength = 0.5 * viewport.y * camera.projectionMatrix.elements[5];
@@ -195,5 +282,5 @@ export function harleyCurtains() {
     place(zoroPortal, zoroHeight + 0.25);
   }
 
-  return { group, update };
+  return { group, update, pickWorld };
 }

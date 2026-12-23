@@ -788,7 +788,7 @@
   transition: background 0.2s, color 0.2s, transform 0.2s, border-color 0.2s, box-shadow 0.2s;
 }
 
-.chronologie-root dialog button:not(.traveller) {
+.chronologie-root dialog button:not(.traveller):not(.world-tab) {
   display: grid;
   place-items: center;
   width: 42px;
@@ -805,7 +805,7 @@
     color: #fff;
     box-shadow: inset 0 1px 2px #ffffff44, 0 0 18px #6bbcff55, 0 8px 24px #000a24cc;
   }
-  .chronologie-root dialog button:not(.traveller):enabled:hover {
+  .chronologie-root dialog button:not(.traveller):not(.world-tab):enabled:hover {
     background-color: #9dcaff28;
     color: #fff;
   }
@@ -1167,5 +1167,193 @@
     right: 12px;
     padding: 8px 12px;
     font-size: 12px;
+  }
+}
+
+/* Modale plein écran d'explication des trois mondes du Harley */
+.chronologie-root dialog.world-dialog {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+  color: #f3f8ff;
+}
+
+.chronologie-root dialog.world-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.chronologie-root dialog.world-dialog::backdrop {
+  background: radial-gradient(ellipse at 50% 45%, #07193ae6, #010715f7 80%);
+}
+
+.chronologie-root .world-modal-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  gap: 10px;
+}
+
+.chronologie-root .world-modal-bar {
+  display: grid;
+  grid-template-columns: 42px 1fr 42px;
+  align-items: center;
+  gap: 12px;
+  width: min(1080px, 100%);
+  margin: 0 auto;
+  flex: none;
+  z-index: 3;
+}
+
+.chronologie-root .world-tabs {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chronologie-root .world-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #d6e8ff;
+  background: linear-gradient(155deg, #27437299, #091833e6);
+  border: 1.5px solid color-mix(in srgb, var(--world-color, #9cc8ff) 42%, transparent);
+  transition: background 0.18s, border-color 0.18s, color 0.18s, box-shadow 0.18s, transform 0.18s;
+}
+
+.chronologie-root .world-tab:hover {
+  border-color: color-mix(in srgb, var(--world-color, #9cc8ff) 85%, white);
+  color: #ffffff;
+}
+
+.chronologie-root .world-tab.active {
+  color: #ffffff;
+  border-color: var(--world-color, #9cc8ff);
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--world-color, #9cc8ff) 44%, #10244a),
+    color-mix(in srgb, var(--world-color, #9cc8ff) 22%, #081530)
+  );
+  box-shadow: 0 0 22px color-mix(in srgb, var(--world-color, #9cc8ff) 48%, transparent);
+}
+
+.chronologie-root .world-modal-actions {
+  grid-column: 3;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.chronologie-root .world-action-btn {
+  border: 1px solid #b9dfff70;
+  background: linear-gradient(155deg, #3c5f9299, #0b1c3cd6);
+  box-shadow: inset 0 1px 2px #d8eeff3b, 0 8px 24px #000a24b5;
+}
+
+.chronologie-root .world-modal-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chronologie-root .world-viewport {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 0 12px;
+  touch-action: none;
+}
+
+.chronologie-root .world-image {
+  display: block;
+  max-width: min(calc(100vw - 28px), 88dvh);
+  max-height: calc(100dvh - 88px);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 16px;
+  border: 2px solid color-mix(in srgb, var(--world-color, #9cc8ff) 72%, transparent);
+  box-shadow:
+    0 0 42px color-mix(in srgb, var(--world-color, #9cc8ff) 32%, transparent),
+    0 22px 60px #00081ee6;
+  cursor: zoom-in;
+  transform-origin: center center;
+  will-change: transform;
+  user-select: none;
+  -webkit-user-select: none;
+  animation: chrono-world-pop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.chronologie-root .world-image.smooth-zoom {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.chronologie-root dialog.world-dialog.is-zoomed .world-image {
+  cursor: grab;
+  animation: none;
+}
+
+.chronologie-root .world-viewport.is-dragging .world-image {
+  cursor: grabbing;
+}
+
+@keyframes chrono-world-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .chronologie-root .world-modal-bar {
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+  }
+  .chronologie-root .world-tabs {
+    grid-column: 1;
+    gap: 5px;
+  }
+  .chronologie-root .world-modal-actions {
+    grid-column: 2;
+  }
+  .chronologie-root .world-tab {
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+  .chronologie-root .world-viewport {
+    padding: 0 4px;
+  }
+  .chronologie-root .world-image {
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 108px);
+    border-radius: 12px;
   }
 }
