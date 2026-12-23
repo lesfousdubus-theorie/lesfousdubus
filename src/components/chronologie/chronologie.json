@@ -1256,8 +1256,8 @@
     {
       "id": "vivi_retrouvailles",
       "title": "Vivi retrouve Lili",
-      "image": "colle_23-12-2026_a_1_46_35.webp",
-      "text": "Sachant désormais qu'Imu était sa propre fille depuis le début, Vivi part sur les mers retrouver Lili, libérée depuis la Grande Guerre. Leurs retrouvailles viennent accomplir la dernière promesse du Harley : « Et ils se retrouveront sûrement ».",
+      "image": "colle_23-12-2026_a_18_22_39.webp",
+      "text": "Sachant désormais qu'Imu était sa propre fille depuis le début, Vivi part retrouver Lili, libérée depuis la Grande Guerre. Leurs retrouvailles viennent accomplir la dernière promesse du Harley : « Et ils se retrouveront sûrement ».",
       "period": "future",
       "date": "Après le portail",
       "related": [
@@ -1265,8 +1265,8 @@
         "depart_lili",
         "grand_banquet"
       ],
-      "imageFocusY": 3,
-      "imageZoom": 130
+      "imageFocusY": 28,
+      "imageZoom": 105
     },
     {
       "id": "grand_banquet",

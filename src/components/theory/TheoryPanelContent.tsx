@@ -112,13 +112,6 @@ export default function TheoryPanelContent({
             <h3 className="mt-2 text-2xl font-black text-white sm:text-3xl">
               {pickLocale(locale, "Frise chronologique de One Piece", "One Piece Interactive Timeline")}
             </h3>
-            <p className="mx-auto mt-3 max-w-2xl text-sm leading-7 text-[#dfe5ff] sm:text-[15px]">
-              {pickLocale(
-                locale,
-                "Parcours les 83 événements clés du Passé, du Présent et du Futur et suis les 14 retours dans le passé envoyés depuis la Porte temporelle.",
-                "Browse the 83 key events across Past, Present, and Future, and follow the 14 trips sent back in time through the Time Portal.",
-              )}
-            </p>
             <Link
               href="/chronologie"
               className="group relative mt-6 block overflow-hidden rounded-2xl border border-[#947eef]/40 bg-[#050d26] shadow-[0_14px_40px_rgba(2,6,23,0.65)] transition-transform duration-200 hover:scale-[1.01] focus-visible:outline-none"
