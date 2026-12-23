@@ -104,7 +104,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <link rel="alternate" type="text/markdown" href="/llms.txt" title="Les Fous du Bus — Résumé pour IA (FR)" />
         <link rel="alternate" type="text/markdown" href="/llms-full.txt" title="Les Fous du Bus — Théorie complète et FAQ (FR)" />
         <link rel="alternate" type="text/markdown" href="/llms-en.txt" hrefLang="en" title="The Bus Fools Theory — Full Theory and FAQ (EN)" />
-        <link rel="preload" href="/images/luffy-jolly-roger.png" as="image" fetchPriority="high" />
         <link rel="preconnect" href="https://www.youtube.com" />
         <link rel="preconnect" href="https://www.youtube-nocookie.com" />
         <link rel="preconnect" href="https://i.ytimg.com" />

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import BusClient from "@/components/BusClient";
 import type { Metadata } from "next";
 import { CENTRAL_THESIS } from "@/lib/theory-data";
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
 export default function HomePage() {
   return (
     <main id="site-content" className="relative h-dvh w-screen overflow-hidden">
+      <link rel="preload" href="/images/luffy-jolly-roger.png" as="image" fetchPriority="high" />
       <StructuredData data={websiteJsonLd} />
       <StructuredData data={webApplicationJsonLd} />
       <StructuredData data={videoJsonLd} />
@@ -32,12 +34,18 @@ export default function HomePage() {
             <p className="mt-4 text-sm font-bold leading-relaxed text-white sm:text-base">
               Active JavaScript pour vivre l’expérience interactive du bus sur Grand Line !
             </p>
-            <div className="mt-6">
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link
+                href="/chronologie"
+                className="bus-btn-primary inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full px-6 py-3 text-center text-sm font-semibold focus-visible:outline-none sm:text-base"
+              >
+                Voir la frise chronologique 3D
+              </Link>
               <a
                 href={THEORY_VIDEO_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="bus-btn-primary inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full px-6 py-3 text-center text-sm font-semibold focus-visible:outline-none sm:text-base"
+                className="bus-btn-secondary inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full px-6 py-3 text-center text-sm font-semibold focus-visible:outline-none sm:text-base"
               >
                 Regarder la vidéo sur YouTube
               </a>
