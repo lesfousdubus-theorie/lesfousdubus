@@ -135,13 +135,13 @@ export function createSpace(viewport: Vector2, bundle: ChronologieBundle) {
   const paths = orderedReturns.map(({ link, fromEv, toEv }, index) => {
     const points = curves[index];
     const color = link.color;
-    const stroke = lightPath(points, viewport, color, { thickness: 1.4, radius: 9, opacity: 0.65 });
+    const stroke = lightPath(points, viewport, color, { thickness: 2.05, radius: 12, opacity: 0.82 });
     const middle = arrowPlacement(curves, index);
     const tangent = points[middle + 1].clone().sub(points[middle - 1]);
     const arrow = arrowHead(points[middle], tangent, color);
-    arrow.scale.setScalar(1.02);
+    arrow.scale.setScalar(1.42);
     scene.add(stroke, arrow);
-    return { link, fromEv, toEv, points, stroke, arrow, strength: 0.65, screen: points.map(() => new Vector3()) };
+    return { link, fromEv, toEv, points, stroke, arrow, strength: 0.82, screen: points.map(() => new Vector3()) };
   });
 
   const axisPoints = Array.from(
@@ -388,13 +388,14 @@ export function createSpace(viewport: Vector2, bundle: ChronologieBundle) {
     anchors.material.uniforms.pixelRatio.value = ratio * (narrow ? 0.77 : 1);
     for (const path of paths) {
       const selected = focus?.trip?.route === path.link;
-      const emphasis = selected ? 1.25 : focus?.isLinked ? 0.16 : 0.65;
+      const emphasis = selected ? 1.25 : focus?.isLinked ? 0.13 : 0.82;
       path.strength += (emphasis - path.strength) * smoothing;
       const uniforms = path.stroke.material.uniforms;
       uniforms.opacity.value = path.strength;
-      uniforms.radius.value = selected ? 15 : 9;
-      uniforms.thickness.value = selected ? (narrow ? 2.8 : 3.5) : narrow ? 1.1 : 1.4;
-      path.arrow.material.opacity = selected ? 1 : Math.min(0.82, path.strength * 1.15);
+      uniforms.radius.value = selected ? 19 : 12;
+      uniforms.thickness.value = selected ? (narrow ? 3.2 : 4.2) : narrow ? 1.45 : 2.05;
+      path.arrow.scale.setScalar(1.42 + Math.max(0, path.strength - 0.82) * 0.78);
+      path.arrow.material.opacity = selected ? 1 : Math.min(0.96, path.strength * 1.15);
     }
     const partner = focus && partnerOf(focus);
     for (const { event, ring, outer } of rings) {

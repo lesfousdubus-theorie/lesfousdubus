@@ -3,13 +3,13 @@
     {
       "from": "depart_zunesha",
       "to": "zunesha",
-      "color": "#7eb8ff",
+      "color": "#d68c54",
       "name": "Zunesha"
     },
     {
       "from": "depart_lili",
       "to": "lili_ragnir",
-      "color": "#ff70a6",
+      "color": "#ff5ca0",
       "name": "Lili",
       "label": "Départ de Lili · Nidhogg · Ragnir",
       "companions": [
@@ -28,7 +28,7 @@
     {
       "from": "depart_toki",
       "to": "toki_fruit",
-      "color": "#7088ff",
+      "color": "#7a84ff",
       "name": "Fruit de Toki",
       "label": "Le fruit de Toki",
       "shareDepartureWith": "depart_fdd"
@@ -36,7 +36,7 @@
     {
       "from": "depart_poneglyphes",
       "to": "poneglyphes_lili",
-      "color": "#52e695",
+      "color": "#ff9f24",
       "name": "Ponéglyphes",
       "label": "Les Ponéglyphes · Le D. · Les légendes",
       "companions": [
@@ -55,13 +55,13 @@
     {
       "from": "depart_lettres",
       "to": "lettres_lili",
-      "color": "#f06ee6",
+      "color": "#e86bff",
       "name": "Les lettres de Lili"
     },
     {
       "from": "depart_harley",
       "to": "harley_usopp",
-      "color": "#82ea73",
+      "color": "#a4eb46",
       "name": "Le Harley",
       "label": "Le Harley",
       "shareDepartureWith": "depart_livre_all_blue"
@@ -69,7 +69,7 @@
     {
       "from": "depart_ryuma",
       "to": "ryuma",
-      "color": "#2ce082",
+      "color": "#20e076",
       "name": "Zoro (Ryuma)",
       "label": "Zoro (Ryuma)",
       "consequences": [
@@ -82,7 +82,7 @@
     {
       "from": "depart_emeth",
       "to": "emeth",
-      "color": "#f5a638",
+      "color": "#d2e4f8",
       "name": "Emeth",
       "label": "Emeth, le chapeau et le nœud",
       "companions": [
@@ -101,7 +101,7 @@
     {
       "from": "depart_uranus_retour",
       "to": "uranus_retour",
-      "color": "#38c8ff",
+      "color": "#38d8ff",
       "name": "Uranus",
       "label": "Les trois arches",
       "companions": [
@@ -120,13 +120,13 @@
     {
       "from": "depart_chapeau_paille",
       "to": "chapeau_paille",
-      "color": "#ffea8a",
+      "color": "#fff29e",
       "name": "Le chapeau de paille"
     },
     {
       "from": "depart_fdd",
       "to": "fruits_demon",
-      "color": "#9f75ff",
+      "color": "#ba5eff",
       "name": "Fruits du démon",
       "label": "Les fruits du démon et leur encyclopédie",
       "companions": [
@@ -140,7 +140,7 @@
     {
       "from": "depart_one_piece_depot",
       "to": "one_piece_depot",
-      "color": "#ffd13b",
+      "color": "#ffd624",
       "name": "Le One Piece",
       "label": "Le One Piece",
       "consequences": [
@@ -153,13 +153,13 @@
     {
       "from": "depart_livre_all_blue",
       "to": "livre_all_blue",
-      "color": "#3b8dff",
+      "color": "#1e7dff",
       "name": "Livre d’All Blue"
     },
     {
       "from": "depart_brag_men",
       "to": "brag_men",
-      "color": "#b5eb6e",
+      "color": "#ff8896",
       "name": "Brag Men",
       "label": "Brag Men · Sora et Law",
       "companions": [

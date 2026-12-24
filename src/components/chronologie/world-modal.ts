@@ -45,6 +45,27 @@ function createSvgIcon(pathData: string) {
   return svg;
 }
 
+function createYouTubeBadge() {
+  const ns = "http://www.w3.org/2000/svg";
+  const badge = document.createElement("span");
+  badge.className = "yt-badge";
+  badge.setAttribute("aria-hidden", "true");
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 28 20");
+  const bg = document.createElementNS(ns, "path");
+  bg.setAttribute("class", "yt-bg");
+  bg.setAttribute(
+    "d",
+    "M27.4 3.1A3.5 3.5 0 0 0 24.9.6C22.7 0 14 0 14 0S5.3 0 3.1.6A3.5 3.5 0 0 0 .6 3.1C0 5.3 0 10 0 10s0 4.7.6 6.9a3.5 3.5 0 0 0 2.5 2.5C5.3 20 14 20 14 20s8.7 0 10.9-.6a3.5 3.5 0 0 0 2.5-2.5C28 14.7 28 10 28 10s0-4.7-.6-6.9Z",
+  );
+  const play = document.createElementNS(ns, "path");
+  play.setAttribute("class", "yt-play");
+  play.setAttribute("d", "M11.2 14.3 18.5 10l-7.3-4.3v8.6Z");
+  svg.append(bg, play);
+  badge.append(svg);
+  return badge;
+}
+
 const MIN_SCALE = 1;
 const MAX_SCALE = 7;
 const CLICK_ZOOM_SCALE = 2.4;
@@ -94,6 +115,29 @@ export function createWorldModal(scope: HTMLElement, locale: Locale = "fr") {
   actions.append(closeBtn);
   bar.append(tabs, actions);
 
+  const videoCard = document.createElement("a");
+  videoCard.className = "world-video-card";
+  videoCard.target = "_blank";
+  videoCard.rel = "noopener noreferrer";
+  videoCard.title = ui.videoTitleAttr;
+  videoCard.hidden = true;
+
+  const videoThumb = document.createElement("span");
+  videoThumb.className = "video-thumb";
+  const videoImg = document.createElement("img");
+  videoImg.alt = "";
+  videoImg.decoding = "async";
+  videoThumb.append(videoImg, createYouTubeBadge());
+
+  const videoCompactIcon = createYouTubeBadge();
+  videoCompactIcon.className = "world-video-compact-icon";
+
+  const videoTitle = document.createElement("span");
+  videoTitle.className = "video-title";
+  videoTitle.textContent = ui.worldVideoCaption;
+
+  videoCard.append(videoThumb, videoCompactIcon, videoTitle);
+
   const body = document.createElement("div");
   body.className = "world-modal-body";
 
@@ -114,7 +158,7 @@ export function createWorldModal(scope: HTMLElement, locale: Locale = "fr") {
   stage.append(baseCanvas, loader);
   viewport.append(stage);
   body.append(viewport);
-  shell.append(bar, body);
+  shell.append(bar, videoCard, body);
   dialog.append(shell);
   scope.append(dialog);
 
@@ -446,6 +490,17 @@ export function createWorldModal(scope: HTMLElement, locale: Locale = "fr") {
       btn.setAttribute("aria-selected", String(active));
       btn.classList.toggle("active", active);
     });
+    if (world.videoUrl && world.videoThumb) {
+      videoCard.href = world.videoUrl;
+      if (videoImg.dataset.src !== world.videoThumb) {
+        videoImg.dataset.src = world.videoThumb;
+        videoImg.src = world.videoThumb;
+      }
+      videoCard.setAttribute("aria-label", `${ui.worldVideoAriaPrefix} ${world.title}`);
+      videoCard.hidden = false;
+    } else {
+      videoCard.hidden = true;
+    }
     void renderWorld(world);
   }
 
@@ -480,7 +535,7 @@ export function createWorldModal(scope: HTMLElement, locale: Locale = "fr") {
 
   const onDialogPointerDown = (e: PointerEvent) => {
     const target = e.target as HTMLElement | null;
-    downOutside = !target?.closest(".world-stage, .world-modal-bar");
+    downOutside = !target?.closest(".world-stage, .world-modal-bar, .world-video-card");
   };
   dialog.addEventListener("pointerdown", onDialogPointerDown, { capture: true });
 
@@ -606,7 +661,7 @@ export function createWorldModal(scope: HTMLElement, locale: Locale = "fr") {
     gestureHappened = false;
     if (!shouldClose) return;
     const target = e.target as HTMLElement | null;
-    if (!target?.closest(".world-stage, .world-modal-bar")) {
+    if (!target?.closest(".world-stage, .world-modal-bar, .world-video-card")) {
       dialog.close();
     }
   };

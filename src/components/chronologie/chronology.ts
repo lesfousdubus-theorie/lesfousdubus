@@ -229,7 +229,7 @@ function buildChronologie(locale: Locale): ChronologieBundle {
         : yearToX(event.year);
     if (!Number.isFinite(x)) throw new Error(`Repère manquant pour ${event.id} (${rawDate})`);
     const portal = localizedPortalStages.find((stage) => stage.date === rawDate);
-    const color = trip?.route.color ?? (event.imuError ? "#ff4757" : period.color);
+    const color = trip?.route.color ?? (event.imuError ? "#ff3040" : period.color);
     return {
       ...event,
       title: tr?.title ?? event.title,

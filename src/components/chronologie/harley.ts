@@ -23,12 +23,16 @@ export type HarleyWorldInfo = {
   title: string;
   color: string;
   pdf: string;
+  videoUrl?: string;
+  videoThumb?: string;
 };
 
 const baseHarleyWorlds: readonly {
   id: HarleyWorldInfo["id"];
   color: string;
   pdf: string;
+  videoUrl?: string;
+  videoThumb?: string;
 }[] = [
   {
     id: "premier_monde",
@@ -39,6 +43,8 @@ const baseHarleyWorlds: readonly {
     id: "deuxieme_monde",
     color: "#38b6ff",
     pdf: "/chronologie/pdfs/harley_deuxieme_monde.pdf",
+    videoUrl: "https://youtu.be/k74TyqPum0U",
+    videoThumb: "/chronologie/images/video_deuxieme_monde_yt.webp",
   },
   {
     id: "troisieme_monde",

@@ -40,8 +40,8 @@ const stroke = `
     float width = thickness * .5;
     float line = 1. - smoothstep(max(.0, width - .53), width + .53, x);
     float halo = .22 * exp(-x * .27) + .11 * exp(-x * .105);
-    if (radius < 10.) halo *= .24;
-    vec3 rgb = mix(tint, vec3(1.), .13 * line);
+    if (radius < 14.) halo *= .42;
+    vec3 rgb = mix(tint, vec3(1.), .11 * line);
     float glow = halo * (1. - smoothstep(.66, 1., across));
     gl_FragColor = vec4(rgb, opacity * min(1., line * .9 + glow));
   }
