@@ -889,7 +889,6 @@
   z-index: 5;
   opacity: 1;
   pointer-events: auto;
-  box-shadow: var(--card-shadow, inset 0 0 12px #c4deff2e, 0 18px 46px #000a24cc);
   transform: translate(-50%, -50%) translate3d(0, 0, 0) rotateY(0deg) scale(1);
 }
 
@@ -898,8 +897,7 @@
   opacity: 0.42;
   pointer-events: auto;
   cursor: pointer;
-  overflow: hidden;
-  box-shadow: 0 12px 28px #000a2488;
+  scrollbar-width: none;
   transform: translate(-50%, -50%) translate3d(calc(-1 * var(--peek)), 0, -210px) rotateY(28deg) scale(0.82);
 }
 
@@ -908,8 +906,7 @@
   opacity: 0.42;
   pointer-events: auto;
   cursor: pointer;
-  overflow: hidden;
-  box-shadow: 0 12px 28px #000a2488;
+  scrollbar-width: none;
   transform: translate(-50%, -50%) translate3d(var(--peek), 0, -210px) rotateY(-28deg) scale(0.82);
 }
 
@@ -924,8 +921,7 @@
   z-index: 1;
   opacity: 0;
   pointer-events: none;
-  overflow: hidden;
-  box-shadow: none;
+  scrollbar-width: none;
   transform: translate(-50%, -50%) translate3d(calc(-1.82 * var(--peek)), 0, -390px) rotateY(42deg) scale(0.64);
 }
 
@@ -933,9 +929,16 @@
   z-index: 1;
   opacity: 0;
   pointer-events: none;
-  overflow: hidden;
-  box-shadow: none;
+  scrollbar-width: none;
   transform: translate(-50%, -50%) translate3d(calc(1.82 * var(--peek)), 0, -390px) rotateY(-42deg) scale(0.64);
+}
+
+.chronologie-root .detail-card:not([data-slot="0"])::-webkit-scrollbar {
+  display: none;
+}
+
+.chronologie-root .detail-card:not([data-slot="0"]) > * {
+  pointer-events: none;
 }
 
 .chronologie-root .detail-card:not([data-slot="0"]) .detail-close {
@@ -1003,6 +1006,7 @@
   border: 1px solid #b9dfff88;
   background: #081b3cf2;
   box-shadow: inset 0 1px 2px #c2e6ff33, 0 8px 24px #000a24cc;
+  touch-action: manipulation;
 }
 
 .chronologie-root .dialog-arrow svg {
@@ -1030,10 +1034,55 @@
   opacity: 0.22;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (hover: none) and (pointer: coarse) and (max-width: 960px) {
+  .chronologie-root.detail-open .chrono-world,
+  .chronologie-root.detail-open .inline-cards-layer,
+  .chronologie-root.detail-open .chrono-nav,
+  .chronologie-root.detail-open .video-card,
+  .chronologie-root.detail-open .back-link,
+  .chronologie-root.detail-open .chrono-header {
+    visibility: hidden;
+  }
+  .chronologie-root dialog.chrono-dialog::backdrop {
+    background: radial-gradient(ellipse at 50% 45%, #07193a, #010715 78%);
+  }
   .chronologie-root .detail-stage {
     --card-w: min(520px, calc(100vw - 108px));
-    --peek: 78vw;
+    --peek: calc(var(--card-w) + 18px);
+    perspective: none;
+  }
+  .chronologie-root .detail-card {
+    border-radius: 26px;
+    box-shadow: 0 10px 24px #000a2499;
+    transition:
+      transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .chronologie-root dialog .picture {
+    border-radius: calc(26px - var(--inset));
+  }
+  .chronologie-root .detail-card .picture-bg {
+    filter: none;
+    opacity: 0.22;
+  }
+  .chronologie-root .detail-card[data-slot="0"] {
+    transform: translate3d(-50%, -50%, 0) scale(1);
+  }
+  .chronologie-root .detail-card[data-slot="-1"] {
+    opacity: 0.36;
+    transform: translate3d(calc(-50% - var(--peek)), -50%, 0) scale(0.9);
+  }
+  .chronologie-root .detail-card[data-slot="1"] {
+    opacity: 0.36;
+    transform: translate3d(calc(-50% + var(--peek)), -50%, 0) scale(0.9);
+  }
+  .chronologie-root .detail-card[data-slot="-2"] {
+    opacity: 0;
+    transform: translate3d(calc(-50% - 2 * var(--peek)), -50%, 0) scale(0.84);
+  }
+  .chronologie-root .detail-card[data-slot="2"] {
+    opacity: 0;
+    transform: translate3d(calc(-50% + 2 * var(--peek)), -50%, 0) scale(0.84);
   }
   .chronologie-root dialog button.dialog-arrow {
     width: 42px;

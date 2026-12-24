@@ -295,7 +295,7 @@ export function createSpace(viewport: Vector2) {
       const tZ = -ray.origin.z / ray.direction.z;
       if (tZ > 0.2 && tZ < bestT) {
         planeHit.copy(ray.origin).addScaledVector(ray.direction, tZ);
-        if (planeHit.y >= -0.6 && planeHit.y <= 16 && planeHit.x >= leftEnd - 12 && planeHit.x <= rightEnd + 12) {
+        if (planeHit.y >= -0.6 && planeHit.y <= 24 && planeHit.x >= leftEnd - 12 && planeHit.x <= rightEnd + 12) {
           bestT = tZ;
           out.copy(planeHit);
         }
@@ -380,12 +380,11 @@ export function createSpace(viewport: Vector2) {
     hover: TimelineEvent | undefined,
     selection: TimelineEvent | undefined,
     positions: Vector3[],
-    camera: PerspectiveCamera,
     smoothing: number,
   ) {
     const focus = selection ?? hover;
     labels.update(smoothing);
-    harley.update(positions, camera, viewport, smoothing);
+    harley.update(positions, smoothing);
     const narrow = Math.min(viewport.x, viewport.y) < 550;
     dust.material.uniforms.seconds.value = seconds;
     dust.material.uniforms.pixelRatio.value = ratio;

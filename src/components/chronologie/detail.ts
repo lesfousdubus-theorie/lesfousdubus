@@ -102,6 +102,8 @@ function createStory(root: HTMLElement, navigate: (event: TimelineEvent) => void
 }
 
 function resetSwap(root: HTMLElement) {
+  if (!root.dataset.swapping) return;
+  delete root.dataset.swapping;
   root.dataset.swapToken = String(Number(root.dataset.swapToken || "0") + 1);
   root.classList.remove("morph-height");
   root.style.height = "";
@@ -124,6 +126,7 @@ function animateTabSwap(
   }
   const token = String(Number(root.dataset.swapToken || "0") + 1);
   root.dataset.swapToken = token;
+  root.dataset.swapping = "1";
   const startHeight = root.getBoundingClientRect().height;
   root.classList.remove("morph-height");
   root.style.height = `${startHeight}px`;
@@ -154,6 +157,7 @@ function animateTabSwap(
     });
     window.setTimeout(() => {
       if (root.dataset.swapToken !== token) return;
+      delete root.dataset.swapping;
       root.classList.remove("morph-height");
       root.style.height = "";
       root.style.overflow = "";
@@ -534,12 +538,8 @@ export function createDetail(scope: HTMLElement) {
     entry.fill(event);
     entry.el.style.setProperty("--event-color", event.color);
     entry.el.style.borderColor = event.isLinked ? `${event.color}aa` : "";
-    entry.el.style.setProperty(
-      "--card-shadow",
-      event.isLinked ? `inset 0 0 16px ${event.color}36, 0 0 38px ${event.color}3a, 0 18px 46px #000a24cc` : "",
-    );
     entry.progress.style.setProperty("--portion", `${((eventIndex + 1) / events.length) * 100}%`);
-    entry.el.scrollTop = 0;
+    if (entry.el.scrollTop !== 0) entry.el.scrollTop = 0;
   }
 
   function warmAround(centerIndex: number) {
@@ -556,6 +556,10 @@ export function createDetail(scope: HTMLElement) {
       void entry.el.offsetWidth;
       entry.el.classList.remove("no-transition");
     } else {
+      if (entry.el.classList.contains("no-transition")) {
+        void entry.el.offsetWidth;
+        entry.el.classList.remove("no-transition");
+      }
       entry.el.dataset.slot = String(entry.slot);
     }
     entry.el.toggleAttribute("aria-hidden", entry.slot !== 0 || Boolean(entry.el.hidden));
@@ -569,6 +573,7 @@ export function createDetail(scope: HTMLElement) {
   }
 
   function layoutAll(targetIndex: number) {
+    cancelPendingRecycle();
     index = targetIndex;
     const orderedSlots = [-2, -1, 0, 1, 2];
     pool.forEach((entry, i) => {
@@ -581,22 +586,35 @@ export function createDetail(scope: HTMLElement) {
     updateControls();
   }
 
+  let recycleTimer: number | null = null;
+  function cancelPendingRecycle() {
+    if (recycleTimer !== null) {
+      window.clearTimeout(recycleTimer);
+      recycleTimer = null;
+    }
+  }
+
   function step(delta: -1 | 1) {
     const nextIndex = index + delta;
     if (nextIndex < 0 || nextIndex >= events.length) return;
+    cancelPendingRecycle();
     index = nextIndex;
-    let recycled: { entry: SlotCard; targetIndex: number } | undefined;
+    let recycled: { entry: SlotCard; targetIndex: number; targetSlot: number } | undefined;
     for (const entry of pool) {
       resetSwap(entry.el);
       const nextSlot = entry.slot - delta;
       if (nextSlot < -2) {
         entry.slot = 2;
-        syncSlotAttr(entry, true);
-        recycled = { entry, targetIndex: index + 2 };
+        entry.el.classList.add("no-transition");
+        entry.el.dataset.slot = "2";
+        entry.el.setAttribute("aria-hidden", "true");
+        recycled = { entry, targetIndex: index + 2, targetSlot: 2 };
       } else if (nextSlot > 2) {
         entry.slot = -2;
-        syncSlotAttr(entry, true);
-        recycled = { entry, targetIndex: index - 2 };
+        entry.el.classList.add("no-transition");
+        entry.el.dataset.slot = "-2";
+        entry.el.setAttribute("aria-hidden", "true");
+        recycled = { entry, targetIndex: index - 2, targetSlot: -2 };
       } else {
         entry.slot = nextSlot;
         if (entry.eventIndex !== index + entry.slot) populate(entry, index + entry.slot);
@@ -604,12 +622,14 @@ export function createDetail(scope: HTMLElement) {
       }
     }
     if (recycled) {
-      const { entry, targetIndex } = recycled;
-      requestAnimationFrame(() => {
-        if (entry.slot === (delta > 0 ? 2 : -2) && index === nextIndex) {
+      const { entry, targetIndex, targetSlot } = recycled;
+      recycleTimer = window.setTimeout(() => {
+        recycleTimer = null;
+        if (entry.slot === targetSlot && index === nextIndex) {
           populate(entry, targetIndex);
+          entry.el.classList.remove("no-transition");
         }
-      });
+      }, 90);
     }
     warmAround(index);
     updateControls();
@@ -618,6 +638,7 @@ export function createDetail(scope: HTMLElement) {
   function swapTab(event: TimelineEvent) {
     const center = pool.find((entry) => entry.slot === 0);
     if (!center) return;
+    cancelPendingRecycle();
     index = event.index;
     for (const choice of center.el.querySelectorAll<HTMLButtonElement>(".traveller")) {
       choice.setAttribute("aria-pressed", String(choice.dataset.member === event.id));
@@ -630,6 +651,7 @@ export function createDetail(scope: HTMLElement) {
           syncSlotAttr(entry, true);
         }
       }
+      warmAround(index);
       updateControls();
     });
   }
@@ -680,6 +702,7 @@ export function createDetail(scope: HTMLElement) {
   dialog.addEventListener("click", onDialogClick);
 
   function dispose() {
+    cancelPendingRecycle();
     dialog.removeEventListener("keydown", onKeyDown);
     dialog.removeEventListener("click", onDialogClick);
     stage.removeEventListener("touchstart", onTouchStart);

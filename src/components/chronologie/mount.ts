@@ -46,7 +46,7 @@ export function mountChronologie(scope: HTMLElement): () => void {
   controls.panSpeed = 0.9;
   controls.minPolarAngle = 0.045;
   controls.maxPolarAngle = Math.PI / 2 - 0.105;
-  controls.minDistance = 0.45;
+  controls.minDistance = 1.2;
   controls.maxDistance = 200;
   controls.maxTargetRadius = 110;
   controls.listenToKeyEvents(world);
@@ -91,12 +91,27 @@ export function mountChronologie(scope: HTMLElement): () => void {
     dirty = true;
   }
 
+  function stopLoop() {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  }
+
+  function startLoop() {
+    if (disposed || rafId || detail.dialog.open || worldModal.dialog.open) return;
+    last = performance.now();
+    rafId = requestAnimationFrame(render);
+  }
+
   function openDetail(event: TimelineEvent) {
     cancelResetAnim();
     hover = undefined;
     hoveredWorld = undefined;
     zoomTarget = 0;
     controls.enabled = false;
+    stopLoop();
+    scope.classList.add("detail-open");
     detail.open(event);
   }
 
@@ -107,6 +122,7 @@ export function mountChronologie(scope: HTMLElement): () => void {
     hoveredWorld = undefined;
     zoomTarget = 0;
     controls.enabled = false;
+    stopLoop();
     worldModal.open(info);
   }
 
@@ -210,7 +226,7 @@ export function mountChronologie(scope: HTMLElement): () => void {
     if (layoutChanged) {
       inline.update(selection, viewport.x, viewport.y, viewport.y - 12);
     }
-    space.update(motion.matches ? -1 : now / 1000, renderer.getPixelRatio(), hover, selected, markers.positions, camera, smoothing);
+    space.update(motion.matches ? -1 : now / 1000, renderer.getPixelRatio(), hover, selected, markers.positions, smoothing);
     renderer.clear();
     renderer.render(space.scene, camera);
     markers.renderLeaders(renderer, camera);
@@ -325,8 +341,11 @@ export function mountChronologie(scope: HTMLElement): () => void {
   document.addEventListener("fullscreenchange", onFullscreenChange);
 
   const onDialogClose = () => {
+    scope.classList.remove("detail-open");
     controls.enabled = true;
     dirty = true;
+    drawFrame(performance.now());
+    startLoop();
   };
   detail.dialog.addEventListener("close", onDialogClose);
   worldModal.dialog.addEventListener("close", onDialogClose);
@@ -435,16 +454,17 @@ export function mountChronologie(scope: HTMLElement): () => void {
   controls.addEventListener("start", onControlsStart);
 
   function render(now: number) {
-    if (disposed) return;
-    rafId = requestAnimationFrame(render);
+    rafId = 0;
+    if (disposed || detail.dialog.open || worldModal.dialog.open) return;
     drawFrame(now);
+    rafId = requestAnimationFrame(render);
   }
 
   resize();
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(world);
   document.fonts.ready.then(resize).catch(() => undefined);
-  rafId = requestAnimationFrame(render);
+  startLoop();
 
   return () => {
     disposed = true;

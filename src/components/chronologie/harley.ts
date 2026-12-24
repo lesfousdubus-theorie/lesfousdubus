@@ -141,7 +141,6 @@ export function harleyCurtains() {
   const portal = heading("PORTE TEMPORELLE", "#ffdf7a", 1.9, portalStart, portalEnd);
   const zoroPortal = heading("PORTE\nTEMPORELLE", "#ffdf7a", 1.6, zoroStart, zoroEnd);
 
-  const viewPosition = new Vector3();
   const corner = new Vector3();
   const ndc = new Vector2();
   const ray = new Raycaster();
@@ -194,8 +193,7 @@ export function harleyCurtains() {
     return best?.worldInfo;
   }
 
-  function update(positions: Vector3[], camera: PerspectiveCamera, viewport: Vector2, smoothing: number) {
-    const focalLength = 0.5 * viewport.y * camera.projectionMatrix.elements[5];
+  function update(positions: Vector3[], smoothing: number) {
     let portalDesired = 2.8;
     let zoroDesired = 2.8;
     const shellTop = (event: (typeof events)[number], position: Vector3) => {
@@ -241,16 +239,7 @@ export function harleyCurtains() {
         label.mesh.rotation.x = 0;
         const labelOffset = world.group === "harley" ? 0.76 : 0.8;
         label.mesh.position.set(centre, height + labelOffset, -0.32);
-        const depth = -viewPosition.copy(label.mesh.position).applyMatrix4(camera.matrixWorldInverse).z;
-        const labelScale = MathUtils.clamp(
-          Math.min(
-            (width * 0.94) / label.width,
-            (240 * depth) / (label.width * focalLength),
-            (46 * depth) / (label.height * focalLength),
-          ),
-          0.001,
-          1,
-        );
+        const labelScale = MathUtils.clamp((width * 0.94) / label.width, 0.001, 1);
         label.mesh.scale.setScalar(labelScale);
       }
     });
@@ -260,18 +249,7 @@ export function harleyCurtains() {
       bar.rotation.x = 0;
       bar.position.set(centre, level, -0.32);
       title.mesh.rotation.x = 0;
-      const probeLevel = level + title.height * 0.4 + 0.12;
-      viewPosition.set(centre, probeLevel, -0.32);
-      const depth = -viewPosition.applyMatrix4(camera.matrixWorldInverse).z;
-      const scale = MathUtils.clamp(
-        Math.min(
-          (width * 0.98) / title.width,
-          (260 * depth) / (title.width * focalLength),
-          (64 * depth) / (title.height * focalLength),
-        ),
-        0.001,
-        1,
-      );
+      const scale = MathUtils.clamp((width * 0.98) / title.width, 0.001, 1);
       const titleLevel = level + (title.height * scale) / 2 + 0.16;
       title.mesh.position.set(centre, titleLevel, -0.32);
       title.mesh.scale.setScalar(scale);

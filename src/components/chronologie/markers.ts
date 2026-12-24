@@ -118,7 +118,6 @@ export function createMarkers(scope: HTMLElement, viewport: Vector2, glass: Glas
 
   function layout(camera: PerspectiveCamera, zoom: number) {
     const { x: w, y: h } = viewport;
-    const compact = Math.min(w, h) < 580;
     const focal = 0.5 * h * camera.projectionMatrix.elements[5];
     const occupied: Box[] = [];
 
@@ -131,8 +130,7 @@ export function createMarkers(scope: HTMLElement, viewport: Vector2, glass: Glas
       marker.depth = -viewPoint.copy(mesh.position).applyMatrix4(camera.matrixWorldInverse).z;
       marker.x = centre.x;
       marker.y = centre.y;
-      const maxPixels = Math.min(compact ? 260 : 420, w * 0.52, h * 0.48, (h * 0.74) / marker.aspect);
-      marker.worldWidth = Math.min(rails.width, (maxPixels * Math.max(0.001, marker.depth)) / focal);
+      marker.worldWidth = rails.width;
       marker.width = (marker.worldWidth * focal) / Math.max(0.001, marker.depth);
       marker.height = marker.width * marker.aspect;
       marker.reach = direction.set(centre.x - screen.x, centre.y - screen.y).length();
