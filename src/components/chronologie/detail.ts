@@ -12,7 +12,7 @@ function warmImage(src: string) {
 }
 
 function createStory(root: HTMLElement, navigate: (event: TimelineEvent) => void, bundle: ChronologieBundle) {
-  const { eventById, imuErrorLabel } = bundle;
+  const { eventById } = bundle;
   const image = root.querySelector<HTMLImageElement>(".picture-fg") ?? root.querySelector("img")!;
   const backdrop = root.querySelector<HTMLImageElement>(".picture-bg");
   image.decoding = "async";
@@ -20,13 +20,6 @@ function createStory(root: HTMLElement, navigate: (event: TimelineEvent) => void
   const title = root.querySelector("h2")!;
   const date = root.querySelector<HTMLElement>(".event-date")!;
   const description = root.querySelector("p")!;
-  const correction = document.createElement("div");
-  const label = document.createElement("span");
-  const identity = document.createElement("strong");
-  correction.className = "imu-error";
-  label.textContent = imuErrorLabel;
-  correction.append(label, identity);
-  description.before(correction);
   const travellers = root.querySelector<HTMLElement>(".travellers")!;
   let group: NonNullable<TimelineEvent["trip"]>["members"] | undefined;
 
@@ -64,8 +57,6 @@ function createStory(root: HTMLElement, navigate: (event: TimelineEvent) => void
     const [stage, subtitle] = event.date.split(" : ");
     date.textContent = `${event.period.label} · ${subtitle === event.title ? stage : event.date.replace(" : ", " · ")}`;
     date.style.color = event.color;
-    correction.hidden = !event.imuError;
-    identity.textContent = event.imuError ?? "";
     description.textContent = event.text;
 
     const members = event.trip?.members;
@@ -119,7 +110,7 @@ function animateTabSwap(
   swap: () => void,
   onMeasure?: (endHeight: number) => void,
 ) {
-  const parts = Array.from(root.querySelectorAll<HTMLElement>(".picture img, .event-date, h2, .imu-error, .story > p"));
+  const parts = Array.from(root.querySelectorAll<HTMLElement>(".picture img, .event-date, h2, .story > p"));
   if (reducedMotion.matches || parts.length === 0) {
     resetSwap(root);
     swap();
@@ -325,7 +316,6 @@ function createPanel(
   story.addEventListener("scroll", showScrollHint, { passive: true });
   const observer = new ResizeObserver(showScrollHint);
   observer.observe(story);
-  observer.observe(story.querySelector(".imu-error")!);
   observer.observe(story.querySelector("p")!);
 
   function hide() {
