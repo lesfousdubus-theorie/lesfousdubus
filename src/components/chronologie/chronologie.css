@@ -1276,6 +1276,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  animation: chrono-world-pop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .chronologie-root .world-viewport {
@@ -1288,37 +1289,80 @@
   touch-action: none;
 }
 
-.chronologie-root .world-image {
+.chronologie-root .world-stage {
+  position: relative;
   display: block;
-  max-width: min(calc(100vw - 28px), 88dvh);
-  max-height: calc(100dvh - 88px);
-  width: auto;
-  height: auto;
-  object-fit: contain;
-  border-radius: 16px;
-  border: 2px solid color-mix(in srgb, var(--world-color, #9cc8ff) 72%, transparent);
-  box-shadow:
-    0 0 42px color-mix(in srgb, var(--world-color, #9cc8ff) 32%, transparent),
-    0 22px 60px #00081ee6;
+  border-radius: 14px;
+  border: 0;
+  overflow: hidden;
+  background: #0a1529;
+  box-shadow: 0 22px 60px #00081ee6;
   cursor: zoom-in;
   transform-origin: center center;
   will-change: transform;
   user-select: none;
   -webkit-user-select: none;
-  animation: chrono-world-pop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.chronologie-root .world-image.smooth-zoom {
+.chronologie-root .world-stage.smooth-zoom {
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.chronologie-root dialog.world-dialog.is-zoomed .world-image {
+.chronologie-root dialog.world-dialog.is-zoomed .world-stage {
   cursor: grab;
-  animation: none;
 }
 
-.chronologie-root .world-viewport.is-dragging .world-image {
+.chronologie-root .world-viewport.is-dragging .world-stage {
   cursor: grabbing;
+}
+
+.chronologie-root .world-base-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+
+.chronologie-root .world-stage.is-ready .world-base-canvas {
+  opacity: 1;
+}
+
+.chronologie-root .world-hires-tile {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+
+.chronologie-root .world-loader {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.14s ease;
+}
+
+.chronologie-root .world-stage.is-loading .world-loader {
+  opacity: 1;
+}
+
+.chronologie-root .world-loader::after {
+  content: "";
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2.5px solid #cfe4ff33;
+  border-top-color: #e4f1ff;
+  animation: chrono-world-spin 0.75s linear infinite;
+}
+
+@keyframes chrono-world-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @keyframes chrono-world-pop {
@@ -1351,9 +1395,7 @@
   .chronologie-root .world-viewport {
     padding: 0 4px;
   }
-  .chronologie-root .world-image {
-    max-width: calc(100vw - 24px);
-    max-height: calc(100dvh - 108px);
-    border-radius: 12px;
+  .chronologie-root .world-stage {
+    border-radius: 10px;
   }
 }

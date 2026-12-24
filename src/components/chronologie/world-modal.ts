@@ -1,4 +1,37 @@
+import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from "pdfjs-dist";
 import { harleyWorlds, type HarleyWorldInfo } from "./harley";
+
+type PdfJsModule = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
+
+let pdfJsPromise: Promise<PdfJsModule> | null = null;
+function loadPdfJs(): Promise<PdfJsModule> {
+  if (!pdfJsPromise) {
+    pdfJsPromise = import("pdfjs-dist/legacy/build/pdf.mjs").then((mod) => {
+      mod.GlobalWorkerOptions.workerSrc = "/chronologie/pdf.worker.min.mjs";
+      return mod;
+    });
+  }
+  return pdfJsPromise;
+}
+
+const pdfDocCache = new Map<string, Promise<PDFDocumentProxy>>();
+const baseBitmapCache = new Map<
+  string,
+  { canvas: HTMLCanvasElement; pixelScale: number; fitPdfScale: number; baseW: number; baseH: number }
+>();
+
+function loadWorldDocument(src: string): Promise<PDFDocumentProxy> {
+  const cached = pdfDocCache.get(src);
+  if (cached) return cached;
+  const promise = loadPdfJs()
+    .then((pdfjs) => pdfjs.getDocument({ url: src }).promise)
+    .catch((err) => {
+      pdfDocCache.delete(src);
+      throw err;
+    });
+  pdfDocCache.set(src, promise);
+  return promise;
+}
 
 function createSvgIcon(pathData: string) {
   const ns = "http://www.w3.org/2000/svg";
@@ -10,19 +43,10 @@ function createSvgIcon(pathData: string) {
   return svg;
 }
 
-const warmedWorldImages = new Set<string>();
-function warmWorldImage(src: string) {
-  if (!src || warmedWorldImages.has(src)) return;
-  warmedWorldImages.add(src);
-  const img = new Image();
-  img.decoding = "async";
-  img.src = src;
-  img.decode?.().catch(() => undefined);
-}
-
 const MIN_SCALE = 1;
-const MAX_SCALE = 4.5;
-const CLICK_ZOOM_SCALE = 2.2;
+const MAX_SCALE = 7;
+const CLICK_ZOOM_SCALE = 2.4;
+const TILE_DEBOUNCE_MS = 85;
 
 export function createWorldModal(scope: HTMLElement) {
   const dialog = document.createElement("dialog");
@@ -72,43 +96,204 @@ export function createWorldModal(scope: HTMLElement) {
   const viewport = document.createElement("div");
   viewport.className = "world-viewport";
 
-  const image = document.createElement("img");
-  image.className = "world-image";
-  image.decoding = "async";
-  image.draggable = false;
+  const stage = document.createElement("div");
+  stage.className = "world-stage";
+  stage.setAttribute("role", "img");
 
-  viewport.append(image);
+  const baseCanvas = document.createElement("canvas");
+  baseCanvas.className = "world-base-canvas";
+
+  const loader = document.createElement("div");
+  loader.className = "world-loader";
+  loader.setAttribute("aria-hidden", "true");
+
+  stage.append(baseCanvas, loader);
+  viewport.append(stage);
   body.append(viewport);
   shell.append(bar, body);
   dialog.append(shell);
   scope.append(dialog);
 
   let currentIndex = 0;
+  let currentPage: PDFPageProxy | null = null;
+  let baseW = 0;
+  let baseH = 0;
+  let fitPdfScale = 1;
+  let basePixelScale = 1;
+
   let scale = 1;
   let tx = 0;
   let ty = 0;
 
+  let activeTileCanvas: HTMLCanvasElement | null = null;
+  let tileRenderTask: RenderTask | null = null;
+  let baseRenderTask: RenderTask | null = null;
+  let tileTimer: number | null = null;
+  let resizeTimer: number | null = null;
+  let renderGeneration = 0;
+
   const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+
+  function cancelTileRender() {
+    if (tileTimer !== null) {
+      window.clearTimeout(tileTimer);
+      tileTimer = null;
+    }
+    if (tileRenderTask) {
+      try {
+        tileRenderTask.cancel();
+      } catch {
+        /* ignore */
+      }
+      tileRenderTask = null;
+    }
+  }
+
+  function clearTile() {
+    cancelTileRender();
+    if (activeTileCanvas) {
+      activeTileCanvas.remove();
+      activeTileCanvas = null;
+    }
+  }
+
+  function computeStageSize(unscaledW: number, unscaledH: number) {
+    const vpW = Math.max(200, (viewport.clientWidth || window.innerWidth) - (window.innerWidth <= 720 ? 16 : 28));
+    const vpH = Math.max(200, (viewport.clientHeight || window.innerHeight) - 8);
+    const nextFitScale = Math.min(vpW / unscaledW, vpH / unscaledH);
+    return {
+      fit: nextFitScale,
+      width: unscaledW * nextFitScale,
+      height: unscaledH * nextFitScale,
+    };
+  }
+
+  function setPlaceholderSize() {
+    const { width, height } = computeStageSize(1, 1);
+    baseW = width;
+    baseH = height;
+    stage.style.width = `${width}px`;
+    stage.style.height = `${height}px`;
+  }
 
   function clampPan(nextScale: number, nextTx: number, nextTy: number) {
     if (nextScale <= 1.005) return { tx: 0, ty: 0 };
-    const baseW = image.offsetWidth || 1;
-    const baseH = image.offsetHeight || 1;
+    const w = baseW || stage.offsetWidth || 1;
+    const h = baseH || stage.offsetHeight || 1;
     const vpW = viewport.clientWidth || window.innerWidth;
     const vpH = viewport.clientHeight || window.innerHeight;
-    const maxX = Math.max(0, (baseW * nextScale - vpW) / 2 + 24);
-    const maxY = Math.max(0, (baseH * nextScale - vpH) / 2 + 24);
+    const maxX = Math.max(0, (w * nextScale - vpW) / 2 + 24);
+    const maxY = Math.max(0, (h * nextScale - vpH) / 2 + 24);
     return {
       tx: clamp(nextTx, -maxX, maxX),
       ty: clamp(nextTy, -maxY, maxY),
     };
   }
 
+  function scheduleHiResTile(delay = TILE_DEBOUNCE_MS) {
+    if (!dialog.open || !currentPage || !baseW || !baseH) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    if (scale * dpr <= basePixelScale * 1.12) {
+      clearTile();
+      return;
+    }
+    if (tileTimer !== null) window.clearTimeout(tileTimer);
+    tileTimer = window.setTimeout(() => {
+      tileTimer = null;
+      void renderHiResTile();
+    }, delay);
+  }
+
+  async function renderHiResTile() {
+    if (!dialog.open || !currentPage || scale <= 1.02 || !baseW || !baseH) return;
+    const gen = renderGeneration;
+
+    if (tileRenderTask) {
+      try {
+        tileRenderTask.cancel();
+      } catch {
+        /* ignore */
+      }
+      tileRenderTask = null;
+    }
+
+    const vpW = viewport.clientWidth || window.innerWidth;
+    const vpH = viewport.clientHeight || window.innerHeight;
+    const pad = 64;
+
+    const sx0 = clamp((-pad - vpW / 2 - tx) / scale + baseW / 2, 0, baseW);
+    const sx1 = clamp((vpW + pad - vpW / 2 - tx) / scale + baseW / 2, 0, baseW);
+    const sy0 = clamp((-pad - vpH / 2 - ty) / scale + baseH / 2, 0, baseH);
+    const sy1 = clamp((vpH + pad - vpH / 2 - ty) / scale + baseH / 2, 0, baseH);
+
+    const cssW = sx1 - sx0;
+    const cssH = sy1 - sy0;
+    if (cssW <= 2 || cssH <= 2) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const maxTilePixels = window.innerWidth < 820 ? 4_500_000 : 10_000_000;
+    let pixelScale = scale * dpr;
+    const rawPixels = cssW * pixelScale * (cssH * pixelScale);
+    if (rawPixels > maxTilePixels) {
+      pixelScale *= Math.sqrt(maxTilePixels / rawPixels);
+    }
+
+    const cropLeftPx = Math.floor(sx0 * pixelScale);
+    const cropTopPx = Math.floor(sy0 * pixelScale);
+    const cropRightPx = Math.min(Math.ceil(baseW * pixelScale), Math.ceil(sx1 * pixelScale));
+    const cropBottomPx = Math.min(Math.ceil(baseH * pixelScale), Math.ceil(sy1 * pixelScale));
+    const cropW = Math.max(1, cropRightPx - cropLeftPx);
+    const cropH = Math.max(1, cropBottomPx - cropTopPx);
+
+    const offscreen = document.createElement("canvas");
+    offscreen.className = "world-hires-tile";
+    offscreen.width = cropW;
+    offscreen.height = cropH;
+    offscreen.style.left = `${cropLeftPx / pixelScale}px`;
+    offscreen.style.top = `${cropTopPx / pixelScale}px`;
+    offscreen.style.width = `${cropW / pixelScale}px`;
+    offscreen.style.height = `${cropH / pixelScale}px`;
+
+    const pdfViewport = currentPage.getViewport({
+      scale: fitPdfScale * pixelScale,
+      offsetX: -cropLeftPx,
+      offsetY: -cropTopPx,
+    });
+
+    const task = currentPage.render({
+      canvas: offscreen,
+      viewport: pdfViewport,
+    });
+    tileRenderTask = task;
+
+    try {
+      await task.promise;
+      if (gen !== renderGeneration || tileRenderTask !== task || !dialog.open) return;
+      tileRenderTask = null;
+      const prev = activeTileCanvas;
+      stage.append(offscreen);
+      activeTileCanvas = offscreen;
+      if (prev) prev.remove();
+    } catch (err) {
+      if ((err as { name?: string })?.name !== "RenderingCancelledException") {
+        console.error(err);
+      }
+    }
+  }
+
   function applyTransform(animate = false) {
     const zoomed = scale > 1.02;
-    image.classList.toggle("smooth-zoom", animate);
-    image.style.transform = zoomed ? `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${scale.toFixed(4)})` : "";
+    stage.classList.toggle("smooth-zoom", animate);
+    stage.style.transform = zoomed
+      ? `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`
+      : "";
     dialog.classList.toggle("is-zoomed", zoomed);
+
+    if (!zoomed) {
+      clearTile();
+      return;
+    }
+    scheduleHiResTile(animate ? 240 : TILE_DEBOUNCE_MS);
   }
 
   function resetZoom(animate = false) {
@@ -139,25 +324,125 @@ export function createWorldModal(scope: HTMLElement) {
     applyTransform(animate);
   }
 
+  async function renderWorld(world: HarleyWorldInfo) {
+    renderGeneration++;
+    const gen = renderGeneration;
+    clearTile();
+    if (baseRenderTask) {
+      try {
+        baseRenderTask.cancel();
+      } catch {
+        /* ignore */
+      }
+      baseRenderTask = null;
+    }
+
+    const cachedBase = baseBitmapCache.get(world.pdf);
+    if (cachedBase) {
+      const sized = computeStageSize(
+        cachedBase.baseW / cachedBase.fitPdfScale,
+        cachedBase.baseH / cachedBase.fitPdfScale,
+      );
+      fitPdfScale = sized.fit;
+      baseW = sized.width;
+      baseH = sized.height;
+      basePixelScale = (cachedBase.canvas.width || 1) / Math.max(1, baseW);
+      stage.style.width = `${baseW}px`;
+      stage.style.height = `${baseH}px`;
+      baseCanvas.width = cachedBase.canvas.width;
+      baseCanvas.height = cachedBase.canvas.height;
+      baseCanvas.getContext("2d")?.drawImage(cachedBase.canvas, 0, 0);
+      stage.classList.remove("is-loading");
+      stage.classList.add("is-ready");
+      try {
+        const doc = await loadWorldDocument(world.pdf);
+        if (gen !== renderGeneration) return;
+        currentPage = await doc.getPage(1);
+      } catch (err) {
+        console.error(err);
+      }
+      return;
+    }
+
+    currentPage = null;
+    setPlaceholderSize();
+    stage.classList.remove("is-ready");
+    stage.classList.add("is-loading");
+
+    try {
+      const doc = await loadWorldDocument(world.pdf);
+      if (gen !== renderGeneration) return;
+      const page = await doc.getPage(1);
+      if (gen !== renderGeneration) return;
+      currentPage = page;
+
+      const unscaled = page.getViewport({ scale: 1 });
+      const sized = computeStageSize(unscaled.width, unscaled.height);
+      fitPdfScale = sized.fit;
+      baseW = sized.width;
+      baseH = sized.height;
+      stage.style.width = `${baseW}px`;
+      stage.style.height = `${baseH}px`;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      const maxBaseDim = window.innerWidth < 820 ? 1600 : 2200;
+      basePixelScale = Math.max(
+        Math.min(dpr, maxBaseDim / Math.max(baseW, baseH)),
+        Math.min(dpr * 1.35, maxBaseDim / Math.max(baseW, baseH)),
+      );
+
+      const renderW = Math.max(1, Math.round(baseW * basePixelScale));
+      const renderH = Math.max(1, Math.round(baseH * basePixelScale));
+
+      const cachedCanvas = document.createElement("canvas");
+      cachedCanvas.width = renderW;
+      cachedCanvas.height = renderH;
+
+      const pdfViewport = page.getViewport({ scale: fitPdfScale * basePixelScale });
+      const task = page.render({
+        canvas: cachedCanvas,
+        viewport: pdfViewport,
+      });
+      baseRenderTask = task;
+
+      await task.promise;
+      if (gen !== renderGeneration) return;
+      baseRenderTask = null;
+
+      baseBitmapCache.set(world.pdf, {
+        canvas: cachedCanvas,
+        pixelScale: basePixelScale,
+        fitPdfScale,
+        baseW,
+        baseH,
+      });
+
+      baseCanvas.width = renderW;
+      baseCanvas.height = renderH;
+      baseCanvas.getContext("2d")?.drawImage(cachedCanvas, 0, 0);
+      stage.classList.remove("is-loading");
+      stage.classList.add("is-ready");
+    } catch (err) {
+      if ((err as { name?: string })?.name !== "RenderingCancelledException") {
+        console.error(err);
+        stage.classList.remove("is-loading");
+      }
+    }
+  }
+
   function showIndex(idx: number) {
     currentIndex = Math.max(0, Math.min(harleyWorlds.length - 1, idx));
     const world = harleyWorlds[currentIndex];
     resetZoom(false);
     dialog.style.setProperty("--world-color", world.color);
     dialog.setAttribute("aria-label", `Explication : ${world.title}`);
-    image.alt = `Explication du ${world.title} du Harley`;
-    if (image.dataset.src !== world.image) {
-      image.dataset.src = world.image;
-      image.src = world.image;
-    }
+    stage.setAttribute("aria-label", `Explication du ${world.title} du Harley`);
     tabButtons.forEach((btn, i) => {
       const active = i === currentIndex;
       btn.setAttribute("aria-selected", String(active));
       btn.classList.toggle("active", active);
     });
-    for (const other of harleyWorlds) {
-      if (other !== world) warmWorldImage(other.image);
-    }
+    void renderWorld(world);
   }
 
   function step(delta: -1 | 1) {
@@ -167,8 +452,8 @@ export function createWorldModal(scope: HTMLElement) {
 
   function open(world: HarleyWorldInfo) {
     const idx = harleyWorlds.findIndex((item) => item.id === world.id);
-    showIndex(idx >= 0 ? idx : 0);
     if (!dialog.open) dialog.showModal();
+    showIndex(idx >= 0 ? idx : 0);
   }
 
   closeBtn.onclick = () => dialog.close();
@@ -184,25 +469,25 @@ export function createWorldModal(scope: HTMLElement) {
   viewport.addEventListener("wheel", onWheel, { passive: false });
 
   const activePointers = new Map<number, { x: number; y: number }>();
-  let dragStart: { x: number; y: number; tx: number; ty: number; moved: boolean; startedOnImage: boolean } | undefined;
+  let dragStart: { x: number; y: number; tx: number; ty: number; moved: boolean; startedOnStage: boolean } | undefined;
   let pinchStart: { dist: number; scale: number; midX: number; midY: number; tx: number; ty: number } | undefined;
   let downOutside = false;
   let gestureHappened = false;
 
   const onDialogPointerDown = (e: PointerEvent) => {
     const target = e.target as HTMLElement | null;
-    downOutside = !target?.closest(".world-image, .world-modal-bar");
+    downOutside = !target?.closest(".world-stage, .world-modal-bar");
   };
   dialog.addEventListener("pointerdown", onDialogPointerDown, { capture: true });
 
   const onPointerDown = (e: PointerEvent) => {
     if (e.button !== 0) return;
-    const startedOnImage = e.target === image;
-    if (!startedOnImage && scale <= 1.02) return;
+    const startedOnStage = stage.contains(e.target as Node | null);
+    if (!startedOnStage && scale <= 1.02) return;
     activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (activePointers.size === 1) {
       gestureHappened = false;
-      dragStart = { x: e.clientX, y: e.clientY, tx, ty, moved: false, startedOnImage };
+      dragStart = { x: e.clientX, y: e.clientY, tx, ty, moved: false, startedOnStage };
       if (scale > 1.02) {
         viewport.classList.add("is-dragging");
         viewport.setPointerCapture(e.pointerId);
@@ -274,10 +559,16 @@ export function createWorldModal(scope: HTMLElement) {
     if (!activePointers.has(e.pointerId)) return;
     activePointers.delete(e.pointerId);
     if (viewport.hasPointerCapture(e.pointerId)) viewport.releasePointerCapture(e.pointerId);
+    if (activePointers.size === 1 && pinchStart) {
+      pinchStart = undefined;
+      const [remaining] = [...activePointers.values()];
+      dragStart = { x: remaining.x, y: remaining.y, tx, ty, moved: true, startedOnStage: true };
+      return;
+    }
     if (activePointers.size < 2) pinchStart = undefined;
     if (activePointers.size === 0) {
       viewport.classList.remove("is-dragging");
-      if (dragStart && !dragStart.moved && !gestureHappened && e.type === "pointerup" && dragStart.startedOnImage) {
+      if (dragStart && !dragStart.moved && !gestureHappened && e.type === "pointerup" && dragStart.startedOnStage) {
         if (scale > 1.02) resetZoom(true);
         else zoomAt(CLICK_ZOOM_SCALE, e.clientX, e.clientY, true);
       } else if (dragStart && dragStart.moved && scale <= 1.02 && e.pointerType === "touch") {
@@ -311,18 +602,34 @@ export function createWorldModal(scope: HTMLElement) {
     gestureHappened = false;
     if (!shouldClose) return;
     const target = e.target as HTMLElement | null;
-    if (!target?.closest(".world-image, .world-modal-bar")) {
+    if (!target?.closest(".world-stage, .world-modal-bar")) {
       dialog.close();
     }
   };
   dialog.addEventListener("click", onDialogClick);
 
   const onResize = () => {
-    if (!dialog.open || scale <= 1.02) return;
-    const clamped = clampPan(scale, tx, ty);
-    tx = clamped.tx;
-    ty = clamped.ty;
-    applyTransform(false);
+    if (!dialog.open || !currentPage) return;
+    if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(() => {
+      resizeTimer = null;
+      if (!dialog.open || !currentPage) return;
+      const unscaled = currentPage.getViewport({ scale: 1 });
+      const sized = computeStageSize(unscaled.width, unscaled.height);
+      fitPdfScale = sized.fit;
+      baseW = sized.width;
+      baseH = sized.height;
+      basePixelScale = (baseCanvas.width || 1) / Math.max(1, baseW);
+      stage.style.width = `${baseW}px`;
+      stage.style.height = `${baseH}px`;
+      clearTile();
+      if (scale > 1.02) {
+        const clamped = clampPan(scale, tx, ty);
+        tx = clamped.tx;
+        ty = clamped.ty;
+        applyTransform(false);
+      }
+    }, 100);
   };
   window.addEventListener("resize", onResize);
 
@@ -333,11 +640,25 @@ export function createWorldModal(scope: HTMLElement) {
     downOutside = false;
     gestureHappened = false;
     viewport.classList.remove("is-dragging");
+    clearTile();
     resetZoom(false);
   };
   dialog.addEventListener("close", onClose);
 
   function dispose() {
+    clearTile();
+    if (resizeTimer !== null) {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = null;
+    }
+    if (baseRenderTask) {
+      try {
+        baseRenderTask.cancel();
+      } catch {
+        /* ignore */
+      }
+      baseRenderTask = null;
+    }
     window.removeEventListener("resize", onResize);
     dialog.removeEventListener("pointerdown", onDialogPointerDown, { capture: true });
     dialog.removeEventListener("keydown", onKeyDown);

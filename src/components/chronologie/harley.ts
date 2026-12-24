@@ -20,7 +20,7 @@ export type HarleyWorldInfo = {
   shortTitle: string;
   title: string;
   color: string;
-  image: string;
+  pdf: string;
 };
 
 export const harleyWorlds: HarleyWorldInfo[] = [
@@ -29,21 +29,21 @@ export const harleyWorlds: HarleyWorldInfo[] = [
     shortTitle: "1ER MONDE",
     title: "Premier Monde",
     color: "#ff5478",
-    image: "/chronologie/images/harley_premier_monde.webp",
+    pdf: "/chronologie/pdfs/harley_premier_monde.pdf",
   },
   {
     id: "deuxieme_monde",
     shortTitle: "2E MONDE",
     title: "Deuxième Monde",
     color: "#38b6ff",
-    image: "/chronologie/images/harley_deuxieme_monde.webp",
+    pdf: "/chronologie/pdfs/harley_deuxieme_monde.pdf",
   },
   {
     id: "troisieme_monde",
     shortTitle: "3E MONDE",
     title: "Troisième Monde",
     color: "#a868ff",
-    image: "/chronologie/images/harley_troisieme_monde.webp",
+    pdf: "/chronologie/pdfs/harley_troisieme_monde.pdf",
   },
 ];
 
