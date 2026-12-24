@@ -66,9 +66,6 @@ type Label = ReturnType<typeof textPlane> & {
   goal: number;
   fixed: boolean;
   z: number;
-  rows: number;
-  density: number;
-  maxSpan: number;
 };
 
 export function timelineLabels(viewport: Vector2, outerArc: Vector3[], firstArrival: number) {
@@ -81,17 +78,21 @@ export function timelineLabels(viewport: Vector2, outerArc: Vector3[], firstArri
     color: string,
     priority = 2,
     minZoom = 0,
-    { fixedZ, density = 0, maxSpan = Infinity }: { fixedZ?: number; density?: number; maxSpan?: number } = {},
+    { fixedZ, maxSpan = Infinity }: { fixedZ?: number; maxSpan?: number } = {},
   ) {
     const rows = text.split("\n").length;
-    const z = fixedZ ?? (rows > 1 ? 2.65 : 1.85);
+    const z = fixedZ ?? (rows > 1 ? 1.85 : 1.2);
     const label = textPlane(text, color, 1);
+    const worldHeight = fixedZ != null ? 1.22 : rows > 1 ? 1.28 : 0.74;
+    const scale = Math.min(worldHeight / label.height, maxSpan / label.width);
+    label.mesh.scale.set(scale, scale * 1.78, 1);
     label.mesh.rotation.order = "YXZ";
     label.mesh.rotation.x = -Math.PI / 2;
-    label.mesh.position.set(x, 0.018, z);
+    const finalZ = fixedZ != null ? z : Math.max(z, 0.5 + label.height * label.mesh.scale.y * 0.5);
+    label.mesh.position.set(x, 0.018, finalZ);
     label.mesh.renderOrder = 1;
     group.add(label.mesh);
-    labels.push({ ...label, priority, minZoom, goal: 1, fixed: fixedZ != null, z, rows, density, maxSpan });
+    labels.push({ ...label, priority, minZoom, goal: 1, fixed: fixedZ != null, z: finalZ });
   }
 
   const rulers = [
@@ -101,15 +102,15 @@ export function timelineLabels(viewport: Vector2, outerArc: Vector3[], firstArri
     { year: -1100, text: "-1100", priority: 2, minZoom: 1.2 },
     { year: -1000, text: "-1000 ans", priority: 0, minZoom: 0 },
     { year: -850, text: "Avant -800", priority: 2, minZoom: 0.9 },
-    { year: -800, text: "-800 ans", compact: "-800", priority: -2, minZoom: 0 },
-    { year: -700, text: "≈ -700 ans", compact: "-700", priority: -2, minZoom: 0 },
+    { year: -800, text: "-800 ans", priority: -2, minZoom: 0 },
+    { year: -700, text: "≈ -700 ans", priority: -2, minZoom: 0 },
     { year: -600, text: "-600", priority: 3, minZoom: 1.5 },
     { year: -500, text: "-500", priority: 3, minZoom: 1.5 },
-    { year: -400, text: "-400 ans", compact: "-400", priority: -2, minZoom: 0 },
+    { year: -400, text: "-400 ans", priority: -2, minZoom: 0 },
     { year: -300, text: "-300", priority: 3, minZoom: 1.4 },
-    { year: -200, text: "-200 ans", compact: "-200", priority: -1, minZoom: 0 },
+    { year: -200, text: "-200 ans", priority: -1, minZoom: 0 },
     { year: -100, text: "-100", priority: 1, minZoom: 0 },
-    { year: -80, text: "-100 à -60 ans", compact: "-100 à -60", priority: -1, minZoom: 0 },
+    { year: -80, text: "-100 à -60 ans", priority: -1, minZoom: 0 },
     { year: -60, text: "-60", priority: 3, minZoom: 2.1 },
     { year: -38, text: "-38", priority: 1, minZoom: 1.1 },
     { year: -25, text: "-25", priority: 1, minZoom: 1.1 },
@@ -122,17 +123,10 @@ export function timelineLabels(viewport: Vector2, outerArc: Vector3[], firstArri
     { year: 0, text: "Elbaf", priority: 0, minZoom: 0 },
   ];
   for (const spec of rulers) {
-    add(spec.text, yearToX(spec.year), "#e2efff", spec.priority, spec.minZoom, { density: spec.compact ? 14 : 0 });
-    if (spec.compact) {
-      add(spec.compact, yearToX(spec.year), "#e2efff", spec.priority, 0, {
-        density: -14,
-        maxSpan: 7.8,
-      });
-    }
+    add(spec.text, yearToX(spec.year), "#e2efff", spec.priority, spec.minZoom);
   }
   const nerona = undatedStages["Peu après -800 ans"];
-  add("Peu après -800", nerona, "#98fff5", -1, 0, { density: 19 });
-  add("Imu", nerona, "#98fff5", -1, 0, { density: -19 });
+  add("Peu après -800", nerona, "#98fff5", -1, 0, { maxSpan: 3.1 });
   const narrativeDates: Record<string, string> = {
     "Water 7": "Water 7",
     "Thriller Bark": "Thriller Bark",
@@ -151,28 +145,23 @@ export function timelineLabels(viewport: Vector2, outerArc: Vector3[], firstArri
   }
 
   const epilogue: Record<string, string> = {
-    "Après le portail": "Vivi et Lili",
-    "Banquet final": "Banquet",
-    "Après le banquet": "Zoro",
+    "Après le portail": "Retrouvailles",
+    "Banquet final": "Banquet final",
+    "Après le banquet": "Départ de Zoro",
     "Vie de pirate": "Vie de pirate",
   };
   Object.entries(futureStages).forEach(([name, x]) => {
     const portal = portalStages.find((stage) => stage.date === name);
     if (portal) {
-      const wide = portal === portalStages[0];
-      add(portal.label, x, portal.color, -4, 0, { density: wide ? 9 : 0, maxSpan: 8.15 });
-      if (wide) add("1 · Lili", x, portal.color, -4, 0, { density: -9, maxSpan: 8.15 });
+      add(portal.label, x, portal.color, -4, 0, { maxSpan: 8.15 });
       return;
     }
     if (name === "Laugh Tale : Découverte du One Piece") {
-      add(name.replace(" : ", "\n"), x, "#e9d8ff", -3, 0, { density: 9 });
-      add("Laugh Tale\nOne Piece", x, "#e9d8ff", -3, 0, { density: -9, maxSpan: 10 });
+      add(name.replace(" : ", "\n"), x, "#e9d8ff", -3, 0, { maxSpan: 5.6 });
       return;
     }
     if (epilogue[name]) {
-      add(epilogue[name], x, "#e9d8ff", -1, 0, { density: -18, maxSpan: 4.1 });
-      const full = name === "Après le portail" ? "Retrouvailles" : name === "Après le banquet" ? "Départ de Zoro" : name;
-      add(full, x, "#e9d8ff", -1, 0, { density: 18, maxSpan: 4.2 });
+      add(epilogue[name], x, "#e9d8ff", -1, 0, { maxSpan: 4.1 });
     } else if (name === "Grande guerre") add("Guerre finale", x, "#e9d8ff", 0);
     else if (name === "Après Laugh Tale") add("Créations", x, "#e9d8ff", 2, 0.9);
     else add(name, x, "#e9d8ff", 2, 0.9);
@@ -216,27 +205,13 @@ export function timelineLabels(viewport: Vector2, outerArc: Vector3[], firstArri
     const occupied: Box[] = [];
     const curtainZ = -0.34;
     const cameraSide = camera.position.z - curtainZ;
-    const focalLength = 0.5 * viewport.y * camera.projectionMatrix.elements[5];
     for (const label of ordered) {
       const { mesh } = label;
       mesh.rotation.y = 0;
-      const depth = -p.set(mesh.position.x, 0.018, label.z).applyMatrix4(camera.matrixWorldInverse).z;
-      const pixelsPerUnit = focalLength / Math.max(0.01, depth);
-      const density = pixelsPerUnit;
-      if (zoom < label.minZoom || (label.density < 0 ? density >= -label.density : density < label.density)) {
+      if (zoom < label.minZoom) {
         label.goal = 0;
         continue;
       }
-      const ideal = label.rows > 1 ? 2.5 : 1.65;
-      const small = viewport.x < 970;
-      const minHeight = label.rows > 1 ? (small ? 21 : 25) : (small ? 14 : 17);
-      const maxHeight = label.rows > 1 ? 46 : 31;
-      const height = MathUtils.clamp(ideal * pixelsPerUnit, minHeight, maxHeight);
-      const widthLimit = Math.min(204, label.maxSpan * pixelsPerUnit);
-      const scale = Math.min(height / label.height, widthLimit / label.width) / pixelsPerUnit;
-      mesh.scale.set(scale, scale * 1.78, 1);
-      if (label.fixed) mesh.position.z = label.z;
-      else mesh.position.z = Math.max(label.z, 0.55 + label.height * mesh.scale.y * 0.5);
       mesh.renderOrder = (mesh.position.z - curtainZ) * cameraSide < 0 ? -3 : 1;
       const box = screenBox(label, camera);
       const footprint = {
@@ -246,8 +221,7 @@ export function timelineLabels(viewport: Vector2, outerArc: Vector3[], firstArri
         height: label.height * mesh.scale.y,
       };
       const visible = Boolean(box)
-        && box!.width > 8 && box!.height > 4
-        && !occupied.some((other) => overlaps(other, footprint, 1 / pixelsPerUnit));
+        && !occupied.some((other) => overlaps(other, footprint, 0.25));
       label.goal = visible ? 1 : 0;
       if (visible) occupied.push(footprint);
     }
