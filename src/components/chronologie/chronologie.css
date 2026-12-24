@@ -402,17 +402,6 @@
   }
 }
 
-@keyframes chrono-show-expand {
-  from {
-    visibility: hidden;
-    opacity: 0;
-  }
-  to {
-    visibility: visible;
-    opacity: 1;
-  }
-}
-
 .chronologie-root .travellers {
   display: flex;
   flex: none;
@@ -545,12 +534,6 @@
   border: 1px solid #ffffff55;
   backdrop-filter: blur(8px);
   transition: background 0.2s, box-shadow 0.2s;
-}
-
-.chronologie-root .inline-card .actions .expand-event {
-  animation: chrono-show-expand 0.15s ease 0.21s backwards;
-  border-color: var(--event-color, #bdefff);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--event-color, #bdefff) 42%, transparent);
 }
 
 .chronologie-root .inline-card .actions svg {

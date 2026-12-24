@@ -88,7 +88,8 @@ function createStory(root: HTMLElement, navigate: (event: TimelineEvent) => void
           thumbnail.src = item.image;
           thumbnail.style.objectPosition = `50% ${item.imageFocusY ?? 50}%`;
           choice.append(thumbnail, name);
-          choice.onclick = () => {
+          choice.onclick = (e) => {
+            e.stopPropagation();
             if (choice.getAttribute("aria-pressed") !== "true") navigate(item);
           };
           travellers.append(choice);
@@ -513,6 +514,7 @@ export function createDetail(scope: HTMLElement) {
       dialog.close();
     };
     el.addEventListener("click", (e) => {
+      if ((e.target as HTMLElement | null)?.closest(".traveller, .detail-close")) return;
       if (entry.slot === -1) {
         e.stopPropagation();
         step(-1);
@@ -635,25 +637,107 @@ export function createDetail(scope: HTMLElement) {
     updateControls();
   }
 
-  function swapTab(event: TimelineEvent) {
-    const center = pool.find((entry) => entry.slot === 0);
-    if (!center) return;
-    cancelPendingRecycle();
-    index = event.index;
-    for (const choice of center.el.querySelectorAll<HTMLButtonElement>(".traveller")) {
-      choice.setAttribute("aria-pressed", String(choice.dataset.member === event.id));
+  function jumpTo(targetIndex: number) {
+    if (targetIndex < 0 || targetIndex >= events.length || targetIndex === index) return;
+    const diff = targetIndex - index;
+    if (Math.abs(diff) === 1) {
+      step(diff as -1 | 1);
+      return;
     }
-    animateTabSwap(center.el, reducedMotion, () => {
-      populate(center, index);
-      for (const entry of pool) {
-        if (entry !== center) {
-          populate(entry, index + entry.slot);
-          syncSlotAttr(entry, true);
+    if (reducedMotion.matches) {
+      layoutAll(targetIndex);
+      return;
+    }
+    cancelPendingRecycle();
+    const dir: -1 | 1 = diff > 0 ? 1 : -1;
+    const bySlot = new Map<number, SlotCard>(pool.map((entry) => [entry.slot, entry]));
+    const farOut = bySlot.get(-2 * dir)!;
+    const nearOut = bySlot.get(-1 * dir)!;
+    const center = bySlot.get(0)!;
+    const nearIn = bySlot.get(1 * dir)!;
+    const farIn = bySlot.get(2 * dir)!;
+
+    for (const entry of pool) resetSwap(entry.el);
+    index = targetIndex;
+
+    if (Math.abs(diff) === 2) {
+      const farInWasHidden = farIn.el.hidden;
+      if (nearIn.eventIndex !== index - dir) populate(nearIn, index - dir);
+      if (farIn.eventIndex !== index) populate(farIn, index);
+      if (farInWasHidden) syncSlotAttr(farIn, true);
+
+      farOut.slot = 2 * dir;
+      populate(farOut, index + dir);
+      syncSlotAttr(farOut, true);
+
+      nearOut.slot = 2 * dir;
+      nearOut.el.classList.add("no-transition");
+      nearOut.el.dataset.slot = String(2 * dir);
+      nearOut.el.setAttribute("aria-hidden", "true");
+
+      center.slot = -2 * dir;
+      nearIn.slot = -1 * dir;
+      farIn.slot = 0;
+      farOut.slot = 1 * dir;
+      syncSlotAttr(center, false);
+      syncSlotAttr(nearIn, false);
+      syncSlotAttr(farIn, false);
+      syncSlotAttr(farOut, false);
+
+      recycleTimer = window.setTimeout(() => {
+        recycleTimer = null;
+        if (nearOut.slot === 2 * dir && index === targetIndex) {
+          populate(nearOut, index + 2 * dir);
+          nearOut.el.classList.remove("no-transition");
         }
-      }
-      warmAround(index);
-      updateControls();
-    });
+      }, 90);
+    } else {
+      farIn.slot = 2 * dir;
+      populate(farIn, index);
+      syncSlotAttr(farIn, true);
+
+      farOut.slot = 2 * dir;
+      populate(farOut, index + dir);
+      syncSlotAttr(farOut, true);
+
+      nearIn.slot = -2 * dir;
+      populate(nearIn, index - dir);
+      syncSlotAttr(nearIn, true);
+
+      nearOut.slot = 2 * dir;
+      nearOut.el.classList.add("no-transition");
+      nearOut.el.dataset.slot = String(2 * dir);
+      nearOut.el.setAttribute("aria-hidden", "true");
+
+      center.slot = -2 * dir;
+      farIn.slot = 0;
+      farOut.slot = 1 * dir;
+      nearIn.slot = -1 * dir;
+      syncSlotAttr(center, false);
+      syncSlotAttr(farIn, false);
+      syncSlotAttr(farOut, false);
+      syncSlotAttr(nearIn, false);
+
+      recycleTimer = window.setTimeout(() => {
+        recycleTimer = null;
+        if (index === targetIndex) {
+          if (nearOut.slot === 2 * dir) {
+            populate(nearOut, index + 2 * dir);
+            nearOut.el.classList.remove("no-transition");
+          }
+          if (center.slot === -2 * dir) {
+            populate(center, index - 2 * dir);
+          }
+        }
+      }, 390);
+    }
+
+    warmAround(index);
+    updateControls();
+  }
+
+  function swapTab(event: TimelineEvent) {
+    jumpTo(event.index);
   }
 
   function open(event: TimelineEvent) {
