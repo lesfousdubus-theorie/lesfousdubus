@@ -1,5 +1,7 @@
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from "pdfjs-dist";
-import { harleyWorlds, type HarleyWorldInfo } from "./harley";
+import type { Locale } from "@/lib/i18n-shared";
+import { getChronologieUi } from "./chronologie-en";
+import { getHarleyWorlds, type HarleyWorldInfo } from "./harley";
 
 type PdfJsModule = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
 
@@ -48,10 +50,12 @@ const MAX_SCALE = 7;
 const CLICK_ZOOM_SCALE = 2.4;
 const TILE_DEBOUNCE_MS = 85;
 
-export function createWorldModal(scope: HTMLElement) {
+export function createWorldModal(scope: HTMLElement, locale: Locale = "fr") {
+  const ui = getChronologieUi(locale);
+  const harleyWorlds = getHarleyWorlds(locale);
   const dialog = document.createElement("dialog");
   dialog.className = "world-dialog";
-  dialog.setAttribute("aria-label", "Explication des mondes du Harley");
+  dialog.setAttribute("aria-label", ui.worldDialogAria);
 
   const shell = document.createElement("div");
   shell.className = "world-modal-shell";
@@ -62,7 +66,7 @@ export function createWorldModal(scope: HTMLElement) {
   const tabs = document.createElement("div");
   tabs.className = "world-tabs";
   tabs.setAttribute("role", "tablist");
-  tabs.setAttribute("aria-label", "Les trois mondes du Harley");
+  tabs.setAttribute("aria-label", ui.worldTabsAria);
 
   const tabButtons = harleyWorlds.map((world, idx) => {
     const btn = document.createElement("button");
@@ -83,8 +87,8 @@ export function createWorldModal(scope: HTMLElement) {
   const closeBtn = document.createElement("button");
   closeBtn.type = "button";
   closeBtn.className = "world-action-btn world-close-btn";
-  closeBtn.setAttribute("aria-label", "Fermer");
-  closeBtn.title = "Fermer";
+  closeBtn.setAttribute("aria-label", ui.close);
+  closeBtn.title = ui.close;
   closeBtn.append(createSvgIcon("M6 6l12 12M6 18 18 6"));
 
   actions.append(closeBtn);
@@ -435,8 +439,8 @@ export function createWorldModal(scope: HTMLElement) {
     const world = harleyWorlds[currentIndex];
     resetZoom(false);
     dialog.style.setProperty("--world-color", world.color);
-    dialog.setAttribute("aria-label", `Explication : ${world.title}`);
-    stage.setAttribute("aria-label", `Explication du ${world.title} du Harley`);
+    dialog.setAttribute("aria-label", `${ui.worldExplanationPrefix} : ${world.title}`);
+    stage.setAttribute("aria-label", `${ui.worldStagePrefix} ${world.title} ${ui.worldStageSuffix}`);
     tabButtons.forEach((btn, i) => {
       const active = i === currentIndex;
       btn.setAttribute("aria-selected", String(active));

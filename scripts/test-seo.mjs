@@ -6,7 +6,7 @@ const load = async (path, plugins = []) => {
   const result = await build({ entryPoints: [path], bundle: true, write: false, format: "esm", platform: "node", plugins });
   return import(`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`);
 };
-const { SITE_URL, CHRONOLOGIE_URL, SITE_UPDATED_AT, SITE_CREATOR_HANDLE, websiteJsonLd, webApplicationJsonLd, videoJsonLd } = await load("src/lib/schema-ld.ts");
+const { SITE_URL, CHRONOLOGIE_URL, CHRONOLOGIE_SOCIAL_IMAGE, SITE_UPDATED_AT, SITE_CREATOR_HANDLE, websiteJsonLd, webApplicationJsonLd, videoJsonLd } = await load("src/lib/schema-ld.ts");
 const { default: sitemap } = await load("src/app/sitemap.ts");
 const { default: robotsConfig } = await load("src/app/robots.ts");
 
@@ -67,8 +67,8 @@ if (base) {
   assert.equal(missing.status, 404);
   assert.deepEqual(jsonLd(home.html).map(item => item["@type"]).sort(), ["VideoObject", "WebApplication", "WebSite"]);
   assert.deepEqual(jsonLd(chronologie.html).map(item => item["@type"]).sort(), ["BreadcrumbList", "ItemList", "WebPage"]);
-  assert.equal(meta(chronologie.html, "og:image"), `${SITE_URL}/og-chronologie-preview.jpg`);
-  assert.equal(meta(chronologie.html, "twitter:image"), `${SITE_URL}/og-chronologie-preview.jpg`);
+  assert.equal(meta(chronologie.html, "og:image"), CHRONOLOGIE_SOCIAL_IMAGE.url);
+  assert.equal(meta(chronologie.html, "twitter:image"), CHRONOLOGIE_SOCIAL_IMAGE.url);
   assert.equal(jsonLd(removed.html).length, 0);
   assert.equal(jsonLd(home.html).find(item => item["@type"] === "VideoObject").uploadDate, videoJsonLd.uploadDate);
   assert.equal(jsonLd(home.html).find(item => item["@type"] === "VideoObject").duration, videoJsonLd.duration);

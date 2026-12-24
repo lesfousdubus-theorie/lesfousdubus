@@ -178,11 +178,62 @@
   opacity: 0 !important;
 }
 
-.chronologie-root .back-link {
+.chronologie-root .top-actions {
   position: absolute;
   z-index: 4;
   top: max(16px, 2dvh, env(safe-area-inset-top));
   right: max(16px, 1.8vw, env(safe-area-inset-right));
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: opacity 0.24s;
+}
+
+.chronologie-root .lang-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 999px;
+  border: 1.5px solid #d5eaff7a;
+  background: linear-gradient(155deg, #4b74aa9e 0%, #163160d6 45%, #0a1b3be8 100%);
+  box-shadow:
+    inset 0 2px 3px #ffffff44,
+    0 8px 24px #000a24a8;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.chronologie-root .lang-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 31px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #c2dcff;
+  transition: background 0.18s, color 0.18s, box-shadow 0.18s;
+  touch-action: manipulation;
+}
+
+.chronologie-root .lang-btn.active {
+  color: #ffffff;
+  background: linear-gradient(155deg, #5d96dfcc, #1e4b8fe8);
+  box-shadow: inset 0 1px 1px #ffffff55, 0 0 14px #7cc4ff44;
+}
+
+@media (hover: hover) {
+  .chronologie-root .lang-btn:not(.active):hover {
+    color: #ffffff;
+    background: #89bfff22;
+  }
+}
+
+.chronologie-root .back-link {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -223,8 +274,14 @@
   }
 }
 
-.chronologie-root:has(.inline-card:not([hidden])) .back-link {
+.chronologie-root:has(.inline-card:not([hidden])) .back-link,
+.chronologie-root:has(.inline-card:not([hidden])) .top-actions {
   opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.chronologie-root.detail-open .inline-cards-layer {
+  visibility: hidden !important;
   pointer-events: none !important;
 }
 
@@ -818,7 +875,7 @@
 }
 
 .chronologie-root dialog.chrono-dialog::backdrop {
-  background: radial-gradient(ellipse at 50% 45%, #07193ad6, #010715f2 78%);
+  background: radial-gradient(ellipse at 50% 45%, #07193a, #010715 78%);
 }
 
 .chronologie-root .detail-stage {
@@ -1022,6 +1079,7 @@
   .chronologie-root.detail-open .inline-cards-layer,
   .chronologie-root.detail-open .chrono-nav,
   .chronologie-root.detail-open .video-card,
+  .chronologie-root.detail-open .top-actions,
   .chronologie-root.detail-open .back-link,
   .chronologie-root.detail-open .chrono-header {
     visibility: hidden;
@@ -1194,9 +1252,18 @@
   .chronologie-root .video-title {
     font-size: 11px;
   }
-  .chronologie-root .back-link {
+  .chronologie-root .top-actions {
     top: max(86px, calc(env(safe-area-inset-top) + 78px));
     right: 12px;
+    gap: 6px;
+  }
+  .chronologie-root .lang-btn {
+    min-width: 28px;
+    height: 27px;
+    padding: 0 7px;
+    font-size: 11px;
+  }
+  .chronologie-root .back-link {
     padding: 8px 12px;
     font-size: 12px;
   }

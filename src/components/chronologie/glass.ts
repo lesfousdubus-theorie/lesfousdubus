@@ -10,7 +10,7 @@ import {
   type WebGLRenderer,
 } from "three";
 
-import { imuErrorLabel, type TimelineEvent } from "./chronology";
+import type { TimelineEvent } from "./chronology";
 
 export const cardHeight = 0.77;
 const cornerRadius = 0.162;
@@ -21,7 +21,12 @@ const faceWidth = 512;
 const faceHeight = Math.round(faceWidth * cardHeight);
 const font = '600 55px "DM Sans", sans-serif';
 
-function caseFace(events: TimelineEvent[], typeface: Promise<unknown>, disposed: () => boolean) {
+function caseFace(
+  events: TimelineEvent[],
+  typeface: Promise<unknown>,
+  disposed: () => boolean,
+  imuErrorLabel: string,
+) {
   const canvas = document.createElement("canvas");
   canvas.width = faceWidth;
   canvas.height = faceHeight * events.length;
@@ -35,7 +40,7 @@ function caseFace(events: TimelineEvent[], typeface: Promise<unknown>, disposed:
       if (disposed()) return;
       ctx.save();
       ctx.translate(0, faceHeight * index);
-      drawSection(ctx, image, event);
+      drawSection(ctx, image, event, imuErrorLabel);
       if (index > 0) {
         ctx.fillStyle = event.color + "a8";
         ctx.fillRect(0, -2, faceWidth, 4);
@@ -47,12 +52,23 @@ function caseFace(events: TimelineEvent[], typeface: Promise<unknown>, disposed:
   return texture;
 }
 
-function drawSection(ctx: CanvasRenderingContext2D, image: HTMLImageElement, event: TimelineEvent) {
+function drawSection(
+  ctx: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  event: TimelineEvent,
+  imuErrorLabel: string,
+) {
   const inset = faceWidth * 0.056;
   const width = faceWidth - 2 * inset;
   const lines = [event.title];
   ctx.font = font;
-  const identity = event.imuError ? event.title.indexOf(" pour ") : -1;
+  const identity = event.imuError
+    ? (() => {
+        const frIdx = event.title.indexOf(" pour ");
+        if (frIdx > 0) return frIdx;
+        return event.title.indexOf(" for ");
+      })()
+    : -1;
   if (identity > 0) {
     lines[0] = event.title.slice(0, identity);
     lines[1] = event.title.slice(identity + 1);
@@ -234,7 +250,7 @@ const paneFragment = `
   }
 `;
 
-export function glassLayer() {
+export function glassLayer(imuErrorLabel: string) {
   const scene = new Scene();
   const typeface = document.fonts.load(font).catch(() => undefined);
   let isDisposed = false;
@@ -251,7 +267,7 @@ export function glassLayer() {
     const rows = events.length;
     if (!shapes.has(rows)) shapes.set(rows, roundedCase(rows));
     const event = events[0];
-    const face = caseFace(events, typeface, () => isDisposed);
+    const face = caseFace(events, typeface, () => isDisposed, imuErrorLabel);
     textures.push(face);
     const material = new ShaderMaterial({
       vertexShader: paneVertex,

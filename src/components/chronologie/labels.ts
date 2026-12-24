@@ -11,7 +11,8 @@ import {
   Vector3,
   type PerspectiveCamera,
 } from "three";
-import { events, futureStages, periods, portalStages, undatedStages, yearToX } from "./chronology";
+import { futureStages, undatedStages, yearToX, type ChronologieBundle } from "./chronology";
+import { RULER_LABELS_EN } from "./chronologie-en";
 import { overlaps, type Box } from "./layout";
 
 export function textPlane(label: string, tint: string, height: number, weight = 650) {
@@ -68,7 +69,14 @@ type Label = ReturnType<typeof textPlane> & {
   z: number;
 };
 
-export function timelineLabels(viewport: Vector2, outerArc: Vector3[], firstArrival: number) {
+export function timelineLabels(
+  viewport: Vector2,
+  outerArc: Vector3[],
+  firstArrival: number,
+  bundle: ChronologieBundle,
+) {
+  const { events, periods, portalStages, locale, ui } = bundle;
+  const localizeLabel = (text: string) => (locale === "en" ? (RULER_LABELS_EN[text] ?? text) : text);
   const group = new Group();
   const labels: Label[] = [];
 
@@ -78,11 +86,12 @@ export function timelineLabels(viewport: Vector2, outerArc: Vector3[], firstArri
     color: string,
     priority = 2,
     minZoom = 0,
-    { fixedZ, maxSpan = Infinity }: { fixedZ?: number; maxSpan?: number } = {},
+    { fixedZ, maxSpan = Infinity, raw = false }: { fixedZ?: number; maxSpan?: number; raw?: boolean } = {},
   ) {
-    const rows = text.split("\n").length;
+    const displayText = raw ? text : localizeLabel(text);
+    const rows = displayText.split("\n").length;
     const z = fixedZ ?? (rows > 1 ? 1.85 : 1.2);
-    const label = textPlane(text, color, 1);
+    const label = textPlane(displayText, color, 1);
     const worldHeight = fixedZ != null ? 1.22 : rows > 1 ? 1.28 : 0.74;
     const scale = Math.min(worldHeight / label.height, maxSpan / label.width);
     label.mesh.scale.set(scale, scale * 1.78, 1);
@@ -139,9 +148,9 @@ export function timelineLabels(viewport: Vector2, outerArc: Vector3[], firstArri
   };
   const seen = new Set<string>();
   for (const event of events) {
-    if (event.period.id !== "present" || !narrativeDates[event.date] || seen.has(event.date)) continue;
-    seen.add(event.date);
-    add(narrativeDates[event.date], event.x, "#d4efff", 2, 1);
+    if (event.period.id !== "present" || !narrativeDates[event.rawDate] || seen.has(event.rawDate)) continue;
+    seen.add(event.rawDate);
+    add(narrativeDates[event.rawDate], event.x, "#d4efff", 2, 1);
   }
 
   const epilogue: Record<string, string> = {
@@ -153,7 +162,7 @@ export function timelineLabels(viewport: Vector2, outerArc: Vector3[], firstArri
   Object.entries(futureStages).forEach(([name, x]) => {
     const portal = portalStages.find((stage) => stage.date === name);
     if (portal) {
-      add(portal.label, x, portal.color, -4, 0, { maxSpan: 8.15 });
+      add(portal.label, x, portal.color, -4, 0, { maxSpan: 8.15, raw: true });
       return;
     }
     if (name === "Laugh Tale : Découverte du One Piece") {
@@ -167,10 +176,10 @@ export function timelineLabels(viewport: Vector2, outerArc: Vector3[], firstArri
     else add(name, x, "#e9d8ff", 2, 0.9);
   });
   for (const period of periods) {
-    add(period.label.toUpperCase(), (period.start + period.end) / 2, period.color, 0, 0, { fixedZ: -2.02 });
+    add(period.label.toUpperCase(), (period.start + period.end) / 2, period.color, 0, 0, { fixedZ: -2.02, raw: true });
   }
   const arcCentre = outerArc[Math.floor(outerArc.length / 2)];
-  add("RETOURS DANS LE PASSÉ", (firstArrival + outerArc[0].x) / 2, "#ffbd70", 0, 0, { fixedZ: arcCentre.z + 1.42 });
+  add(ui.returnsBanner, (firstArrival + outerArc[0].x) / 2, "#ffbd70", 0, 0, { fixedZ: arcCentre.z + 1.42, raw: true });
 
   const ordered = [...labels].sort((a, b) => a.priority - b.priority || Number(b.fixed) - Number(a.fixed));
   const p = new Vector3();

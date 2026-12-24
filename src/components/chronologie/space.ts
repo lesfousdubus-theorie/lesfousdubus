@@ -17,14 +17,10 @@ import { arrowHead, arrowPlacement, circle, lightPath, returnPath } from "./geom
 import { timelineLabels } from "./labels";
 import { harleyCurtains } from "./harley";
 import {
-  eventById,
-  events,
   leftEnd,
-  partnerOf,
-  periods,
-  returns,
   rightEnd,
   yearToX,
+  type ChronologieBundle,
   type TimelineEvent,
 } from "./chronology";
 
@@ -119,7 +115,8 @@ export function project(point: Vector3, camera: PerspectiveCamera, viewport: Vec
   return out;
 }
 
-export function createSpace(viewport: Vector2) {
+export function createSpace(viewport: Vector2, bundle: ChronologieBundle) {
+  const { eventById, events, partnerOf, periods, returns } = bundle;
   const scene = new Scene();
   const dust = suspendedDust();
   dust.renderOrder = -10;
@@ -232,8 +229,8 @@ export function createSpace(viewport: Vector2) {
     });
 
   const position = new Vector3();
-  const labels = timelineLabels(viewport, paths[0].points, Math.min(...paths.map((p) => p.toEv.x)));
-  const harley = harleyCurtains();
+  const labels = timelineLabels(viewport, paths[0].points, Math.min(...paths.map((p) => p.toEv.x)), bundle);
+  const harley = harleyCurtains(bundle);
   scene.add(labels.group, harley.group);
 
   function projectPaths(camera: PerspectiveCamera, zoom: number) {

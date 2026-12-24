@@ -2,24 +2,45 @@
 
 import { useEffect, useRef } from "react";
 import Link from "next/link";
-import { mountChronologie } from "./mount";
+import { setLocale, syncSavedLocale, useLocale, type Locale } from "@/lib/i18n";
+import { getChronologieUi } from "./chronologie-en";
+import { mountChronologie, type SavedCameraView } from "./mount";
 import { THEORY_VIDEO_URL } from "@/lib/theory-video";
 import "./chronologie.css";
 
+const LOCALES: readonly Locale[] = ["fr", "en"];
+
 export default function ChronologieClient() {
   const rootRef = useRef<HTMLDivElement>(null);
+  const savedViewRef = useRef<SavedCameraView | null>(null);
+  const locale = useLocale();
+  const ui = getChronologieUi(locale);
+
+  useEffect(() => {
+    syncSavedLocale();
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    document.title = ui.pageTitle;
+  }, [locale, ui.pageTitle]);
 
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-    return mountChronologie(root);
-  }, []);
+    return mountChronologie(root, locale, {
+      savedView: savedViewRef.current,
+      onSaveView: (view) => {
+        savedViewRef.current = view;
+      },
+    });
+  }, [locale]);
 
   return (
     <div ref={rootRef} className="chronologie-root">
       <header className="chrono-header">
-        <h1>Frise chronologique de One Piece</h1>
-        <p className="subtitle">Selon la théorie des fous du bus (Mont Corvo)</p>
+        <h1>{ui.heading}</h1>
+        <p className="subtitle">{ui.subtitle}</p>
         <div className="ornament" aria-hidden="true">
           <i />
           <b />
@@ -34,8 +55,8 @@ export default function ChronologieClient() {
         href={THEORY_VIDEO_URL}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="Regarder sur YouTube : La théorie One Piece qui explique tout (Théorie des fous du bus)"
-        title="Regarder la vidéo sur YouTube"
+        aria-label={ui.videoLabel}
+        title={ui.videoTitleAttr}
       >
         <span className="video-thumb">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -50,25 +71,45 @@ export default function ChronologieClient() {
             </svg>
           </span>
         </span>
-        <span className="video-title">La théorie en vidéo</span>
+        <span className="video-title">{ui.videoCaption}</span>
       </a>
 
-      <Link href="/" className="back-link" aria-label="Retourner au bus des Fous du Bus">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M19 12H5m6-6-6 6 6 6" />
-        </svg>
-        <span>Le Bus</span>
-      </Link>
+      <div className="top-actions">
+        <div className="lang-switch" role="group" aria-label={ui.langAria}>
+          {LOCALES.map((code) => {
+            const active = locale === code;
+            return (
+              <button
+                key={code}
+                type="button"
+                className={active ? "lang-btn active" : "lang-btn"}
+                aria-pressed={active}
+                aria-label={code === "fr" ? "Français" : "English"}
+                onClick={() => setLocale(code)}
+              >
+                {code.toUpperCase()}
+              </button>
+            );
+          })}
+        </div>
 
-      <div className="chrono-world" role="region" aria-label="Explorer la chronologie en 3D" tabIndex={0}>
+        <Link href="/" className="back-link" aria-label={ui.backAria}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M19 12H5m6-6-6 6 6 6" />
+          </svg>
+          <span>{ui.backLabel}</span>
+        </Link>
+      </div>
+
+      <div className="chrono-world" role="region" aria-label={ui.worldAria} tabIndex={0}>
         <canvas className="chrono-canvas" aria-hidden="true" />
         <div className="markers-layer" />
       </div>
 
       <div className="inline-cards-layer" />
 
-      <nav className="chrono-nav" aria-label="Vue en 3D">
-        <button type="button" className="chrono-reset" aria-label="Revenir à la vue d’ensemble" title="Recentrer">
+      <nav className="chrono-nav" aria-label={ui.navAria}>
+        <button type="button" className="chrono-reset" aria-label={ui.resetAria} title={ui.resetTitle}>
           <svg viewBox="0 0 24 24">
             <circle cx="12" cy="12" r="7.5" />
             <path d="M12 2v4m0 12v4M2 12h4m12 0h4" />
@@ -78,8 +119,8 @@ export default function ChronologieClient() {
         <button
           type="button"
           className="chrono-fullscreen"
-          aria-label="Plein écran"
-          title="Plein écran"
+          aria-label={ui.fullscreenEnter}
+          title={ui.fullscreenEnter}
           aria-pressed="false"
         >
           <svg className="on" viewBox="0 0 24 24">
@@ -91,14 +132,14 @@ export default function ChronologieClient() {
         </button>
       </nav>
 
-      <dialog className="chrono-dialog" aria-label="Détail de l’événement">
-        <button type="button" className="dialog-arrow dialog-prev" aria-label="Événement précédent">
+      <dialog className="chrono-dialog" aria-label={ui.dialogAria}>
+        <button type="button" className="dialog-arrow dialog-prev" aria-label={ui.prevEvent}>
           <svg viewBox="0 0 24 24">
             <path d="M15 5l-7 7 7 7" />
           </svg>
         </button>
         <div className="detail-stage" />
-        <button type="button" className="dialog-arrow dialog-next" aria-label="Événement suivant">
+        <button type="button" className="dialog-arrow dialog-next" aria-label={ui.nextEvent}>
           <svg viewBox="0 0 24 24">
             <path d="M9 5l7 7-7 7" />
           </svg>

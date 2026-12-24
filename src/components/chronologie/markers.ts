@@ -7,7 +7,7 @@ import {
   Vector3,
   type PerspectiveCamera,
 } from "three";
-import { eventById, events, imuErrorLabel, type TimelineEvent } from "./chronology";
+import type { ChronologieBundle, TimelineEvent } from "./chronology";
 import { cardHeight, glassDepth, type glassLayer } from "./glass";
 import { project } from "./space";
 import { cardRails, overlaps, type Box } from "./layout";
@@ -20,7 +20,7 @@ function translate(x: number, y: number) {
   return `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0) translate(-50%,-50%)`;
 }
 
-function makeButton(event: TimelineEvent) {
+function makeButton(event: TimelineEvent, imuErrorLabel: string) {
   const button = document.createElement("button");
   button.className = "event-button";
   button.dataset.event = event.id;
@@ -64,9 +64,10 @@ function makeMarker(items: TimelineEvent[], glass: Glass) {
 
 type Marker = ReturnType<typeof makeMarker>;
 
-export function createMarkers(scope: HTMLElement, viewport: Vector2, glass: Glass) {
+export function createMarkers(scope: HTMLElement, viewport: Vector2, glass: Glass, bundle: ChronologieBundle) {
+  const { eventById, events, imuErrorLabel } = bundle;
   const root = scope.querySelector<HTMLElement>(".markers-layer")!;
-  const buttons = events.map(makeButton);
+  const buttons = events.map((event) => makeButton(event, imuErrorLabel));
   const shells = events
     .filter((e) => !e.trip || e.id === e.trip.members[0].id)
     .map((e) => (e.trip ? e.trip.members.map((member) => eventById.get(member.id)!) : [e]));
@@ -79,7 +80,7 @@ export function createMarkers(scope: HTMLElement, viewport: Vector2, glass: Glas
   const order = [...markers].sort((a, b) => Number(b.event.major) - Number(a.event.major) || a.event.x - b.event.x);
   const header = scope.querySelector<HTMLElement>(".chrono-header")!;
   const videoCard = scope.querySelector<HTMLElement>(".video-card");
-  const backLink = scope.querySelector<HTMLElement>(".back-link");
+  const topActions = scope.querySelector<HTMLElement>(".top-actions") ?? scope.querySelector<HTMLElement>(".back-link");
   const nav = scope.querySelector<HTMLElement>(".chrono-nav")!;
   root.replaceChildren(...buttons);
 
@@ -150,7 +151,7 @@ export function createMarkers(scope: HTMLElement, viewport: Vector2, glass: Glas
       height: headerRect.bottom,
     };
     const videoBox = boxFromRect(videoCard?.getBoundingClientRect(), 8);
-    const backBox = boxFromRect(backLink?.getBoundingClientRect(), 8);
+    const topActionsBox = boxFromRect(topActions?.getBoundingClientRect(), 8);
     const navRect = nav.getBoundingClientRect();
     const toolbar = {
       x: navRect.left + navRect.width / 2,
@@ -160,21 +161,21 @@ export function createMarkers(scope: HTMLElement, viewport: Vector2, glass: Glas
     };
     const titleVisible = zoom < 1.28 && !occupied.some((box) => overlaps(box, heading, 0));
     const videoVisible = Boolean(videoBox) && zoom < 1.28 && !occupied.some((box) => overlaps(box, videoBox!, 0));
-    const backVisible = Boolean(backBox) && zoom < 1.28 && !occupied.some((box) => overlaps(box, backBox!, 0));
+    const topActionsVisible = Boolean(topActionsBox) && zoom < 1.28 && !occupied.some((box) => overlaps(box, topActionsBox!, 0));
 
     header.style.opacity = titleVisible ? "1" : "0";
     if (videoCard) {
       videoCard.style.opacity = videoVisible ? "1" : "0";
       videoCard.style.pointerEvents = videoVisible ? "" : "none";
     }
-    if (backLink) {
-      backLink.style.opacity = backVisible ? "1" : "0";
-      backLink.style.pointerEvents = backVisible ? "" : "none";
+    if (topActions) {
+      topActions.style.opacity = topActionsVisible ? "1" : "0";
+      topActions.style.pointerEvents = topActionsVisible ? "" : "none";
     }
     obstacles = [toolbar];
     if (titleVisible) obstacles.push(heading);
     if (videoVisible && videoBox) obstacles.push(videoBox);
-    if (backVisible && backBox) obstacles.push(backBox);
+    if (topActionsVisible && topActionsBox) obstacles.push(topActionsBox);
     layoutChanged = true;
   }
 

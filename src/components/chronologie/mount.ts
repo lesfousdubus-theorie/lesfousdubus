@@ -1,6 +1,7 @@
 import { MathUtils, PerspectiveCamera, Vector2, Vector3, WebGLRenderer } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { eventById, leftEnd, partnerOf, rightEnd, type TimelineEvent } from "./chronology";
+import type { Locale } from "@/lib/i18n-shared";
+import { getChronologie, leftEnd, rightEnd, type TimelineEvent } from "./chronology";
 import { createDetail, createInlineCard } from "./detail";
 import { glassLayer } from "./glass";
 import type { HarleyWorldInfo } from "./harley";
@@ -8,7 +9,21 @@ import { createMarkers } from "./markers";
 import { createSpace } from "./space";
 import { createWorldModal } from "./world-modal";
 
-export function mountChronologie(scope: HTMLElement): () => void {
+export interface SavedCameraView {
+  pos: [number, number, number];
+  target: [number, number, number];
+}
+
+export function mountChronologie(
+  scope: HTMLElement,
+  locale: Locale = "fr",
+  options?: {
+    savedView?: SavedCameraView | null;
+    onSaveView?: (view: SavedCameraView) => void;
+  },
+): () => void {
+  const bundle = getChronologie(locale);
+  const { eventById, partnerOf, ui } = bundle;
   const world = scope.querySelector<HTMLElement>(".chrono-world")!;
   const canvas = scope.querySelector<HTMLCanvasElement>(".chrono-canvas")!;
   const resetBtn = scope.querySelector<HTMLButtonElement>(".chrono-reset")!;
@@ -23,11 +38,12 @@ export function mountChronologie(scope: HTMLElement): () => void {
   const baseDistance = 92;
   const maxFovRad = MathUtils.degToRad(56);
   let defaultDistance = baseDistance;
-  const space = createSpace(viewport);
-  const glass = glassLayer();
-  const markers = createMarkers(scope, viewport, glass);
-  const detail = createDetail(scope);
-  const worldModal = createWorldModal(scope);
+  const space = createSpace(viewport, bundle);
+  const glass = glassLayer(bundle.imuErrorLabel);
+  const markers = createMarkers(scope, viewport, glass, bundle);
+  const detail = createDetail(scope, bundle);
+  const worldModal = createWorldModal(scope, locale);
+  let restoredSavedView = false;
   let hover: TimelineEvent | undefined;
   let hoveredWorld: HarleyWorldInfo | undefined;
   let selection: TimelineEvent[] = [];
@@ -126,7 +142,7 @@ export function mountChronologie(scope: HTMLElement): () => void {
     worldModal.open(info);
   }
 
-  const inline = createInlineCard(scope, markers, navigate, dismiss, openDetail);
+  const inline = createInlineCard(scope, markers, navigate, dismiss, openDetail, bundle);
 
   function defaultPose() {
     const elevation = MathUtils.degToRad(32);
@@ -263,7 +279,17 @@ export function mountChronologie(scope: HTMLElement): () => void {
     camera.far = Math.max(500, defaultDistance * 4);
     camera.updateProjectionMatrix();
     controls.maxDistance = Math.max(200, defaultDistance * 2.2);
-    if (reframe) resetCamera();
+    if (isInitial && options?.savedView && !restoredSavedView) {
+      restoredSavedView = true;
+      controls.enableDamping = false;
+      controls.target.set(...options.savedView.target);
+      camera.position.set(...options.savedView.pos);
+      updatePolarLimit();
+      controls.update();
+      controls.enableDamping = !motion.matches;
+    } else if (reframe) {
+      resetCamera();
+    }
     dirty = true;
     drawFrame(performance.now());
   }
@@ -335,7 +361,8 @@ export function mountChronologie(scope: HTMLElement): () => void {
   const onFullscreenChange = () => {
     const full = Boolean(document.fullscreenElement);
     fullscreenBtn.setAttribute("aria-pressed", String(full));
-    fullscreenBtn.setAttribute("aria-label", full ? "Quitter le plein écran" : "Plein écran");
+    fullscreenBtn.setAttribute("aria-label", full ? ui.fullscreenExit : ui.fullscreenEnter);
+    fullscreenBtn.title = full ? ui.fullscreenExit : ui.fullscreenEnter;
     resize();
   };
   document.addEventListener("fullscreenchange", onFullscreenChange);
@@ -467,7 +494,14 @@ export function mountChronologie(scope: HTMLElement): () => void {
   startLoop();
 
   return () => {
+    options?.onSaveView?.({
+      pos: [camera.position.x, camera.position.y, camera.position.z],
+      target: [controls.target.x, controls.target.y, controls.target.z],
+    });
     disposed = true;
+    scope.classList.remove("detail-open");
+    if (detail.dialog.open) detail.dialog.close();
+    if (worldModal.dialog.open) worldModal.dialog.close();
     cancelAnimationFrame(rafId);
     resizeObserver.disconnect();
     world.removeEventListener("wheel", onWheel, { capture: true });

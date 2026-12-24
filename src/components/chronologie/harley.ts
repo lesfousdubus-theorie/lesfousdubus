@@ -12,7 +12,9 @@ import {
   Vector3,
   type PerspectiveCamera,
 } from "three";
-import { events, futureStages, portalStages, yearToX } from "./chronology";
+import type { Locale } from "@/lib/i18n-shared";
+import { getChronologieUi } from "./chronologie-en";
+import { futureStages, portalStages, yearToX, type ChronologieBundle } from "./chronology";
 import { textPlane } from "./labels";
 
 export type HarleyWorldInfo = {
@@ -23,31 +25,38 @@ export type HarleyWorldInfo = {
   pdf: string;
 };
 
-export const harleyWorlds: HarleyWorldInfo[] = [
+const baseHarleyWorlds: readonly {
+  id: HarleyWorldInfo["id"];
+  color: string;
+  pdf: string;
+}[] = [
   {
     id: "premier_monde",
-    shortTitle: "1ER MONDE",
-    title: "Premier Monde",
     color: "#ff5478",
     pdf: "/chronologie/pdfs/harley_premier_monde.pdf",
   },
   {
     id: "deuxieme_monde",
-    shortTitle: "2E MONDE",
-    title: "Deuxième Monde",
     color: "#38b6ff",
     pdf: "/chronologie/pdfs/harley_deuxieme_monde.pdf",
   },
   {
     id: "troisieme_monde",
-    shortTitle: "3E MONDE",
-    title: "Troisième Monde",
     color: "#a868ff",
     pdf: "/chronologie/pdfs/harley_troisieme_monde.pdf",
   },
 ];
 
-const harleyWorldByTitle = new Map(harleyWorlds.map((w) => [w.shortTitle, w]));
+export function getHarleyWorlds(locale: Locale = "fr"): HarleyWorldInfo[] {
+  const ui = getChronologieUi(locale);
+  return baseHarleyWorlds.map((world) => ({
+    ...world,
+    shortTitle: ui.worldTitles[world.id].shortTitle,
+    title: ui.worldTitles[world.id].title,
+  }));
+}
+
+export const harleyWorlds: HarleyWorldInfo[] = getHarleyWorlds("fr");
 
 const midpoint = (a: number, b: number) => (a + b) / 2;
 const giantsStart = midpoint(yearToX(-1100), yearToX(-1000));
@@ -63,15 +72,6 @@ const zoroStart = futureStages["Après le banquet"] - 1.75;
 const zoroEnd = futureStages["Après le banquet"] + 1.75;
 
 type CurtainGroup = "giants" | "harley" | "portal" | "zoro";
-const worlds: { title: string; start: number; end: number; color: string; group: CurtainGroup }[] = [
-  { title: "LES GÉANTS DOMINENT LES MERS", start: giantsStart, end: giantsEnd, color: "#2ad4a5", group: "giants" },
-  { title: "1ER MONDE", start: firstStart, end: elbafSplit, color: "#ff5478", group: "harley" },
-  { title: "2E MONDE", start: elbafSplit, end: thirdSplit, color: "#38b6ff", group: "harley" },
-  { title: "3E MONDE", start: thirdSplit, end: thirdEnd, color: "#a868ff", group: "harley" },
-  { title: "", start: portalStart, end: portalSplit, color: "#ffb82e", group: "portal" },
-  { title: "", start: portalSplit, end: portalEnd, color: "#ffb82e", group: "portal" },
-  { title: "", start: zoroStart, end: zoroEnd, color: "#ffb82e", group: "zoro" },
-];
 
 const vertex = `
   varying vec2 uvPosition;
@@ -97,7 +97,19 @@ const fragment = `
   }
 `;
 
-export function harleyCurtains() {
+export function harleyCurtains(bundle: ChronologieBundle) {
+  const { events, ui, locale } = bundle;
+  const localizedHarleyWorlds = getHarleyWorlds(locale);
+  const harleyWorldByTitle = new Map(localizedHarleyWorlds.map((w) => [w.shortTitle, w]));
+  const worlds: { title: string; start: number; end: number; color: string; group: CurtainGroup }[] = [
+    { title: ui.giantsBanner, start: giantsStart, end: giantsEnd, color: "#2ad4a5", group: "giants" },
+    { title: ui.worldTitles.premier_monde.shortTitle, start: firstStart, end: elbafSplit, color: "#ff5478", group: "harley" },
+    { title: ui.worldTitles.deuxieme_monde.shortTitle, start: elbafSplit, end: thirdSplit, color: "#38b6ff", group: "harley" },
+    { title: ui.worldTitles.troisieme_monde.shortTitle, start: thirdSplit, end: thirdEnd, color: "#a868ff", group: "harley" },
+    { title: "", start: portalStart, end: portalSplit, color: "#ffb82e", group: "portal" },
+    { title: "", start: portalSplit, end: portalEnd, color: "#ffb82e", group: "portal" },
+    { title: "", start: zoroStart, end: zoroEnd, color: "#ffb82e", group: "zoro" },
+  ];
   const group = new Group();
   const geometry = new PlaneGeometry(1, 1);
   const curtains = worlds.map((world) => {
@@ -137,9 +149,9 @@ export function harleyCurtains() {
     return { bar, title, centre: midpoint(start, end), width: end - start };
   }
 
-  const harley = heading("LE HARLEY", "#eef5ff", 1.82, firstStart, thirdEnd);
-  const portal = heading("PORTE TEMPORELLE", "#ffdf7a", 1.9, portalStart, portalEnd);
-  const zoroPortal = heading("PORTE\nTEMPORELLE", "#ffdf7a", 1.6, zoroStart, zoroEnd);
+  const harley = heading(ui.harleyHeading, "#eef5ff", 1.82, firstStart, thirdEnd);
+  const portal = heading(ui.portalHeading, "#ffdf7a", 1.9, portalStart, portalEnd);
+  const zoroPortal = heading(ui.zoroPortalHeading, "#ffdf7a", 1.6, zoroStart, zoroEnd);
 
   const corner = new Vector3();
   const ndc = new Vector2();

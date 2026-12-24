@@ -1,4 +1,4 @@
-import { eventById, events, imuErrorLabel, type TimelineEvent } from "./chronology";
+import type { ChronologieBundle, TimelineEvent } from "./chronology";
 import type { createMarkers } from "./markers";
 
 const warmedImages = new Set<string>();
@@ -11,7 +11,8 @@ function warmImage(src: string) {
   img.decode?.().catch(() => undefined);
 }
 
-function createStory(root: HTMLElement, navigate: (event: TimelineEvent) => void) {
+function createStory(root: HTMLElement, navigate: (event: TimelineEvent) => void, bundle: ChronologieBundle) {
+  const { eventById, imuErrorLabel } = bundle;
   const image = root.querySelector<HTMLImageElement>(".picture-fg") ?? root.querySelector("img")!;
   const backdrop = root.querySelector<HTMLImageElement>(".picture-bg");
   image.decoding = "async";
@@ -176,7 +177,8 @@ function createSvgIcon(pathData: string) {
   return svg;
 }
 
-function createInlineCardElement(): HTMLElement {
+function createInlineCardElement(bundle: ChronologieBundle): HTMLElement {
+  const { ui } = bundle;
   const article = document.createElement("article");
   article.className = "inline-card";
   article.hidden = true;
@@ -200,15 +202,15 @@ function createInlineCardElement(): HTMLElement {
   const expand = document.createElement("button");
   expand.type = "button";
   expand.className = "expand-event";
-  expand.title = "Plein écran";
+  expand.title = ui.fullscreenEnter;
   expand.setAttribute("aria-haspopup", "dialog");
   expand.append(createSvgIcon("M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"));
 
   const collapse = document.createElement("button");
   collapse.type = "button";
   collapse.className = "collapse-event";
-  collapse.setAttribute("aria-label", "Réduire la fiche");
-  collapse.title = "Réduire";
+  collapse.setAttribute("aria-label", ui.collapseAria);
+  collapse.title = ui.collapseTitle;
   collapse.append(createSvgIcon("M6 6l12 12M6 18 18 6"));
 
   actions.append(expand, collapse);
@@ -224,7 +226,7 @@ function createInlineCardElement(): HTMLElement {
   const travellers = document.createElement("div");
   travellers.className = "travellers";
   travellers.setAttribute("role", "group");
-  travellers.setAttribute("aria-label", "Voyagent ensemble");
+  travellers.setAttribute("aria-label", ui.travellersAria);
   travellers.hidden = true;
 
   const story = document.createElement("div");
@@ -236,7 +238,8 @@ function createInlineCardElement(): HTMLElement {
   return article;
 }
 
-function createDetailCardElement(): HTMLElement {
+function createDetailCardElement(bundle: ChronologieBundle): HTMLElement {
+  const { ui } = bundle;
   const article = document.createElement("article");
   article.className = "detail-card";
 
@@ -256,7 +259,7 @@ function createDetailCardElement(): HTMLElement {
   const close = document.createElement("button");
   close.type = "button";
   close.className = "detail-close";
-  close.setAttribute("aria-label", "Fermer");
+  close.setAttribute("aria-label", ui.close);
   close.append(createSvgIcon("M6 6l12 12M6 18 18 6"));
 
   picture.append(bg, fg, close);
@@ -269,7 +272,7 @@ function createDetailCardElement(): HTMLElement {
   const travellers = document.createElement("div");
   travellers.className = "travellers";
   travellers.setAttribute("role", "group");
-  travellers.setAttribute("aria-label", "Voyagent ensemble");
+  travellers.setAttribute("aria-label", ui.travellersAria);
   travellers.hidden = true;
   const description = document.createElement("p");
   description.className = "detail-description";
@@ -291,14 +294,15 @@ function createPanel(
   navigate: (event: TimelineEvent) => void,
   dismiss: (event: TimelineEvent) => void,
   openDetail: (event: TimelineEvent) => void,
+  bundle: ChronologieBundle,
 ) {
   const layer = scope.querySelector<HTMLElement>(".inline-cards-layer")!;
-  const card = createInlineCardElement();
+  const card = createInlineCardElement(bundle);
   const story = card.querySelector<HTMLElement>(".story")!;
   const expand = card.querySelector<HTMLButtonElement>(".expand-event")!;
   const close = card.querySelector<HTMLButtonElement>(".collapse-event")!;
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  const fill = createStory(card, navigate);
+  const fill = createStory(card, navigate, bundle);
   card.id = id;
   card.querySelector("h2")!.id = `${id}-title`;
   card.setAttribute("aria-labelledby", `${id}-title`);
@@ -348,7 +352,7 @@ function createPanel(
     const apply = () => {
       fill(event);
       card.style.setProperty("--event-color", event.color);
-      expand.setAttribute("aria-label", `Agrandir : ${event.title}`);
+      expand.setAttribute("aria-label", `${bundle.ui.expandPrefix} : ${event.title}`);
       card.hidden = false;
       story.scrollTop = 0;
       if (focusStory) story.focus({ preventScroll: true });
@@ -394,8 +398,9 @@ export function createInlineCard(
   navigate: (event: TimelineEvent) => void,
   dismiss: (event: TimelineEvent) => void,
   openDetail: (event: TimelineEvent) => void,
+  bundle: ChronologieBundle,
 ) {
-  const panels = ["inline-card", "inline-card-pair"].map((id) => createPanel(scope, id, navigate, dismiss, openDetail));
+  const panels = ["inline-card", "inline-card-pair"].map((id) => createPanel(scope, id, navigate, dismiss, openDetail, bundle));
   const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max));
 
   function update(selection: TimelineEvent[], width: number, height: number, toolbarTop: number) {
@@ -487,7 +492,8 @@ export function createInlineCard(
   return { update, dispose };
 }
 
-export function createDetail(scope: HTMLElement) {
+export function createDetail(scope: HTMLElement, bundle: ChronologieBundle) {
+  const { events, ui } = bundle;
   const dialog = scope.querySelector<HTMLDialogElement>("dialog.chrono-dialog")!;
   const stage = dialog.querySelector<HTMLElement>(".detail-stage")!;
   const previous = dialog.querySelector<HTMLButtonElement>(".dialog-prev")!;
@@ -504,10 +510,10 @@ export function createDetail(scope: HTMLElement) {
 
   let index = 0;
   const pool: SlotCard[] = [-2, -1, 0, 1, 2].map((slot) => {
-    const el = createDetailCardElement();
+    const el = createDetailCardElement(bundle);
     const progress = el.querySelector<HTMLElement>(".detail-progress")!;
     const closeBtn = el.querySelector<HTMLButtonElement>(".detail-close")!;
-    const fill = createStory(el, (event) => swapTab(event));
+    const fill = createStory(el, (event) => swapTab(event), bundle);
     const entry: SlotCard = { el, fill, progress, slot, eventIndex: -1 };
     closeBtn.onclick = (e) => {
       e.stopPropagation();
@@ -571,7 +577,7 @@ export function createDetail(scope: HTMLElement) {
   function updateControls() {
     previous.disabled = index === 0;
     next.disabled = index === events.length - 1;
-    dialog.setAttribute("aria-label", events[index]?.title ?? "Détail de l’événement");
+    dialog.setAttribute("aria-label", events[index]?.title ?? ui.dialogAria);
   }
 
   function layoutAll(targetIndex: number) {
