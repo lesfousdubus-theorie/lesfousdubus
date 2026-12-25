@@ -174,8 +174,27 @@
   background: white;
 }
 
-.chronologie-root:has(.inline-card:not([hidden])) .chrono-header {
+.chronologie-root:has(.inline-card:not([hidden])) .chrono-header,
+.chronologie-root:has(.inline-card:not([hidden])) .chrono-note {
   opacity: 0 !important;
+}
+
+.chronologie-root .chrono-note {
+  position: absolute;
+  z-index: 4;
+  bottom: max(18px, 2.2dvh, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(680px, calc(100vw - 140px));
+  text-align: center;
+  font-size: clamp(11px, 0.92vw, 12.5px);
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  color: #b4d2f4b8;
+  text-shadow: 0 1px 6px #020b20e6;
+  pointer-events: none;
+  text-wrap: balance;
+  transition: opacity 0.24s;
 }
 
 .chronologie-root .top-actions {
@@ -1042,6 +1061,7 @@
   .chronologie-root.detail-open .video-card,
   .chronologie-root.detail-open .top-actions,
   .chronologie-root.detail-open .back-link,
+  .chronologie-root.detail-open .chrono-note,
   .chronologie-root.detail-open .chrono-header {
     visibility: hidden;
   }
@@ -1227,6 +1247,11 @@
   .chronologie-root .back-link {
     padding: 8px 12px;
     font-size: 12px;
+  }
+  .chronologie-root .chrono-note {
+    bottom: max(16px, env(safe-area-inset-bottom));
+    max-width: calc(100vw - 128px);
+    font-size: 10.5px;
   }
 }
 

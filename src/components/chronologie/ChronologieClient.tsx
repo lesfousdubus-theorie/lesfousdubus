@@ -108,6 +108,8 @@ export default function ChronologieClient() {
 
       <div className="inline-cards-layer" />
 
+      <p className="chrono-note">{ui.disclaimer}</p>
+
       <nav className="chrono-nav" aria-label={ui.navAria}>
         <button type="button" className="chrono-reset" aria-label={ui.resetAria} title={ui.resetTitle}>
           <svg viewBox="0 0 24 24">

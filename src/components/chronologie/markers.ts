@@ -81,6 +81,7 @@ export function createMarkers(scope: HTMLElement, viewport: Vector2, glass: Glas
   const header = scope.querySelector<HTMLElement>(".chrono-header")!;
   const videoCard = scope.querySelector<HTMLElement>(".video-card");
   const topActions = scope.querySelector<HTMLElement>(".top-actions") ?? scope.querySelector<HTMLElement>(".back-link");
+  const note = scope.querySelector<HTMLElement>(".chrono-note");
   const nav = scope.querySelector<HTMLElement>(".chrono-nav")!;
   root.replaceChildren(...buttons);
 
@@ -152,6 +153,7 @@ export function createMarkers(scope: HTMLElement, viewport: Vector2, glass: Glas
     };
     const videoBox = boxFromRect(videoCard?.getBoundingClientRect(), 8);
     const topActionsBox = boxFromRect(topActions?.getBoundingClientRect(), 8);
+    const noteBox = boxFromRect(note?.getBoundingClientRect(), 8);
     const navRect = nav.getBoundingClientRect();
     const toolbar = {
       x: navRect.left + navRect.width / 2,
@@ -162,6 +164,7 @@ export function createMarkers(scope: HTMLElement, viewport: Vector2, glass: Glas
     const titleVisible = zoom < 1.28 && !occupied.some((box) => overlaps(box, heading, 0));
     const videoVisible = Boolean(videoBox) && zoom < 1.28 && !occupied.some((box) => overlaps(box, videoBox!, 0));
     const topActionsVisible = Boolean(topActionsBox) && zoom < 1.28 && !occupied.some((box) => overlaps(box, topActionsBox!, 0));
+    const noteVisible = Boolean(noteBox) && zoom < 1.28 && !occupied.some((box) => overlaps(box, noteBox!, 0));
 
     header.style.opacity = titleVisible ? "1" : "0";
     if (videoCard) {
@@ -171,6 +174,9 @@ export function createMarkers(scope: HTMLElement, viewport: Vector2, glass: Glas
     if (topActions) {
       topActions.style.opacity = topActionsVisible ? "1" : "0";
       topActions.style.pointerEvents = topActionsVisible ? "" : "none";
+    }
+    if (note) {
+      note.style.opacity = noteVisible ? "1" : "0";
     }
     obstacles = [toolbar];
     if (titleVisible) obstacles.push(heading);
