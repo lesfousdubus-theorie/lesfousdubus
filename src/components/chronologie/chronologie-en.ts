@@ -4,7 +4,6 @@ export interface EventTranslation {
   title: string;
   text: string;
   date?: string;
-  imuError?: string;
 }
 
 export interface ReturnTranslation {
@@ -366,7 +365,6 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
   god_valley: {
     title: "Xebec Mistaken for Davy Jones",
     text: "Because Imu does not know the exact year the 800-year span ends, she strikes one generation (about 20 years) too early. At God Valley, she mistakes Rocks D. Xebec for Davy Jones and brings him down, while letting young Teach (the real Davy Jones) escape.",
-    imuError: "Davy Jones is Marshall D. Teach, Xebec’s son.",
   },
   one_piece_depot: {
     title: "The One Piece",
@@ -379,7 +377,6 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
   execution_roger: {
     title: "Roger Mistaken for Joy Boy",
     text: "Still off by one generation, Imu mistakes Gol D. Roger for Joy Boy (Luffy) and believes she has eliminated the threat by executing him on the scaffold in Loguetown. Without realizing it, she instead lets Roger ignite the Great Age of Pirates that will lead the true Joy Boy to Laugh Tale.",
-    imuError: "Joy Boy is Monkey D. Luffy.",
   },
   naissance_luffy: {
     title: "Birth of Luffy",
@@ -388,17 +385,14 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
   harald_erreur: {
     title: "Harald Mistaken for Dozan",
     text: "Continuing her generational mistakes, Imu targets King Harald on Elbaph. She mistakes him for Dozan (the legendary War God), when the true bearer of that legend will actually be his son, Loki.",
-    imuError: "Dozan, the God of War, is Loki, Harald’s son.",
   },
   titi_erreur: {
     title: "Titi Mistaken for Vivi",
     text: "Still haunted by her distorted memory of a blue-haired woman named \"Lili\", Imu misses by a generation once again and has Queen Nefertari Titi assassinated instead of Vivi. It is the most tragic irony of her reign: without knowing it, she has just killed her own grandmother.",
-    imuError: "It is Vivi, Titi’s daughter, who will sign Lili’s letters.",
   },
   kuina: {
     title: "Kuina Mistaken for Ryuma",
     text: "Following the same premature hunt for legendary figures, Imu searches for the person who will become Ryuma in the future. Kuina is targeted instead of the true future Ryuma (Zoro) because she happens to be the strongest. Zoro inherits her promise along with her sword, the Wado Ichimonji, and goes on to become the world's greatest swordsman.",
-    imuError: "Ryuma is Roronoa Zoro.",
   },
   galela_loki: {
     title: "Founding of Galley-La Company",

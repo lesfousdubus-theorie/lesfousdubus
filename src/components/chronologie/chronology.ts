@@ -17,13 +17,12 @@ export interface RawChronologieEvent {
   period: string;
   year?: number;
   date?: string;
-  related?: string[];
   imageFocusY?: number;
   imageZoom?: number;
   imageOffsetX?: number;
   imageOffsetY?: number;
   showWholeImage?: boolean;
-  imuError?: string;
+  imuError?: boolean;
 }
 
 export interface PeriodSpec {
@@ -234,7 +233,7 @@ function buildChronologie(locale: Locale): ChronologieBundle {
       ...event,
       title: tr?.title ?? event.title,
       text: tr?.text ?? event.text,
-      imuError: tr?.imuError ?? event.imuError,
+      imuError: Boolean(event.imuError),
       image: `/chronologie/images/${event.image}`,
       index,
       rawDate,

@@ -48,6 +48,7 @@ const resourcesFr = [
   "## Ressources et crédits",
   [
     `- [Vidéo complète du Mont Corvo (3h27)](${THEORY_REFERENCES.video.url})`,
+    `- [Explication du Deuxième Monde du Harley en vidéo](https://youtu.be/k74TyqPum0U)`,
     `- [Chaîne YouTube Mont Corvo](${MONT_CORVO_URL})`,
     `- [Fils sur X (@FoudubusTV_)](${THEORY_REFERENCES.threads.url})`,
     `- [Fonctionnement de la théorie (@FoudubusTV_)](${THEORY_REFERENCES.mechanism.url})`,
@@ -96,6 +97,7 @@ const fullEn = [
   "## Resources & Credits",
   [
     `- [Full Mont Corvo Video (French, 3h27)](${THEORY_REFERENCES_EN.video.url})`,
+    `- [Harley Second World Video Explanation (French)](https://youtu.be/k74TyqPum0U)`,
     `- [Mont Corvo YouTube Channel](${MONT_CORVO_URL})`,
     `- [Threads on X (@FoudubusTV_)](${THEORY_REFERENCES_EN.threads.url})`,
     `- [How the theory works (@FoudubusTV_)](${THEORY_REFERENCES_EN.mechanism.url})`,
@@ -103,7 +105,7 @@ const fullEn = [
     `- [Site Creator: @Epikaigle](${CREATOR_URL})`,
     `- [GitHub Source Code](${GITHUB_URL})`,
     `- [Interactive 3D Bus](${SITE_URL}/)`,
-    `- [Interactive 3D Timeline (French)](${SITE_URL}/chronologie)`,
+    `- [Interactive 3D Timeline (French & English)](${SITE_URL}/chronologie)`,
     `- [French AI Summary (llms.txt)](${SITE_URL}/llms.txt)`,
     `- [French Full Theory & FAQ (llms-full.txt)](${SITE_URL}/llms-full.txt)`,
   ].join("\n"),

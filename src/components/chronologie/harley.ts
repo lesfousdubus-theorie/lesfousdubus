@@ -31,6 +31,7 @@ const baseHarleyWorlds: readonly {
   id: HarleyWorldInfo["id"];
   color: string;
   pdf: string;
+  pdfEn: string;
   videoUrl?: string;
   videoThumb?: string;
 }[] = [
@@ -38,11 +39,13 @@ const baseHarleyWorlds: readonly {
     id: "premier_monde",
     color: "#ff5478",
     pdf: "/chronologie/pdfs/harley_premier_monde.pdf",
+    pdfEn: "/chronologie/pdfs/harley_premier_monde_en.pdf",
   },
   {
     id: "deuxieme_monde",
     color: "#38b6ff",
     pdf: "/chronologie/pdfs/harley_deuxieme_monde.pdf",
+    pdfEn: "/chronologie/pdfs/harley_deuxieme_monde_en.pdf",
     videoUrl: "https://youtu.be/k74TyqPum0U",
     videoThumb: "/chronologie/images/video_deuxieme_monde_yt.webp",
   },
@@ -50,13 +53,18 @@ const baseHarleyWorlds: readonly {
     id: "troisieme_monde",
     color: "#a868ff",
     pdf: "/chronologie/pdfs/harley_troisieme_monde.pdf",
+    pdfEn: "/chronologie/pdfs/harley_troisieme_monde_en.pdf",
   },
 ];
 
 export function getHarleyWorlds(locale: Locale = "fr"): HarleyWorldInfo[] {
   const ui = getChronologieUi(locale);
   return baseHarleyWorlds.map((world) => ({
-    ...world,
+    id: world.id,
+    color: world.color,
+    pdf: locale === "en" ? world.pdfEn : world.pdf,
+    videoUrl: world.videoUrl,
+    videoThumb: world.videoThumb,
     shortTitle: ui.worldTitles[world.id].shortTitle,
     title: ui.worldTitles[world.id].title,
   }));

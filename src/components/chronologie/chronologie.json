@@ -251,9 +251,6 @@
       "period": "past",
       "year": -850,
       "date": "Avant -800 ans",
-      "related": [
-        "fruits_demon"
-      ],
       "imageFocusY": 0
     },
     {
@@ -263,13 +260,6 @@
       "text": "Lili atterrit amnésique il y a 800 ans dans son corps d'enfant figé et affaibli par l'opération de Law. Il ne lui reste que deux flashs flous : une silhouette au chapeau de paille et une femme aux cheveux bleus qui l'a repoussée en criant « Lili ». Elle vit d'abord une parenthèse paisible auprès de son ami, Ragnir, avant que sa découverte des Ponéglyphes ne fasse basculer son destin.",
       "period": "past",
       "year": -800,
-      "related": [
-        "ragnir_retour",
-        "nidhogg_retour",
-        "imu_nerona",
-        "law_sacrifice",
-        "imu_liberee"
-      ],
       "imageFocusY": 37
     },
     {
@@ -279,12 +269,6 @@
       "text": "Arrivé à -800 ans en même temps que Lili et Ragnir, le fruit du dragon Nidhogg échappe à la future souveraine du monde. Emporté en cachette à Elbaf par Ragnir lorsque Lili commence à basculer dans la paranoïa, il reste protégé au château d'Aurust pendant huit siècles jusqu'à ce que Loki le mange, alimentant la rancœur d'Imu envers ce Zoan qui lui a échappé.",
       "period": "past",
       "year": -800,
-      "related": [
-        "ragnir_retour",
-        "harald_erreur",
-        "elbaf_legende",
-        "harley_usopp"
-      ],
       "imageFocusY": 74,
       "imageZoom": 240
     },
@@ -295,10 +279,6 @@
       "text": "Propulsé à -800 ans avec Lili et le fruit de Nidhogg, le marteau animé par le fruit de Ratatoskr devient d'abord le seul compagnon de la fillette amnésique. Mais quand il voit Lili sombrer dans la paranoïa et vouloir tout contrôler, il s'enfuit vers Elbaf avec le fruit de Nidhogg pour le mettre hors de sa portée et en devient le gardien pendant 800 ans.",
       "period": "past",
       "year": -800,
-      "related": [
-        "lili_ragnir",
-        "nidhogg_retour"
-      ],
       "imageFocusY": 48
     },
     {
@@ -329,10 +309,6 @@
       "period": "past",
       "year": -800,
       "date": "-800 ans",
-      "related": [
-        "poneglyphes_lili",
-        "guerre_finale"
-      ],
       "imageFocusY": 0
     },
     {
@@ -341,10 +317,7 @@
       "image": "poneglyphes_lili.webp",
       "text": "Ces stèles indestructibles venues du futur sont dispersées aux quatre coins du monde et confiées à différents peuples gardiens (comme les Shandias, les Minks ou les Hommes-Poissons). Elles renferment la véritable Histoire, la localisation des Armes Antiques et la route vers Laugh Tale, mais leur lecture est vite interdite par le Gouvernement mondial, laissant planer le mystère du Siècle oublié.",
       "period": "past",
-      "year": -800,
-      "related": [
-        "laugh_tale_roger"
-      ]
+      "year": -800
     },
     {
       "id": "symbole_d",
@@ -354,10 +327,6 @@
       "period": "past",
       "year": -800,
       "date": "-800 ans",
-      "related": [
-        "lettres_lili",
-        "naissance_luffy"
-      ],
       "imageFocusY": 54,
       "imageZoom": 105
     },
@@ -368,13 +337,6 @@
       "text": "Les peuples se transmettent les récits gravés sur les pierres. Les noms de Davy Jones et de Joy Boy parviennent jusqu’à Imu. À Elbaf, les géants racontent la légende de Dozan, le dieu de la guerre, bien avant la naissance de Loki.",
       "period": "past",
       "year": -800,
-      "related": [
-        "god_valley",
-        "execution_roger",
-        "harald_erreur",
-        "elbaf_legende",
-        "harley_usopp"
-      ],
       "imageFocusY": 0,
       "imageZoom": 105
     },
@@ -385,10 +347,6 @@
       "text": "Des lettres signées « Lili » apparaissent dans le passé, notamment à Alabasta et à Elbaf, pour transmettre la vérité sur le « D. » et avertir les générations futures. Transmises en secret au fil des siècles, elles forgent la légende de Nefertari D. Lili.",
       "period": "past",
       "year": -800,
-      "related": [
-        "lili_ragnir",
-        "titi_erreur"
-      ],
       "imageFocusY": 29,
       "imageZoom": 155
     },
@@ -399,12 +357,6 @@
       "text": "Ce texte sacré écrit par Ussop arrive à Elbaf, rempli de références poétiques aux aventures des Mugiwaras (les dieux de Skypiea, l'attaque de Dorry et Brogy, les Trois Mondes d'Elbaf). Il inspire aux enfants géants la grande fresque de l'Arbre d'Adam.",
       "period": "past",
       "year": -800,
-      "related": [
-        "egghead_emeth",
-        "elbaf_legende",
-        "guerre_finale",
-        "one_piece_decouverte"
-      ],
       "showWholeImage": true,
       "imageFocusY": 16,
       "imageZoom": 140
@@ -415,12 +367,7 @@
       "image": "imu_chambre.webp",
       "text": "Lorsque le Haki des Rois de Luffy finit par se dissiper, les Zoans de la Méduse et du perroquet reprennent le dessus et corrompt l'esprit de Lili (ce qui pousse Ragnir à fuir vers Elbaf avec le fruit de Nidhogg). Toujours amnésique et affaiblie, elle déchiffre des Ponéglyphes parlant de Joy Boy qui va détruire le monde avec ses alliés les D., de Davy Jones qui deviendra le roi du monde et d'une montée des eaux. Elle veut alors sauver le monde de Joyboy et Davy Jones. Elle grimpe au sommet de Red Line pour fuir la mer, prend l'identité de Saint Imu de la Maison Nerona et reçoit l'appel radio de Joy Boy venu du futur, ce qui scelle sa paranoïa en lui confirmant que la menace est réel.",
       "period": "past",
-      "date": "Peu après -800 ans",
-      "related": [
-        "gouvernement_mondial",
-        "lili_ragnir",
-        "legendes"
-      ]
+      "date": "Peu après -800 ans"
     },
     {
       "id": "gouvernement_mondial",
@@ -429,11 +376,6 @@
       "text": "Sous l'identité de Saint Imu Nerona, elle rassemble les 19 autres rois fondateurs pour créer le Gouvernement mondial et s'installe secrètement sur le Trône Vacant. Elle met en place ses pactes, efface toute trace du « Siècle oublié » et lance la traque contre le clan du D. ainsi que contre quiconque tente de lire les Ponéglyphes. Et recherche Joyboy, Davy Jones, Lilie et Dozan pour éviter la prophétie annoncée des ponéglyphes",
       "period": "past",
       "date": "Peu après -800 ans",
-      "related": [
-        "imu_nerona",
-        "ponts_wolf",
-        "god_valley"
-      ],
       "imageFocusY": 41
     },
     {
@@ -444,9 +386,6 @@
       "period": "past",
       "year": -700,
       "date": "Vers -700 ans",
-      "related": [
-        "gouvernement_mondial"
-      ],
       "imageFocusY": 100,
       "imageZoom": 105
     },
@@ -457,10 +396,6 @@
       "text": "Contrairement à Luffy ou Sanji dont seule la légende voyage par écrit, Zoro retourne physiquement dans le passé à Wano. Il devient sur place le légendaire Dieu de la Lame Shimotsuki Ryuma, repousse les forces du Gouvernement mondial (et ses Chevaliers Divins) et fait définitivement noircir son sabre Shusui.",
       "period": "past",
       "year": -400,
-      "related": [
-        "thriller_bark_ryuma",
-        "kuina"
-      ],
       "imageFocusY": 0
     },
     {
@@ -470,9 +405,6 @@
       "text": "Grâce à la puissance écrasante de Zoro (Ryuma), tous les pirates et les forces du Gouvernement mondial qui convoitaient le « Pays de l'Or » sont repoussés. Wano gagne ainsi sa réputation de forteresse imprenable pour les siècles suivants, ce qui protège ses secrets jusqu'à la bonne époque.",
       "period": "past",
       "year": -400,
-      "related": [
-        "thriller_bark_ryuma"
-      ],
       "imageFocusY": 13,
       "imageZoom": 165
     },
@@ -483,9 +415,6 @@
       "text": "Le Géant de Fer, construit dans le futur par Franky (et portant la croix d'Alabasta sur le bras), atterrit 200 ans avant le présent. Il escalade Red Line pour attaquer Mary Geoise avant de tomber en panne d'énergie et d'être envoyé à Egghead pour y être étudié.",
       "period": "past",
       "year": -200,
-      "related": [
-        "egghead_emeth"
-      ],
       "imageFocusY": 0
     },
     {
@@ -495,9 +424,6 @@
       "text": "Arrivé dans le passé en même temps qu'Emeth car porté par lui, cet immense chapeau de paille est récupéré par Imu après l'assaut sur Mary Geoise et enfermé dans une chambre glacée.",
       "period": "past",
       "year": -200,
-      "related": [
-        "chapeau_paille"
-      ],
       "imageFocusY": 7,
       "imageZoom": 130,
       "imageOffsetX": 6
@@ -509,9 +435,6 @@
       "text": "Caché à l'intérieur du corps d'Emeth, le plus puissant Haki des Rois de Luffy attend patiemment pendant deux siècles le moment précis où il devra être libéré pour sauver l'équipage sur Egghead.",
       "period": "past",
       "year": -200,
-      "related": [
-        "egghead_emeth"
-      ],
       "imageFocusY": 19,
       "imageZoom": 165,
       "imageOffsetX": 34
@@ -524,10 +447,6 @@
       "period": "past",
       "year": -80,
       "date": "-100 à -60 ans",
-      "related": [
-        "creation_fruits",
-        "toki_fruit"
-      ],
       "imageFocusY": 0,
       "imageZoom": 250
     },
@@ -539,10 +458,6 @@
       "period": "past",
       "year": -80,
       "date": "-100 à -60 ans",
-      "related": [
-        "legende_ope_ope",
-        "law_sacrifice"
-      ],
       "imageFocusY": 58
     },
     {
@@ -564,9 +479,6 @@
       "period": "past",
       "year": -80,
       "date": "-100 à -60 ans",
-      "related": [
-        "arbre_ohara"
-      ],
       "imageFocusY": 79,
       "imageZoom": 105
     },
@@ -578,9 +490,6 @@
       "period": "past",
       "year": -80,
       "date": "-100 à -60 ans",
-      "related": [
-        "depart_sora_recit"
-      ],
       "imageFocusY": 0
     },
     {
@@ -591,10 +500,6 @@
       "period": "past",
       "year": -80,
       "date": "-100 à -60 ans",
-      "related": [
-        "law_sacrifice",
-        "encyclopedie_fdd"
-      ],
       "imageFocusY": 29
     },
     {
@@ -605,9 +510,6 @@
       "period": "past",
       "year": -80,
       "date": "-100 à -60 ans",
-      "related": [
-        "all_blue"
-      ],
       "imageFocusY": 44
     },
     {
@@ -617,13 +519,8 @@
       "text": "Comme Imu ne connaît pas l'année exacte où les 800 ans s'achèvent, elle frappe une génération (environ 20 ans) trop tôt. À God Valley, elle prend Rocks D. Xebec pour Davy Jones et le fait tomber, tout en laissant s'échapper Teach (le véritable Davy Jones) encore enfant.",
       "period": "past",
       "year": -38,
-      "related": [
-        "teach_roi",
-        "execution_roger",
-        "harald_erreur"
-      ],
       "date": "God Valley · -38 ans",
-      "imuError": "Davy Jones, c’est Marshall D. Teach, le fils de Xebec.",
+      "imuError": true,
       "imageFocusY": 59
     },
     {
@@ -634,10 +531,6 @@
       "period": "past",
       "year": -25,
       "date": "-25 ans",
-      "related": [
-        "laugh_tale_roger",
-        "one_piece_decouverte"
-      ],
       "imageFocusY": 13,
       "imageZoom": 105
     },
@@ -648,11 +541,6 @@
       "text": "Gol D. Roger atteint enfin la dernière île et découvre le One Piece laissé par les Mugiwaras du futur. En comprenant toute l'histoire, il éclate de rire et baptise l'île « Laugh Tale » : il réalise qu'il est arrivé trop tôt face à des événements qui n'ont pas encore eu lieu, notamment parce que Poséidon n'est même pas encore née.",
       "period": "past",
       "year": -25,
-      "related": [
-        "execution_roger",
-        "one_piece_depot",
-        "one_piece_decouverte"
-      ],
       "imageFocusY": 26
     },
     {
@@ -663,12 +551,7 @@
       "period": "past",
       "year": -24,
       "date": "Exécution de Roger · -24 ans",
-      "related": [
-        "naissance_luffy",
-        "laugh_tale_roger",
-        "harald_erreur"
-      ],
-      "imuError": "Joy Boy, c’est Monkey D. Luffy.",
+      "imuError": true,
       "imageFocusY": 0
     },
     {
@@ -679,10 +562,6 @@
       "period": "present",
       "year": -19,
       "date": "Naissance de Luffy",
-      "related": [
-        "execution_roger",
-        "legendes"
-      ],
       "imageFocusY": 21
     },
     {
@@ -693,13 +572,7 @@
       "period": "present",
       "year": -17,
       "date": "-17 ans",
-      "related": [
-        "elbaf_legende",
-        "nidhogg_retour",
-        "galela_loki",
-        "titi_erreur"
-      ],
-      "imuError": "Dozan, le dieu de la guerre, c’est Loki, le fils d’Harald.",
+      "imuError": true,
       "imageFocusY": 0
     },
     {
@@ -710,13 +583,7 @@
       "period": "present",
       "year": -15,
       "date": "-15 ans",
-      "related": [
-        "lettres_lili",
-        "naissance_lili",
-        "depart_lili",
-        "kuina"
-      ],
-      "imuError": "C’est Vivi, la fille de Titi, qui signera les lettres de Lili.",
+      "imuError": true,
       "imageFocusY": 39
     },
     {
@@ -727,12 +594,7 @@
       "period": "present",
       "year": -11,
       "date": "-11 ans",
-      "related": [
-        "ryuma",
-        "depart_ryuma",
-        "thriller_bark_ryuma"
-      ],
-      "imuError": "Ryuma, c’est Roronoa Zoro.",
+      "imuError": true,
       "imageFocusY": 18
     },
     {
@@ -742,10 +604,6 @@
       "text": "À Water 7, Iceburg fonde la Galley-La Company (Galela). Il prépare sans le savoir l'alliance navale avec l'équipage de Loki qui permettra dans le futur de bâtir les Arches des 3 Armes Antiques.",
       "period": "present",
       "date": "Water 7",
-      "related": [
-        "creation_armes",
-        "harald_erreur"
-      ],
       "imageFocusY": 44,
       "imageZoom": 125
     },
@@ -757,10 +615,6 @@
       "period": "present",
       "year": -1.92,
       "date": "Thriller Bark",
-      "related": [
-        "ryuma",
-        "depart_ryuma"
-      ],
       "imageFocusY": 39,
       "imageZoom": 110
     },
@@ -771,13 +625,7 @@
       "text": "Réveillé par les Tambours de la Libération, Emeth dénoue sur Egghead le nœud de Haki des Rois scellé en lui 200 ans plus tôt. La déflagration sauve les Mugiwaras, renvoie les Doyens et provoque un choc traumatique chez Imu à Mary Geoise, qui reconnaît instantanément le Haki de Luffy qui l'avait frappée avant son retour dans le passé.",
       "period": "present",
       "year": -0.05,
-      "date": "Egghead",
-      "related": [
-        "emeth",
-        "haki_knot",
-        "depart_lili",
-        "harley_usopp"
-      ]
+      "date": "Egghead"
     },
     {
       "id": "elbaf_legende",
@@ -786,13 +634,7 @@
       "text": "En débarquant sur Elbaf, l'équipage découvre le Harley, la fresque des enfants et les mythes autour du Dieu du Soleil Nika et du Dieu Guerrier Dozan (armé du marteau Ragnir et du fruit de Nidhogg). Sans encore tout comprendre, Luffy et Loki se retrouvent face aux légendes qu'ils vont eux-mêmes créer.",
       "period": "present",
       "date": "Elbaf",
-      "year": 0,
-      "related": [
-        "harald_erreur",
-        "nidhogg_retour",
-        "depart_harley",
-        "legendes"
-      ]
+      "year": 0
     },
     {
       "id": "guerre_finale",
@@ -801,12 +643,6 @@
       "text": "L'affrontement ultime du Troisième Monde éclate entre la grande coalition menée par Luffy avec les Armes Antiques et les forces du Gouvernement mondial.",
       "period": "future",
       "date": "Grande guerre",
-      "related": [
-        "imu_liberee",
-        "teach_roi",
-        "chute_teach",
-        "one_piece_decouverte"
-      ],
       "imageFocusY": 18
     },
     {
@@ -815,12 +651,7 @@
       "image": "colle_23-12-2026_a_1_19_33.webp",
       "text": "Luffy et ses alliés mettent fin au règne d'Imu, brisent ses pactes et libèrent Lili de l'emprise de ses fruits. Elle retrouve sa conscience et son apparence humaine d'enfant, mais écrasée par la honte de ses 800 ans d'erreurs, elle garde le silence et s'exile sur les mers. Tout le monde croit encore qu'elle vient simplement du passé, ce qui préserve le secret de la boucle temporelle.",
       "period": "future",
-      "date": "Grande guerre",
-      "related": [
-        "teach_roi",
-        "lili_ragnir",
-        "vivi_retrouvailles"
-      ]
+      "date": "Grande guerre"
     },
     {
       "id": "teach_roi",
@@ -829,11 +660,6 @@
       "text": "Profitant du chaos et du vide laissé au sommet après la chute d'Imu, Marshall D. Teach trahit l'idéal du « D. » et s'empare du Trône Vacant pour devenir le Roi du Monde, forgeant ainsi la véritable légende de Davy Jones.",
       "period": "future",
       "date": "Grande guerre",
-      "related": [
-        "imu_liberee",
-        "chute_teach",
-        "god_valley"
-      ],
       "imageFocusY": 0,
       "imageZoom": 145
     },
@@ -844,12 +670,6 @@
       "text": "Luffy affronte et bat Barbe Noire, le véritable Davy Jones. Sa défaite met définitivement fin aux ténèbres du Troisième Monde et ouvre l'Aube tant attendue sur le monde de One Piece.",
       "period": "future",
       "date": "Chute de Teach",
-      "related": [
-        "teach_roi",
-        "one_piece_decouverte",
-        "naissance_lili",
-        "god_valley"
-      ],
       "imageFocusY": 21
     },
     {
@@ -859,10 +679,6 @@
       "text": "Avec la chute de Red Line et de Mary Geoise, les barrières qui séparaient la planète s'effondrent. Les quatre océans se réunissent enfin pour donner naissance à All Blue, réalisant le rêve de Sanji.",
       "period": "future",
       "date": "Chute de Teach",
-      "related": [
-        "depart_livre_all_blue",
-        "livre_all_blue"
-      ],
       "imageZoom": 110
     },
     {
@@ -871,13 +687,7 @@
       "image": "colle_23-12-2026_a_1_21_00.webp",
       "text": "Les Mugiwaras atteignent enfin Laugh Tale. En découvrant le One Piece, ils tombent sur leurs propres trésors venus du futur et comprennent toute la vérité : le Siècle oublié est leur propre histoire. On réalise en même temps que les Mugiwaras sont à la source de tout One Piece depuis le départ : la boucle temporelle existe vraiment !",
       "period": "future",
-      "date": "Laugh Tale : Découverte du One Piece",
-      "related": [
-        "one_piece_depot",
-        "depart_one_piece_depot",
-        "chute_teach",
-        "creation_poneglyphes"
-      ]
+      "date": "Laugh Tale : Découverte du One Piece"
     },
     {
       "id": "creation_poneglyphes",
@@ -886,12 +696,6 @@
       "text": "Une période de paix s'ouvre pour préparer l'envoi vers le passé afin de créer les conditions de leur victoire et de refermer la boucle. Nico Robin rédige la véritable Histoire, la localisation des Armes Antiques et la lettre d'excuses de Joy Boy, que le clan Kozuki grave sur de nouveaux Ponéglyphes.",
       "period": "future",
       "date": "Après Laugh Tale",
-      "related": [
-        "depart_poneglyphes",
-        "depart_symbole_d",
-        "depart_legendes",
-        "one_piece_decouverte"
-      ],
       "imageFocusY": 79
     },
     {
@@ -901,12 +705,6 @@
       "text": "Les grandes machines ayant été détruites durant la Guerre Finale, Franky, Iceburg (la Galley-La), Vegapunk reconstruisent à neuf les trois Arches des Armes Antiques : Noah, Pluton et Uranus.",
       "period": "future",
       "date": "Après Laugh Tale",
-      "related": [
-        "depart_uranus_retour",
-        "depart_pluton_retour",
-        "depart_noah",
-        "galela_loki"
-      ],
       "imageFocusY": 0,
       "imageZoom": 115
     },
@@ -917,11 +715,6 @@
       "text": "À partir de la science de l'ADN et des fréquences, Vegapunk, Chopper et Franky mettent au point les Fruits du Démon et rédigent leur Encyclopédie afin de préparer la grande vague d'envoi vers le passé.",
       "period": "future",
       "date": "Après Laugh Tale",
-      "related": [
-        "depart_fdd",
-        "depart_encyclopedie",
-        "depart_toki"
-      ],
       "imageFocusY": 100,
       "imageZoom": 120
     },
@@ -932,10 +725,6 @@
       "text": "Durant ces années de paix, Nefertari D. Vivi et Trafalgar D. Water Law ont une fille qu'ils prénomment Lili. Elle grandit sereinement auprès de Luffy et de l'équipage, et mange enfant le Zoan du Perroquet.",
       "period": "future",
       "date": "Naissance de Lili",
-      "related": [
-        "law_sacrifice",
-        "depart_lili"
-      ],
       "imageFocusY": 39
     },
     {
@@ -944,13 +733,7 @@
       "image": "colle_23-12-2026_a_1_29_16.webp",
       "text": "Lili absorbe accidentellement un second Zoan. Son corps commence aussitôt à imploser sous le choc des deux fruits, appliquant la règle annoncée par le CP9 (foreshadowing de fou de Oda). Pour lui sauver la vie, Law déclenche l'opération de jouvence de l'Ope Ope no Mi : il se sacrifie et rend sa fille immortelle, mais figée dans un corps d'enfant affaiblie et instable.",
       "period": "future",
-      "date": "Sacrifice de Law",
-      "related": [
-        "naissance_lili",
-        "depart_lili",
-        "depart_legende_ope_ope",
-        "legende_ope_ope"
-      ]
+      "date": "Sacrifice de Law"
     },
     {
       "id": "depart_lili",
@@ -959,12 +742,6 @@
       "text": "Devant le portail temporel, ses Zoans prennent le dessus sur Lili et attaque Vivi. Luffy libère son Haki des Rois pour la stopper, mais dans la panique Vivi repousse sa fille par réflexe dans la faille, la projetant 800 ans dans le passé et cri de désespoire « Lili ! ».",
       "period": "future",
       "date": "Porte temporelle · 1er temps",
-      "related": [
-        "depart_ragnir",
-        "depart_nidhogg",
-        "depart_lettres",
-        "law_sacrifice"
-      ],
       "imageFocusY": 55
     },
     {
@@ -974,11 +751,6 @@
       "text": "Pris au cœur de l'accident devant le portail, le fruit de Loki est happé dans la faille en même temps que Lili et propulsé à -800 ans.",
       "period": "future",
       "date": "Porte temporelle · 1er temps",
-      "related": [
-        "depart_lili",
-        "depart_ragnir",
-        "depart_lettres"
-      ],
       "imageFocusY": 74,
       "imageZoom": 215
     },
@@ -989,11 +761,6 @@
       "text": "Entraîné dans le même basculement, le compagnon de Loki (Ratatoskr) traverse lui aussi le portail avec Lili et le fruit de Nidhogg jusqu'à -800 ans.",
       "period": "future",
       "date": "Porte temporelle · 1er temps",
-      "related": [
-        "depart_lili",
-        "depart_nidhogg",
-        "depart_lettres"
-      ],
       "imageFocusY": 49
     },
     {
@@ -1003,12 +770,6 @@
       "text": "Une fois la boucle comprise, Vivi rédige ses lettres et les signe « Lili » en hommage à sa fille disparue. Elle les envoie à -800 ans pour aider et guider les générations futures.",
       "period": "future",
       "date": "Porte temporelle · 2e temps",
-      "related": [
-        "depart_lili",
-        "depart_poneglyphes",
-        "depart_one_piece_depot",
-        "vivi_retrouvailles"
-      ],
       "imageFocusY": 29,
       "imageZoom": 130
     },
@@ -1029,9 +790,6 @@
       "text": "Un immense chapeau de paille offert par Luffy part avec Emeth vers -200 ans, jusqu'à finir entre les mains d'Imu.",
       "period": "future",
       "date": "Porte temporelle · 2e temps",
-      "related": [
-        "depart_chapeau_paille"
-      ],
       "imageFocusY": 7,
       "imageZoom": 130,
       "imageOffsetX": 6
@@ -1043,9 +801,6 @@
       "text": "Avant le départ du robot, Luffy scelle son plus puissant Haki des Rois dans un nœud caché à l'intérieur d'Emeth, destiné à être libéré deux siècles plus tard pour sauver les Mugiwaras sur Egghead.",
       "period": "future",
       "date": "Porte temporelle · 2e temps",
-      "related": [
-        "egghead_emeth"
-      ],
       "imageFocusY": 16,
       "imageZoom": 165,
       "imageOffsetX": 34,
@@ -1067,9 +822,6 @@
       "text": "Les Fruits du Démon conçus par Vegapunk, Chopper et Franky sont envoyés dans le passé entre -100 et -60 ans pour être dispersés dans le monde par Vivi (avec le fruit de Kuma) à la bonne période.",
       "period": "future",
       "date": "Porte temporelle · 2e temps",
-      "related": [
-        "creation_fruits"
-      ],
       "imageFocusY": 100,
       "imageZoom": 205
     },
@@ -1080,9 +832,6 @@
       "text": "Le catalogue complet répertoriant tous les fruits créés est envoyé dans la même vague temporelle, entre -100 et -60 ans.",
       "period": "future",
       "date": "Porte temporelle · 2e temps",
-      "related": [
-        "creation_fruits"
-      ],
       "imageFocusY": 58
     },
     {
@@ -1092,9 +841,6 @@
       "text": "Le Toki Toki no Mi est dirigé avant -800 ans afin que Kozuki Toki puisse le détenir à son époque et rendre le système de voyages temporels possible.",
       "period": "future",
       "date": "Porte temporelle · 2e temps",
-      "related": [
-        "creation_fruits"
-      ],
       "imageFocusY": 0,
       "imageZoom": 155
     },
@@ -1104,10 +850,7 @@
       "image": "colle_23-12-2026_a_0_36_29.webp",
       "text": "L'arme céleste conçue autour de la Mother Flame est propulsée à -800 ans (où elle tombera entre les mains d'Imu).",
       "period": "future",
-      "date": "Porte temporelle · 2e temps",
-      "related": [
-        "creation_armes"
-      ]
+      "date": "Porte temporelle · 2e temps"
     },
     {
       "id": "depart_pluton_retour",
@@ -1116,9 +859,6 @@
       "text": "Le cuirassé neuf et ses plans dessinés par Franky sont envoyés à -800 ans, le navire rejoignant les profondeurs de Wano et les plans arrivant à Water 7.",
       "period": "future",
       "date": "Porte temporelle · 2e temps",
-      "related": [
-        "creation_armes"
-      ],
       "imageFocusY": 37
     },
     {
@@ -1128,10 +868,6 @@
       "text": "Bâtie à neuf par l'alliance des charpentiers, l'Arche est envoyée à -800 ans près de l'Île des Hommes-Poissons pour attendre Shirahoshi et le jour du déluge.",
       "period": "future",
       "date": "Porte temporelle · 2e temps",
-      "related": [
-        "creation_armes",
-        "depart_poneglyphes"
-      ],
       "imageFocusY": 3,
       "imageZoom": 115
     },
@@ -1142,9 +878,6 @@
       "text": "L'équipage rassemble des souvenirs personnels de chacun (une peinture de Luffy, des trésors de Nami, la technologie de Franky, des remèdes de Chopper, un enregistrement de Binks no Sake par Brook) pour former le One Piece et l'expédier sur Laugh Tale à -25 ans, juste avant que Roger n'arrive sur l'île : ils se laissent un cadeau à eux-mêmes à travers le temps pour avoir vécu cette aventure.",
       "period": "future",
       "date": "Porte temporelle · 2e temps",
-      "related": [
-        "one_piece_decouverte"
-      ],
       "imageFocusY": 49,
       "imageZoom": 120
     },
@@ -1154,10 +887,7 @@
       "image": "poneglyphes_lili.webp",
       "text": "Les pierres gravées par Nico Robin et les Kozuki sont envoyées à -800 ans afin de préserver la véritable Histoire et de préparer le monde à l'arrivée de l'aube nouvelle.",
       "period": "future",
-      "date": "Porte temporelle · 2e temps",
-      "related": [
-        "creation_poneglyphes"
-      ]
+      "date": "Porte temporelle · 2e temps"
     },
     {
       "id": "depart_symbole_d",
@@ -1165,12 +895,7 @@
       "image": "colle_23-12-2026_a_0_38_18.webp",
       "text": "Symbole de l'Aube et du soleil qui se lève, le « D. » est transmis à -800 ans pour devenir le signe de ralliement des clans dressés contre Imu.",
       "period": "future",
-      "date": "Porte temporelle · 2e temps",
-      "related": [
-        "depart_lettres",
-        "depart_chapeau_paille",
-        "creation_poneglyphes"
-      ]
+      "date": "Porte temporelle · 2e temps"
     },
     {
       "id": "depart_legendes",
@@ -1179,12 +904,6 @@
       "text": "Grâce aux récits envoyés dans le passé, l'équipage sème les mythes de Joy Boy et de Nika pour entretenir l'espoir de la libération pendant huit siècles.",
       "period": "future",
       "date": "Porte temporelle · 2e temps",
-      "related": [
-        "creation_poneglyphes",
-        "elbaf_legende",
-        "teach_roi",
-        "depart_harley"
-      ],
       "imageFocusY": 39,
       "imageZoom": 130
     },
@@ -1222,10 +941,7 @@
       "image": "colle_23-12-2026_a_0_58_54.webp",
       "text": "Pour honorer la mémoire de Trafalgar Law, l'équipage glisse le récit de son sacrifice dans l'envoi vers -100 à -60 ans (avec Brag Men et la vague des Fruits du Démon), amorçant ainsi le mythe de l'Ope Ope no Mi et de l'Opération de Jouvence.",
       "period": "future",
-      "date": "Porte temporelle · 2e temps",
-      "related": [
-        "law_sacrifice"
-      ]
+      "date": "Porte temporelle · 2e temps"
     },
     {
       "id": "depart_livre_all_blue",
@@ -1233,10 +949,7 @@
       "image": "colle_23-12-2026_a_0_59_13.webp",
       "text": "Une fois All Blue devenue réelle après la chute de Red Line, Sanji écrit et dessine lui-même ce livre sur la mer aux quatre océans avant de l'expédier entre -100 et -60 ans, faisant naître son propre rêve à travers le temps.",
       "period": "future",
-      "date": "Porte temporelle · 2e temps",
-      "related": [
-        "all_blue"
-      ]
+      "date": "Porte temporelle · 2e temps"
     },
     {
       "id": "depart_harley",
@@ -1246,10 +959,6 @@
       "period": "future",
       "date": "Porte temporelle · 2e temps",
       "showWholeImage": true,
-      "related": [
-        "depart_legendes",
-        "elbaf_legende"
-      ],
       "imageFocusY": 34,
       "imageZoom": 140
     },
@@ -1260,11 +969,6 @@
       "text": "Sachant désormais qu'Imu était sa propre fille depuis le début, Vivi part retrouver Lili, libérée depuis la Grande Guerre. Leurs retrouvailles viennent accomplir la dernière promesse du Harley : « Et ils se retrouveront sûrement ».",
       "period": "future",
       "date": "Après le portail",
-      "related": [
-        "imu_liberee",
-        "depart_lili",
-        "grand_banquet"
-      ],
       "imageFocusY": 28,
       "imageZoom": 105
     },
@@ -1274,12 +978,7 @@
       "image": "colle_23-12-2026_a_1_47_52.webp",
       "text": "La boucle est refermée, le monde est libre et chaque rêve est accompli. Luffy, son équipage et tous leurs alliés se réunissent autour du plus grand banquet de l'histoire pour célébrer la fin de cette grande épopée et le rêve de Luffy.",
       "period": "future",
-      "date": "Banquet final",
-      "related": [
-        "vivi_retrouvailles",
-        "depart_ryuma",
-        "vie_de_pirate"
-      ]
+      "date": "Banquet final"
     },
     {
       "id": "depart_ryuma",
@@ -1288,10 +987,6 @@
       "text": "Une fois la fête achevée et son titre de plus grand sabreur conquis, Zoro franchit le portail pour repartir physiquement 400 ans dans le passé à Wano. Il accepte d'y devenir le légendaire Ryuma pour protéger le pays et fermer sa propre boucle.",
       "period": "future",
       "date": "Après le banquet",
-      "related": [
-        "grand_banquet",
-        "thriller_bark_ryuma"
-      ],
       "imageFocusY": 26,
       "imageZoom": 110
     },
@@ -1302,12 +997,6 @@
       "text": "Le Siècle oublié est désormais au complet. Libérés de tout destin, Luffy et les Mugiwaras reprennent la mer pour profiter de leur vie de pirates et partir vers de nouvelles aventures.",
       "period": "future",
       "date": "Vie de pirate",
-      "related": [
-        "depart_ryuma",
-        "grand_banquet",
-        "all_blue",
-        "vivi_retrouvailles"
-      ],
       "imageFocusY": 74,
       "imageZoom": 155
     }

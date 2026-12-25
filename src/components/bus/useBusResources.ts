@@ -230,7 +230,7 @@ export default function useBusResources() {
     );
 
     loader.load(
-      "/textures/montcorvo.png",
+      "/textures/montcorvo.webp",
       (tex) => {
         if (!active) {
           tex.dispose();

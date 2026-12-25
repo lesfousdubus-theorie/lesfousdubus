@@ -22,6 +22,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "fr_FR",
+    alternateLocale: ["en_US"],
     url: CHRONOLOGIE_URL,
     siteName: "Les Fous du Bus : La Théorie One Piece",
     title: CHRONOLOGIE_TITLE,

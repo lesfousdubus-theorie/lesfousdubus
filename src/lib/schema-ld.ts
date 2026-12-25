@@ -14,11 +14,11 @@ import {
 
 export const SITE_URL = "https://lesfousdubus.sbs";
 /** Dernière modification significative des pages et de leurs métadonnées. */
-export const SITE_UPDATED_AT = "2026-12-23T18:00:00Z";
+export const SITE_UPDATED_AT = "2026-12-25T11:00:00Z";
 export const CHRONOLOGIE_URL = `${SITE_URL}/chronologie`;
 export const CHRONOLOGIE_TITLE = "Frise chronologique de One Piece : La Théorie des Fous du Bus";
 export const CHRONOLOGIE_DESCRIPTION =
-  "Explore la frise chronologique 3D interactive de One Piece selon la théorie des fous du bus (Mont Corvo) : les 83 événements clés du Passé, du Présent et du Futur et les 14 retours dans le temps.";
+  "Explore la frise chronologique 3D interactive de One Piece (version adaptée de la théorie des fous du bus du Mont Corvo) : les 83 événements clés du Passé, du Présent et du Futur, les 14 retours dans le temps et les 3 mondes du Harley.";
 export const CHRONOLOGIE_SOCIAL_IMAGE = {
   url: `${SITE_URL}/og-chronologie-preview.jpg?v=2`,
   width: 1200,
@@ -166,7 +166,7 @@ export const chronologiePageJsonLd = {
   name: CHRONOLOGIE_TITLE,
   description: CHRONOLOGIE_DESCRIPTION,
   isPartOf: { "@id": `${SITE_URL}/#website` },
-  inLanguage: "fr-FR",
+  inLanguage: ["fr-FR", "en-US"],
   dateModified: SITE_UPDATED_AT,
   primaryImageOfPage: {
     "@type": "ImageObject",

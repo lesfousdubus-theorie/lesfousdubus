@@ -219,6 +219,7 @@ It would be tied to the complete story of Luffy’s adventure, uncovered by Roge
 ## Resources & Credits
 
 - [Full Mont Corvo Video (French, 3h27)](https://www.youtube.com/watch?v=SgJ25zjMJyo)
+- [Harley Second World Video Explanation (French)](https://youtu.be/k74TyqPum0U)
 - [Mont Corvo YouTube Channel](https://www.youtube.com/@MontCorvo)
 - [Threads on X (@FoudubusTV_)](https://x.com/FoudubusTV_/status/2088930077761315057)
 - [How the theory works (@FoudubusTV_)](https://x.com/FoudubusTV_/status/2099136445512335403)
@@ -226,6 +227,6 @@ It would be tied to the complete story of Luffy’s adventure, uncovered by Roge
 - [Site Creator: @Epikaigle](https://x.com/Epikaigle)
 - [GitHub Source Code](https://github.com/lesfousdubus-theorie/lesfousdubus)
 - [Interactive 3D Bus](https://lesfousdubus.sbs/)
-- [Interactive 3D Timeline (French)](https://lesfousdubus.sbs/chronologie)
+- [Interactive 3D Timeline (French & English)](https://lesfousdubus.sbs/chronologie)
 - [French AI Summary (llms.txt)](https://lesfousdubus.sbs/llms.txt)
 - [French Full Theory & FAQ (llms-full.txt)](https://lesfousdubus.sbs/llms-full.txt)
