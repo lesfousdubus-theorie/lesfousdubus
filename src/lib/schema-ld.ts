@@ -20,7 +20,7 @@ export const CHRONOLOGIE_TITLE = "Frise chronologique de One Piece : La Théorie
 export const CHRONOLOGIE_DESCRIPTION =
   "Explore la frise chronologique 3D interactive de One Piece (version adaptée de la théorie des fous du bus du Mont Corvo) : les 83 événements clés du Passé, du Présent et du Futur, les 14 retours dans le temps et les 3 mondes du Harley.";
 export const CHRONOLOGIE_SOCIAL_IMAGE = {
-  url: `${SITE_URL}/og-chronologie-preview.jpg?v=2`,
+  url: `${SITE_URL}/og-chronologie-preview.jpg?v=3`,
   width: 1200,
   height: 630,
   alt: CHRONOLOGIE_TITLE,

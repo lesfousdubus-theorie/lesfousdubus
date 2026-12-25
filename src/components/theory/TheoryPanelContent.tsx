@@ -118,7 +118,7 @@ export default function TheoryPanelContent({
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/og-chronologie-preview.jpg"
+                src="/og-chronologie-preview.jpg?v=3"
                 alt={pickLocale(
                   locale,
                   "Aperçu de la frise chronologique 3D de One Piece selon la théorie des fous du bus",
