@@ -225,14 +225,14 @@ export const THEORY_GROUPS: readonly TheoryGroup[] = [
         summary: "Roger ne découvrirait pas un passé oublié sur la dernière île, mais le One Piece envoyé dans le passé à -25 ans par les Mugiwaras du futur, juste avant son arrivée. En comprenant toute l’histoire, Roger éclaterait de rire et baptiserait l’île « Laugh Tale » : il réalise qu’il est arrivé trop tôt face à des événements qui n’ont pas encore eu lieu, alors que Poséidon n’est même pas encore née.",
       },
       {
-        id: "all-blue", icon: "🐟",
-        title: "Sanji participerait à la création d’All Blue",
-        summary: "La disparition de Red Line réunirait les quatre mers et réaliserait le rêve de Sanji. Luffy deviendrait le premier pirate à naviguer sur cette mer nouvelle : le pirate originel des légendes serait donc celui que nous suivons depuis le début.",
+        id: "all-blue", icon: "⛵",
+        title: "Luffy serait le premier pirate à prendre la mer",
+        summary: "La disparition de Red Line réunirait les quatre mers pour former All Blue et réaliserait le rêve de Sanji. Luffy deviendrait le premier pirate à naviguer sur cette mer nouvelle : le pirate originel des légendes serait donc celui que nous suivons depuis le début.",
       },
       {
         id: "one-piece", icon: "📚",
         title: "Luffy serait à l’origine du One Piece",
-        summary: "Le trésor découvert par Roger rassemblerait les souvenirs personnels des Mugiwaras (peinture de Luffy, trésors de Nami, technologie de Franky, remèdes de Chopper, enregistrement de Binks no Sake par Brook...), envoyés sur Laugh Tale à -25 ans juste avant l’arrivée de Roger pour ne pas s’abîmer sur huit siècles. Les héros se laisseraient ainsi un cadeau à eux-mêmes à travers le temps.",
+        summary: "Le trésor découvert par Roger rassemblerait les souvenirs personnels des Mugiwaras (peinture de Luffy, trésors de Nami, technologie de Franky, remèdes de Chopper, enregistrement de Binks no Sake par Brook...). Les héros se laisseraient ainsi un cadeau à eux-mêmes à travers le temps.",
       },
     ],
   },

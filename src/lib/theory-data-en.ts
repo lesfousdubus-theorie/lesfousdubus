@@ -262,17 +262,17 @@ export const THEORY_GROUPS_EN: readonly TheoryGroup[] = [
       },
       {
         id: "all-blue",
-        icon: "🐟",
-        title: "Sanji would help create All Blue",
+        icon: "⛵",
+        title: "Luffy would be the first pirate to set sail",
         summary:
-          "The fall of the Red Line unites the four seas and fulfills Sanji’s dream. Luffy becomes the first pirate to sail that newly joined ocean—meaning the “first pirate” of legend is the one we have followed from chapter one.",
+          "The fall of the Red Line unites the four seas into All Blue and fulfills Sanji’s dream. Luffy becomes the first pirate to sail that newly joined ocean: the “first pirate” of legend is the one we have followed from chapter one.",
       },
       {
         id: "one-piece",
         icon: "📚",
         title: "Luffy would be the origin of the One Piece",
         summary:
-          "The treasure Roger discovered would gather personal keepsakes from the Straw Hats (a painting by Luffy, Nami’s treasures, Franky’s technology, Chopper’s remedies, a recording of Binks’ Sake by Brook...), sent to Laugh Tale 25 years before the present right before Roger arrives so they do not decay over eight centuries. The crew leaves a gift to themselves across time.",
+          "The treasure Roger discovered would gather personal keepsakes from the Straw Hats (a painting by Luffy, Nami’s treasures, Franky’s technology, Chopper’s remedies, a recording of Binks’ Sake by Brook...). The crew leaves a gift to themselves across time.",
       },
     ],
   },
