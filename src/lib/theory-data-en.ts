@@ -70,9 +70,9 @@ export const THEORY_GROUPS_EN: readonly TheoryGroup[] = [
       {
         id: "vivi-lili",
         icon: "🌺",
-        title: "Vivi would be Lili",
+        title: "Vivi would sign “Lili’s” letters",
         summary:
-          "The vanished queen would be Vivi, who chooses adventure and scatters the Poneglyphs across the world. Her letter asks her ancestors to guard those messages until the new dawn, while Koza could lead the kingdom as the “brother” mentioned in legend.",
+          "Vivi would not be the vanished queen Lili: Lili would actually be her daughter (with Law), accidentally cast 800 years into the past in front of the time portal. Once the loop is understood, Vivi writes the famous letters and signs them “Lili” in tribute to her lost daughter, sending them back into the past to guide future generations and protect the secret of the D.",
       },
       {
         id: "zoro-ryuma",
@@ -105,9 +105,9 @@ export const THEORY_GROUPS_EN: readonly TheoryGroup[] = [
       {
         id: "loki-nidhogg",
         icon: "🐉",
-        title: "Loki would become Nidhogg",
+        title: "Loki would become Dozan",
         summary:
-          "The dragon, Ragnir and Ratatosk would cast Loki as the figure behind the giants’ god of war. Varying depictions would stem from how they interpreted the legend, while his foretold clash with Nika remains to be seen.",
+          "Loki would be the origin behind the legend of Dozan, the giants’ god of war, and would become the leader of Galley-La.",
       },
     ],
   },
@@ -125,7 +125,7 @@ export const THEORY_GROUPS_EN: readonly TheoryGroup[] = [
       {
         id: "usopp-harley",
         icon: "📖",
-        title: "Usopp would write the Haley",
+        title: "Usopp would write the Harley",
         summary:
           "Usopp would tell his captain’s adventure as a legend passed on to the giants—and could also be Louis Arnot, author of extraordinary tales. By inspiring their people and the worship of Nika, he fulfills his dream as a brave warrior of the sea.",
       },
@@ -183,7 +183,7 @@ export const THEORY_GROUPS_EN: readonly TheoryGroup[] = [
         icon: "👁️",
         title: "Imu would try to prevent the future",
         summary:
-          "Imu would know the foretold figures without knowing their true identities or eras—explaining confusions like Xebec vs. Teach or Titi vs. Vivi. By oppressing the world to stop that downfall, Imu creates the very world Luffy must liberate.",
+          "Amnesiac after being cast 800 years into the past, Lili would take on the identity of Saint Imu Nerona upon discovering in Poneglyph fragments that the world will be destroyed by Joy Boy and ruled by Davy Jones. Not knowing the exact year the 800 years end, she would strike a generation too early five times: Xebec mistaken for Davy Jones (Teach), Roger mistaken for Joy Boy (Luffy), Harald mistaken for Dozan (Loki), Titi (her own grandmother) mistaken for Vivi, and Kuina mistaken for Ryuma (Zoro). By oppressing the world to prevent that downfall, Imu creates the very world Luffy must liberate.",
       },
       {
         id: "prescience",
@@ -225,23 +225,16 @@ export const THEORY_GROUPS_EN: readonly TheoryGroup[] = [
       {
         id: "galley-la",
         icon: "🔨",
-        title: "Galley-La would unite Loki’s companions",
+        title: "Loki’s crew would join Galley-La",
         summary:
-          "The frozen giants of Punk Hazard would be Loki’s crew, guarded by Ragnir and Ratatosk. Once freed, they would join Water Seven’s shipwrights to build Pluton—turning another “ancient” guild into a story from the future.",
+          "The frozen giants of Punk Hazard would be Loki’s crew. Once freed, they would become part of Galley-La alongside Water 7’s shipwrights to build the Ancient Weapons in the future, turning another legendary guild into a story from the future.",
       },
       {
         id: "pluton",
         icon: "🚢",
-        title: "Pluton would be a joint creation",
+        title: "Pluton would be a warship built in the future",
         summary:
-          "Iceburg and the giants would turn Water Seven into a sea-going vessel. Alongside Zunesha, they would open Wano and free Kaido and Big Mom—combining ship and allies into Pluton, a force yet to be assembled.",
-      },
-      {
-        id: "uranus",
-        icon: "🔥",
-        title: "Mother Flame would power Uranus",
-        summary:
-          "Vegapunk’s energy would be diverted to fuel an island-destroying power. Mother Flame serves as its fuel, while Uranus itself remains open—whether a flying weapon or Imu wielding that power directly.",
+          "Pluton would be a warship built in the future by the shipwrights of Water 7 and Galley-La, then sent back into the past all the way to Wano.",
       },
       {
         id: "vingt-rois",
@@ -273,9 +266,9 @@ export const THEORY_GROUPS_EN: readonly TheoryGroup[] = [
       {
         id: "laugh-tale",
         icon: "🧭",
-        title: "Laugh Tale would be Lodestar in another era",
+        title: "Laugh Tale would hold a treasure sent from the future",
         summary:
-          "Finding the right place would not be enough—you must also arrive at the right time, once the Red Line has vanished. The Road Poneglyphs supply that temporal coordinate, allowing Roger to reach that future ahead of the adventure that creates it.",
+          "On the final island, Roger would not uncover a forgotten past, but the One Piece sent back 25 years before the present by the future Straw Hats, right before his arrival. Understanding the whole story, Roger bursts out laughing and names the island “Laugh Tale”: he realizes he arrived too early for events that have not happened yet, when Poseidon has not even been born.",
       },
       {
         id: "all-blue",
@@ -289,7 +282,7 @@ export const THEORY_GROUPS_EN: readonly TheoryGroup[] = [
         icon: "📚",
         title: "Luffy would be the origin of the One Piece",
         summary:
-          "The treasure Roger discovered would be tied to the complete story of Luffy’s journey. By creating it, Luffy surpasses the man who found it and becomes the inspiration behind his own idol, even if its physical form stays a mystery.",
+          "The treasure Roger discovered would gather personal keepsakes from the Straw Hats (a painting by Luffy, Nami’s treasures, Franky’s technology, Chopper’s remedies, a recording of Binks’ Sake by Brook...), sent to Laugh Tale 25 years before the present right before Roger arrives so they do not decay over eight centuries. The crew leaves a gift to themselves across time.",
       },
     ],
   },
@@ -354,7 +347,7 @@ export const THEORY_FAQ_EN: FAQItem[] = [
   {
     question: "What would the One Piece be?",
     answer:
-      "It would be tied to the complete story of Luffy’s adventure, uncovered by Roger before the Straw Hats lived it—making Luffy the creator of his own treasure, even though its physical form remains open.",
+      "It would be the treasure gathered by the Straw Hats at the end of their adventure (their personal keepsakes and the story of their journey), sent to Laugh Tale 25 years before the present right before Roger arrives. Luffy and his crew would thus be the creators of their own treasure.",
   },
 ];
 

@@ -114,7 +114,7 @@ export default function TheoryPanelContent({
             </h3>
             <Link
               href="/chronologie"
-              className="group relative mt-6 block overflow-hidden rounded-2xl border border-[#947eef]/40 bg-[#050d26] shadow-[0_14px_40px_rgba(2,6,23,0.65)] transition-transform duration-200 hover:scale-[1.01] focus-visible:outline-none"
+              className="relative mt-6 block overflow-hidden rounded-2xl border border-[#947eef]/40 bg-[#050d26] shadow-[0_14px_40px_rgba(2,6,23,0.65)] focus-visible:outline-none"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -126,7 +126,7 @@ export default function TheoryPanelContent({
                 )}
                 width={1200}
                 height={630}
-                className="aspect-[1200/630] w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                className="aspect-[1200/630] w-full object-cover"
               />
             </Link>
             <Link

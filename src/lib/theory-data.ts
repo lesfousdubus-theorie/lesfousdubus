@@ -33,7 +33,7 @@ export const THEORY_REFERENCES = {
   ohara: { label: "La volonté d’Ohara", url: "https://x.com/FoudubusTV_/status/2087927875521429909" },
   prescience: { label: "La communication entre époques", url: "https://x.com/FoudubusTV_/status/2077434523428548915" },
   roger: { label: "L’ambiguïté autour de Roger", url: "https://x.com/FoudubusTV_/status/2078143309671743663" },
-  mural: { label: "La fresque du Haley", url: "https://x.com/FoudubusTV_/status/2091193422019232206" },
+  mural: { label: "La fresque du Harley", url: "https://x.com/FoudubusTV_/status/2091193422019232206" },
   swordAndShield: { label: "La piste de l’épée et du bouclier · spoilers", url: "https://x.com/FoudubusTV_/status/2115801685972967828" },
 } satisfies Record<string, TheorySource>;
 
@@ -79,8 +79,8 @@ export const THEORY_GROUPS: readonly TheoryGroup[] = [
       },
       {
         id: "vivi-lili", icon: "🌺",
-        title: "Vivi serait Lili",
-        summary: "La reine disparue serait Vivi, qui choisirait l’aventure et disperserait les Ponéglyphes. Sa lettre demanderait à ses ancêtres de protéger ces messages jusqu’à l’aube nouvelle. Koza pourrait reprendre le royaume, devenant le « frère » évoqué par la légende.",
+        title: "Vivi signerait les lettres de « Lili »",
+        summary: "Vivi ne serait pas la reine disparue Lili : Lili serait en réalité sa fille (avec Law), projetée par accident 800 ans dans le passé devant la porte temporelle. Une fois la boucle comprise, c’est Vivi qui rédigerait les fameuses lettres et les signerait « Lili » en hommage à sa fille disparue, avant de les envoyer dans le passé pour guider les générations suivantes et protéger le secret du D.",
       },
       {
         id: "zoro-ryuma", icon: "⚔️",
@@ -104,8 +104,8 @@ export const THEORY_GROUPS: readonly TheoryGroup[] = [
       },
       {
         id: "loki-nidhogg", icon: "🐉",
-        title: "Loki deviendrait Nidhogg",
-        summary: "Le dragon, Ragnir et Ratatosk feraient de Loki la figure à l’origine du dieu de la guerre des géants. Les représentations différentes viendraient de leur interprétation de la légende. Son opposition annoncée à Nika resterait une piste à comprendre.",
+        title: "Loki deviendrait Dozan",
+        summary: "Loki serait à l’origine de la légende de Dozan, le dieu de la guerre des géants, et deviendrait le chef de la Galley-La.",
       },
     ],
   },
@@ -120,7 +120,7 @@ export const THEORY_GROUPS: readonly TheoryGroup[] = [
       },
       {
         id: "usopp-harley", icon: "📖",
-        title: "Usopp écrirait le Haley",
+        title: "Usopp écrirait le Harley",
         summary: "Usopp raconterait l’aventure de son capitaine sous la forme d’une légende transmise aux géants. Il pourrait aussi être Louis Arnot, l’auteur d’aventures extraordinaires. En inspirant leur peuple et le culte de Nika, il accomplirait son rêve de grand guerrier des mers.",
       },
       {
@@ -165,7 +165,7 @@ export const THEORY_GROUPS: readonly TheoryGroup[] = [
       {
         id: "imu", icon: "👁️",
         title: "Imu chercherait à empêcher le futur",
-        summary: "Imu connaîtrait les figures annoncées sans maîtriser leur identité ni leur époque, d’où les méprises possibles entre Xebec et Teach, Titi et Vivi. En réprimant les peuples pour empêcher sa chute, Imu créerait précisément le monde que Luffy devra libérer.",
+        summary: "Amnésique après avoir été projetée 800 ans dans le passé, Lili prendrait l’identité de Saint Imu Nerona en découvrant dans des fragments de Ponéglyphes que le monde va être détruit par Joy Boy et gouverné par Davy Jones. Ne connaissant pas l’année exacte où les 800 ans s’achèvent, elle frapperait une génération trop tôt à cinq reprises : Xebec pris pour Davy Jones (Teach), Roger pris pour Joy Boy (Luffy), Harald pris pour Dozan (Loki), Titi (sa propre grand-mère) prise pour Vivi, et Kuina prise pour Ryuma (Zoro). En opprimant le monde pour empêcher sa chute, Imu créerait précisément le monde que Luffy devra libérer.",
       },
       {
         id: "prescience", icon: "🔮",
@@ -198,18 +198,13 @@ export const THEORY_GROUPS: readonly TheoryGroup[] = [
       },
       {
         id: "galley-la", icon: "🔨",
-        title: "La Galley-La réunirait les compagnons de Loki",
-        summary: "Les géants congelés de Punk Hazard seraient l’équipage de Loki, protégé par Ragnir et Ratatosk. Une fois libérés, ils rejoindraient les charpentiers de Water Seven pour bâtir Pluton. La brigade légendaire serait ainsi une autre histoire venue du futur.",
+        title: "L’équipage de Loki ferait partie de la Galley-La",
+        summary: "Les géants congelés de Punk Hazard formeraient l’équipage de Loki. Une fois libérés, ils feraient partie de la Galley-La aux côtés des charpentiers de Water 7 pour bâtir les Armes Antiques dans le futur. La brigade légendaire serait ainsi une autre histoire venue du futur.",
       },
       {
         id: "pluton", icon: "🚢",
-        title: "Pluton serait une création collective",
-        summary: "Iceberg et les géants transformeraient Water Seven en navire. Avec Zunesha, ils ouvriraient Wano et libéreraient Kaido et Big Mom. L’alliance de ce navire et de ces forces constituerait Pluton : une puissance encore à réunir.",
-      },
-      {
-        id: "uranus", icon: "🔥",
-        title: "Mother Flame alimenterait Uranus",
-        summary: "L’énergie créée par Vegapunk serait détournée pour alimenter une puissance capable de détruire des îles. Mother Flame serait son carburant ; la forme exacte d’Uranus reste ouverte, qu’il s’agisse d’une machine volante ou d’Imu utilisant cette énergie.",
+        title: "Pluton serait un navire bâti dans le futur",
+        summary: "Pluton serait un navire de guerre construit dans le futur par les charpentiers de Water 7 et la Galley-La, puis envoyé dans le passé jusqu’à Wano.",
       },
       {
         id: "vingt-rois", icon: "♟️",
@@ -234,8 +229,8 @@ export const THEORY_GROUPS: readonly TheoryGroup[] = [
     sections: [
       {
         id: "laugh-tale", icon: "🧭",
-        title: "Laugh Tale serait Roadstar à une autre époque",
-        summary: "Le bon lieu ne suffirait pas : il faudrait aussi atteindre le bon moment, lorsque Red Line aurait disparu. Les Road Ponéglyphes apporteraient cette dimension temporelle. Roger aurait ainsi rejoint ce futur, sa découverte précédant l’aventure qui lui donne naissance.",
+        title: "Laugh Tale abriterait un trésor envoyé du futur",
+        summary: "Roger ne découvrirait pas un passé oublié sur la dernière île, mais le One Piece envoyé dans le passé à -25 ans par les Mugiwaras du futur, juste avant son arrivée. En comprenant toute l’histoire, Roger éclaterait de rire et baptiserait l’île « Laugh Tale » : il réalise qu’il est arrivé trop tôt face à des événements qui n’ont pas encore eu lieu, alors que Poséidon n’est même pas encore née.",
       },
       {
         id: "all-blue", icon: "🐟",
@@ -245,7 +240,7 @@ export const THEORY_GROUPS: readonly TheoryGroup[] = [
       {
         id: "one-piece", icon: "📚",
         title: "Luffy serait à l’origine du One Piece",
-        summary: "Le trésor découvert par Roger serait lié au récit complet de l’aventure de Luffy. En le créant, Luffy dépasserait celui qui l’a trouvé et deviendrait l’inspiration de son propre modèle. La forme concrète du trésor reste à découvrir.",
+        summary: "Le trésor découvert par Roger rassemblerait les souvenirs personnels des Mugiwaras (peinture de Luffy, trésors de Nami, technologie de Franky, remèdes de Chopper, enregistrement de Binks no Sake par Brook...), envoyés sur Laugh Tale à -25 ans juste avant l’arrivée de Roger pour ne pas s’abîmer sur huit siècles. Les héros se laisseraient ainsi un cadeau à eux-mêmes à travers le temps.",
       },
     ],
   },
@@ -298,6 +293,6 @@ export const THEORY_FAQ: FAQItem[] = [
   },
   {
     question: "Que serait le One Piece ?",
-    answer: "Il serait lié à l’histoire complète de Luffy, découverte par Roger avant d’être vécue par les Mugiwara. Luffy serait ainsi à l’origine de son propre trésor. Cette lecture narrative ne résout pas encore la question de sa forme concrète.",
+    answer: "Ce serait le trésor rassemblé par les Mugiwaras à la fin de leur aventure (leurs souvenirs personnels et le récit de leur épopée), envoyé sur Laugh Tale à -25 ans juste avant l’arrivée de Roger. Luffy et son équipage seraient ainsi à l’origine de leur propre trésor.",
   },
 ];

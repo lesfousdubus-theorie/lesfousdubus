@@ -14,7 +14,7 @@ import {
 
 export const SITE_URL = "https://lesfousdubus.sbs";
 /** Dernière modification significative des pages et de leurs métadonnées. */
-export const SITE_UPDATED_AT = "2026-12-25T11:00:00Z";
+export const SITE_UPDATED_AT = "2026-12-26T17:20:00Z";
 export const CHRONOLOGIE_URL = `${SITE_URL}/chronologie`;
 export const CHRONOLOGIE_TITLE = "Frise chronologique de One Piece : La Théorie des Fous du Bus";
 export const CHRONOLOGIE_DESCRIPTION =
@@ -29,7 +29,7 @@ export const CHRONOLOGIE_SOCIAL_IMAGE = {
 export const SITE_NAME = "Les Fous du Bus — La Théorie One Piece";
 export const THEORY_TITLE = "La Théorie des Fous du Bus — Le Siècle Oublié est le Présent";
 export const THEORY_DESCRIPTION =
-  "Découvre la théorie One Piece du Mont Corvo : le Siècle Oublié serait le présent, Joy Boy serait Luffy et Laugh Tale se situerait dans le futur.";
+  "Découvre la théorie One Piece du Mont Corvo : le Siècle Oublié serait le présent, Joy Boy serait Luffy et les légendes du passé viendraient du futur.";
 export const SITE_CREATOR_NAME = "Epikaigle";
 export const SITE_CREATOR_HANDLE = "@Epikaigle";
 export const SITE_CREATOR_URL = "https://x.com/Epikaigle";
