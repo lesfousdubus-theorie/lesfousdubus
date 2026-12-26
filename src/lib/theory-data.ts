@@ -33,8 +33,6 @@ export const THEORY_REFERENCES = {
   ohara: { label: "La volonté d’Ohara", url: "https://x.com/FoudubusTV_/status/2087927875521429909" },
   prescience: { label: "La communication entre époques", url: "https://x.com/FoudubusTV_/status/2077434523428548915" },
   roger: { label: "L’ambiguïté autour de Roger", url: "https://x.com/FoudubusTV_/status/2078143309671743663" },
-  mural: { label: "La fresque du Harley", url: "https://x.com/FoudubusTV_/status/2091193422019232206" },
-  swordAndShield: { label: "La piste de l’épée et du bouclier · spoilers", url: "https://x.com/FoudubusTV_/status/2115801685972967828" },
 } satisfies Record<string, TheorySource>;
 
 export const CENTRAL_THESIS = {
@@ -85,7 +83,7 @@ export const THEORY_GROUPS: readonly TheoryGroup[] = [
       {
         id: "zoro-ryuma", icon: "⚔️",
         title: "Zoro serait Ryuma",
-        summary: "Zoro serait Ryuma, le sabreur dont la légende inspirait Kuina. Son dragon serait Kaido, blessé au-dessus de la capitale des Fleurs. Après son rêve accompli, Zoro pourrait confier ses sabres à Tashigi, reprendre Shusui et être envoyé dans le passé, expliquant la dépouille de Ryuma.",
+        summary: "Zoro serait Ryuma, le sabreur dont la légende inspirait Kuina. Son dragon serait Kaido, blessé au-dessus de la capitale des Fleurs. Après son rêve accompli, Zoro serait envoyé dans le passé, expliquant la dépouille de Ryuma.",
       },
       {
         id: "sanji-sora", icon: "🔥",
@@ -124,12 +122,6 @@ export const THEORY_GROUPS: readonly TheoryGroup[] = [
         summary: "Usopp raconterait l’aventure de son capitaine sous la forme d’une légende transmise aux géants. Il pourrait aussi être Louis Arnot, l’auteur d’aventures extraordinaires. En inspirant leur peuple et le culte de Nika, il accomplirait son rêve de grand guerrier des mers.",
       },
       {
-        id: "fresque-harley", icon: "🎨",
-        title: "La fresque serait l’histoire illustrée qui est en train de se passer",
-        summary: "Les géants, peut-être des enfants, auraient illustré les textes reçus du futur avec leurs propres codes. Cela expliquerait les ressemblances avec les héros actuels et certaines différences. L’épée et le bouclier pourraient même évoquer Zoro et Sanji.",
-        sources: [THEORY_REFERENCES.mural, THEORY_REFERENCES.swordAndShield],
-      },
-      {
         id: "volonte-ohara", icon: "🌳",
         title: "Robin achèverait la volonté d’Ohara",
         summary: "Clover, Olvia et Vegapunk auraient entretenu la recherche de vérité jusqu’à la génération de Luffy. En écrivant les Ponéglyphes, Robin achèverait cette transmission tout en participant à son origine. Cette transmission pourrait aussi éclairer la volonté du D.",
@@ -148,8 +140,8 @@ export const THEORY_GROUPS: readonly TheoryGroup[] = [
       },
       {
         id: "emeth", icon: "🤖",
-        title: "Emeth serait le dernier Battle Franky",
-        summary: "Franky et les satellites de Vegapunk construiraient Emeth, le Battle Franky 39, alimenté par leurs recherches sur l’énergie. Un nœud inspiré de ceux d’Haredas conserverait le Haki futur de Luffy. Envoyé à une époque située deux siècles avant le présent, le robot sauverait ensuite ses créateurs sur Egghead.",
+        title: "Emeth serait une construction de Franky",
+        summary: "Franky et les satellites de Vegapunk construiraient Emeth, alimenté par leurs recherches sur l’énergie. Un nœud inspiré de ceux d’Haredas conserverait le Haki futur de Luffy. Envoyé deux siècles avant le présent, le robot sauverait ensuite ses créateurs sur Egghead.",
       },
       {
         id: "chapeau-geant", icon: "👒",

@@ -19,8 +19,6 @@ export const THEORY_REFERENCES_EN = {
   ohara: { label: "The Will of Ohara", url: THEORY_REFERENCES.ohara.url },
   prescience: { label: "Communication across eras", url: THEORY_REFERENCES.prescience.url },
   roger: { label: "The ambiguity around Roger", url: THEORY_REFERENCES.roger.url },
-  mural: { label: "The Harley Mural", url: THEORY_REFERENCES.mural.url },
-  swordAndShield: { label: "The Sword & Shield lead · spoilers", url: THEORY_REFERENCES.swordAndShield.url },
 } satisfies Record<string, TheorySource>;
 
 export const CENTRAL_THESIS_EN = {
@@ -79,7 +77,7 @@ export const THEORY_GROUPS_EN: readonly TheoryGroup[] = [
         icon: "⚔️",
         title: "Zoro would be Ryuma",
         summary:
-          "Zoro would be Ryuma, the swordsman whose legend inspired Kuina. His dragon would be Kaido, struck down above the Flower Capital. After achieving his dream, Zoro could entrust his swords to Tashigi, reclaim Shusui, and be sent into the past—explaining Ryuma’s remains.",
+          "Zoro would be Ryuma, the swordsman whose legend inspired Kuina. His dragon would be Kaido, struck down above the Flower Capital. After achieving his dream, Zoro would be sent into the past, explaining Ryuma’s remains.",
       },
       {
         id: "sanji-sora",
@@ -130,14 +128,6 @@ export const THEORY_GROUPS_EN: readonly TheoryGroup[] = [
           "Usopp would tell his captain’s adventure as a legend passed on to the giants—and could also be Louis Arnot, author of extraordinary tales. By inspiring their people and the worship of Nika, he fulfills his dream as a brave warrior of the sea.",
       },
       {
-        id: "fresque-harley",
-        icon: "🎨",
-        title: "The mural depicts the story happening right now",
-        summary:
-          "Giants—perhaps children—would have illustrated the texts received from the future using their own imagery, explaining both the likenesses to today’s heroes and subtle differences. Even the sword and shield could echo Zoro and Sanji.",
-        sources: [THEORY_REFERENCES_EN.mural, THEORY_REFERENCES_EN.swordAndShield],
-      },
-      {
         id: "volonte-ohara",
         icon: "🌳",
         title: "Robin would fulfill the Will of Ohara",
@@ -161,9 +151,9 @@ export const THEORY_GROUPS_EN: readonly TheoryGroup[] = [
       {
         id: "emeth",
         icon: "🤖",
-        title: "Emeth would be the final Battle Franky",
+        title: "Emeth would be built by Franky",
         summary:
-          "Franky and Vegapunk’s satellites would build Emeth, Battle Franky 39, powered by their energy research. A knot inspired by Haredas would store Luffy’s future Haki, and after being sent two centuries into the past, the robot ultimately saves his creators on Egghead.",
+          "Franky and Vegapunk’s satellites would build Emeth, powered by their energy research. A knot inspired by Haredas would store Luffy’s future Haki, and after being sent two centuries into the past, the robot ultimately saves his creators on Egghead.",
       },
       {
         id: "chapeau-geant",
