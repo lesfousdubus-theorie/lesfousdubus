@@ -450,6 +450,10 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
     title: "The Final War",
     text: "The ultimate clash of the Third World erupts between the grand coalition led by Luffy with the Ancient Weapons and the forces of the World Government.",
   },
+  destruction_ragnir: {
+    title: "Destruction of Ragnir",
+    text: "After eight centuries of waiting and one last great battle alongside Loki during the Final War, the old Ragnir hammer is destroyed. This heroic end frees the Ratatoskr fruit and prevents the same hammer from looping infinitely without ever having been forged.",
+  },
   imu_liberee: {
     title: "Fall of Imu",
     text: "Luffy and his allies end Imu's reign, break her pacts, and free Lili from the grip of her Devil Fruits. She regains her mind and her human child form, but overwhelmed with shame over her 800 years of mistakes, she stays silent and exiles herself to the seas. Everyone still believes she simply came from the past, preserving the secret of the time loop.",
@@ -476,11 +480,15 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
   },
   creation_noah: {
     title: "Creation of Noah and Uranus",
-    text: "Since the great machines were destroyed during the Final War, Franky, Iceburg (Galley-La), Vegapunk, Loki, and his crew rebuild Ark Noah and Uranus anew in the future before sending them back 800 years. Alongside this, Franky and Iceburg redraw the blueprints of Pluton (which will travel to the past with Loki to build Pluton there) and Vegapunk reforges a new Ragnir hammer fused with the Ratatoskr fruit.",
+    text: "Since the great machines were destroyed during the Final War, Franky, Iceburg (Galley-La), Vegapunk, Loki, and his crew rebuild Ark Noah and Uranus anew in the future before sending them back 800 years. Alongside this, Franky and Iceburg redraw the blueprints of Pluton that will travel to the past with Loki to build Pluton there.",
   },
   creation_fruits: {
     title: "Creation of the Devil Fruits",
     text: "Using the science of DNA and frequencies, Vegapunk, Chopper, and Franky engineer the Devil Fruits and compile their Encyclopedia to prepare the great dispatch back into the past.",
+  },
+  creation_ragnir: {
+    title: "Creation of Ragnir",
+    text: "Following the destruction of the old hammer during the Final War, Franky and the giants forge a brand-new Ragnir hammer in the future, which Vegapunk feeds the Ratatoskr fruit before Loki carries it back to -1000 years.",
   },
   naissance_lili: {
     title: "Birth of Lili",

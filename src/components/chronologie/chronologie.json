@@ -707,6 +707,16 @@
       "imageFocusY": 18
     },
     {
+      "id": "destruction_ragnir",
+      "title": "Destruction de Ragnir",
+      "image": "marteau_ragnir.webp",
+      "text": "Après huit siècles d'attente et un dernier grand combat aux côtés de Loki durant la Grande Guerre, l'ancien marteau Ragnir est détruit. Cette fin héroïque libère le fruit de Ratatoskr et évite que le même marteau ne tourne dans une boucle infinie sans jamais avoir été forgé.",
+      "period": "future",
+      "date": "Grande guerre",
+      "imageFocusY": 55,
+      "adapted": true
+    },
+    {
       "id": "imu_liberee",
       "title": "Chute d’Imu",
       "image": "chute_imu.webp",
@@ -763,7 +773,7 @@
       "id": "creation_noah",
       "title": "Création de Noah et d’Uranus",
       "image": "chantier_naval_water7.webp",
-      "text": "Les grandes machines ayant été détruites durant la Guerre Finale, Franky, Iceburg (la Galley-La), Vegapunk, Loki et son équipage reconstruisent à neuf l'Arche de Noah et Uranus dans le futur avant de les envoyer à -800 ans. En parallèle, Franky et Iceburg redessinent les plans de Pluton (qui partiront dans le passé avec Loki pour bâtir Pluton sur place) et Vegapunk reforge un nouveau marteau Ragnir fusionné avec le fruit de Ratatoskr.",
+      "text": "Les grandes machines ayant été détruites durant la Guerre Finale, Franky, Iceburg (la Galley-La), Vegapunk, Loki et son équipage reconstruisent à neuf l'Arche de Noah et Uranus dans le futur avant de les envoyer à -800 ans. En parallèle, Franky et Iceburg redessinent les plans de Pluton qui partiront dans le passé avec Loki pour bâtir Pluton sur place.",
       "period": "future",
       "date": "Après Laugh Tale",
       "imageFocusY": 0,
@@ -778,6 +788,16 @@
       "date": "Après Laugh Tale",
       "imageFocusY": 100,
       "imageZoom": 120,
+      "adapted": true
+    },
+    {
+      "id": "creation_ragnir",
+      "title": "Création de Ragnir",
+      "image": "creation_ragnir.webp",
+      "text": "Suite à la destruction de l'ancien marteau durant la Grande Guerre, Franky et les géants forgent un nouveau marteau Ragnir dans le futur, auquel Vegapunk fait manger le fruit de Ratatoskr avant que Loki ne l'emporte vers -1000 ans.",
+      "period": "future",
+      "date": "Après Laugh Tale",
+      "imageFocusY": 62,
       "adapted": true
     },
     {
