@@ -115,8 +115,8 @@ function drawSection(
     }
     ctx.drawImage(image, drawX, drawY, drawW, drawH);
   }
-  ctx.lineWidth = event.isLinked || event.imuError ? 10 : 7;
-  ctx.strokeStyle = event.isLinked || event.imuError ? event.color + "cc" : "#e5f7ff77";
+  ctx.lineWidth = event.hasAccent || event.imuError ? 10 : 7;
+  ctx.strokeStyle = event.hasAccent || event.imuError ? event.color + "cc" : "#e5f7ff77";
   ctx.stroke();
   ctx.restore();
   if (event.imuError) {
@@ -277,7 +277,7 @@ export function glassLayer(imuErrorLabel: string) {
       uniforms: {
         opacity: { value: 1 },
         focus: { value: 0 },
-        linked: { value: event.isLinked ? 1 : 0 },
+        linked: { value: event.hasAccent ? 1 : 0 },
         tints: { value: events.map((item) => new Color(item.color).convertLinearToSRGB()) },
         face: { value: face },
         rows: { value: rows },

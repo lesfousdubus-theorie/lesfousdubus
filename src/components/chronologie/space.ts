@@ -201,7 +201,7 @@ export function createSpace(viewport: Vector2, bundle: ChronologieBundle) {
       e.x,
       0,
       0,
-      e.portal || e.id === "depart_ryuma" ? 84 : e.major ? 56 : 24,
+      e.portal ? 84 : e.major ? 56 : 24,
       e.major ? 1 : 0.79,
     ]),
     false,
@@ -212,7 +212,7 @@ export function createSpace(viewport: Vector2, bundle: ChronologieBundle) {
     .filter((e) => e.major)
     .map((event) => {
       const color = event.portal?.color ?? event.color;
-      const isPortal = Boolean(event.portal || event.id === "depart_ryuma");
+      const isPortal = Boolean(event.portal);
       const ring = lightPath(circle(isPortal ? 0.42 : 0.227), viewport, color, {
         thickness: 1.6,
         radius: 8,

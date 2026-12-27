@@ -110,8 +110,9 @@ export function timelineLabels(
     { year: -3000, text: "-3000", priority: 1, minZoom: 0.6 },
     { year: -1100, text: "-1100", priority: 2, minZoom: 1.2 },
     { year: -1000, text: "-1000 ans", priority: 0, minZoom: 0 },
-    { year: -850, text: "Avant -800", priority: 2, minZoom: 0.9 },
+    { year: -900, text: "-1000 à -800", priority: 2, minZoom: 0.9 },
     { year: -800, text: "-800 ans", priority: -2, minZoom: 0 },
+    { year: -750, text: "-750", priority: 2, minZoom: 1.1 },
     { year: -700, text: "≈ -700 ans", priority: -2, minZoom: 0 },
     { year: -600, text: "-600", priority: 3, minZoom: 1.5 },
     { year: -500, text: "-500", priority: 3, minZoom: 1.5 },
@@ -156,13 +157,13 @@ export function timelineLabels(
   const epilogue: Record<string, string> = {
     "Après le portail": "Retrouvailles",
     "Banquet final": "Banquet final",
-    "Après le banquet": "Départ de Zoro",
     "Vie de pirate": "Vie de pirate",
   };
   Object.entries(futureStages).forEach(([name, x]) => {
     const portal = portalStages.find((stage) => stage.date === name);
     if (portal) {
-      add(portal.label, x, portal.color, -4, 0, { maxSpan: 8.15, raw: true });
+      const maxSpan = name === "Porte temporelle · 3e temps" ? 6.2 : 8.15;
+      add(portal.label, x, portal.color, -4, 0, { maxSpan, raw: true });
       return;
     }
     if (name === "Laugh Tale : Découverte du One Piece") {

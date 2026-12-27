@@ -63,6 +63,7 @@ function createStory(root: HTMLElement, navigate: (event: TimelineEvent) => void
     if (members !== group) {
       group = members;
       travellers.hidden = !members || members.length < 2;
+      travellers.classList.toggle("travellers-grid", Boolean(members && members.length >= 5));
       travellers.replaceChildren();
       if (members && members.length > 1) {
         travellers.setAttribute("aria-label", members.map((member) => member.name).join(" · "));
@@ -535,7 +536,7 @@ export function createDetail(scope: HTMLElement, bundle: ChronologieBundle) {
     entry.el.toggleAttribute("aria-hidden", entry.slot !== 0);
     entry.fill(event);
     entry.el.style.setProperty("--event-color", event.color);
-    entry.el.style.borderColor = event.isLinked ? `${event.color}aa` : "";
+    entry.el.style.borderColor = event.hasAccent ? `${event.color}aa` : "";
     entry.progress.style.setProperty("--portion", `${((eventIndex + 1) / events.length) * 100}%`);
     if (entry.el.scrollTop !== 0) entry.el.scrollTop = 0;
   }

@@ -25,7 +25,11 @@ export function cardRails(shells: TimelineEvent[][]) {
   const ordered = [...groups.values()].sort((a, b) => count(a) - count(b) || a[0][0].x - b[0][0].x);
   for (const group of ordered) {
     const tallShells = group.filter((s) => s.length >= 3).length;
-    const columns = Math.max(Math.ceil(count(group) / 6), Math.min(3, tallShells));
+    const columns = Math.max(
+      Math.ceil(count(group) / 6),
+      Math.min(3, tallShells),
+      group.length > 1 && group.some((s) => s.length >= 4) ? 2 : 1,
+    );
     group.sort((a, b) => Number(b[0].portalLead) - Number(a[0].portalLead) || b.length - a.length);
     for (const shell of group) {
       const event = shell[0];

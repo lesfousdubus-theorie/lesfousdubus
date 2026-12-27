@@ -73,7 +73,7 @@ export function getHarleyWorlds(locale: Locale = "fr"): HarleyWorldInfo[] {
 export const harleyWorlds: HarleyWorldInfo[] = getHarleyWorlds("fr");
 
 const midpoint = (a: number, b: number) => (a + b) / 2;
-const giantsStart = midpoint(yearToX(-1100), yearToX(-1000));
+const giantsStart = midpoint(yearToX(-1100) + 1.25, yearToX(-1000) - 2.7);
 const giantsEnd = 4.225;
 const firstStart = midpoint(yearToX(-1.92), yearToX(-0.05));
 const elbafSplit = midpoint(yearToX(-0.05), yearToX(0));
@@ -82,8 +82,8 @@ const thirdEnd = midpoint(futureStages["Laugh Tale : Découverte du One Piece"],
 const portalStart = portalStages[0].x - 1.7;
 const portalSplit = 65.35;
 const portalEnd = portalStages[1].x + 6.1;
-const zoroStart = futureStages["Après le banquet"] - 1.75;
-const zoroEnd = futureStages["Après le banquet"] + 1.75;
+const zoroStart = portalStages[2].x - 3.2;
+const zoroEnd = portalStages[2].x + 3.2;
 
 type CurtainGroup = "giants" | "harley" | "portal" | "zoro";
 
@@ -165,7 +165,7 @@ export function harleyCurtains(bundle: ChronologieBundle) {
 
   const harley = heading(ui.harleyHeading, "#eef5ff", 1.82, firstStart, thirdEnd);
   const portal = heading(ui.portalHeading, "#ffdf7a", 1.9, portalStart, portalEnd);
-  const zoroPortal = heading(ui.zoroPortalHeading, "#ffdf7a", 1.6, zoroStart, zoroEnd);
+  const zoroPortal = heading(ui.zoroPortalHeading, "#ffdf7a", 1.82, zoroStart, zoroEnd);
 
   const corner = new Vector3();
   const ndc = new Vector2();
@@ -228,8 +228,8 @@ export function harleyCurtains(bundle: ChronologieBundle) {
     };
     for (const event of events) {
       const top = shellTop(event, positions[event.index]);
-      if (event.portal) portalDesired = Math.max(portalDesired, top + 0.35);
-      else if (event.id === "depart_ryuma") zoroDesired = Math.max(zoroDesired, top + 0.45);
+      if (event.rawDate === "Porte temporelle · 3e temps") zoroDesired = Math.max(zoroDesired, top + 0.45);
+      else if (event.portal) portalDesired = Math.max(portalDesired, top + 0.35);
     }
     const rawDesired = worlds.map((world) => {
       if (world.group === "portal") return portalDesired;

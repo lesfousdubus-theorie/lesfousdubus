@@ -23,6 +23,7 @@ export interface RawChronologieEvent {
   imageOffsetY?: number;
   showWholeImage?: boolean;
   imuError?: boolean;
+  color?: string;
 }
 
 export interface PeriodSpec {
@@ -51,17 +52,17 @@ const source = sourceData as RawSource;
 const present = source.events.filter((event) => event.period === "present");
 const birth = present[0];
 
-export const leftEnd = -44.5;
+export const leftEnd = -45.0;
 export const rightEnd = 99.8;
 
 export function yearToX(year: number): number {
   if (year < -5000) {
-    return -42.6 - 2.0 * ((Math.abs(year) - 5000) / 3000) ** 0.55;
+    return -43.0 - 2.0 * ((Math.abs(year) - 5000) / 3000) ** 0.55;
   }
   const stages: [number, number][] = [
-    [-5000, -42.6], [-4000, -38.1], [-3000, -33.7], [-1100, -29.3],
-    [-1000, -26.4], [-850, -23.4], [-800, -17.2], [-700, -7.7],
-    [-550, -5.5], [-400, -2.0], [-200, 2.1], [-100, 6.0],
+    [-5000, -43.0], [-4000, -39.3], [-3000, -35.6], [-1100, -32.0],
+    [-1000, -27.2], [-900, -22.5], [-800, -17.8], [-750, -7.4], [-700, -4.5],
+    [-550, -3.0], [-400, -1.6], [-200, 2.1], [-100, 6.0],
     [-80, 7.8], [-38, 14.2],
     [-25, 16.4], [-24, 18.2], [-19, 20.4],
     [-17, 21.8], [-15, 23.2], [-11, 24.9],
@@ -85,7 +86,8 @@ export interface PortalStage {
 
 const rawPortalStages: readonly PortalStage[] = [
   { date: "Porte temporelle · 1er temps", label: "1 · Départ de Lili", x: 62.9, color: "#ff848d", lead: "depart_lili" },
-  { date: "Porte temporelle · 2e temps", label: "2 · Envois", x: 72.1, color: "#9beaff", lead: "depart_lettres" },
+  { date: "Porte temporelle · 2e temps", label: "2 · Envoi 1", x: 72.1, color: "#9beaff", lead: "depart_lettres" },
+  { date: "Porte temporelle · 3e temps", label: "3 · Envoi 2", x: 90.6, color: "#ffdf7a", lead: "depart_loki" },
 ];
 
 export const futureStages: Record<string, number> = {
@@ -95,15 +97,16 @@ export const futureStages: Record<string, number> = {
   "Après Laugh Tale": 51.15,
   "Naissance de Lili": 55,
   "Sacrifice de Law": 58.85,
-  ...Object.fromEntries(rawPortalStages.map((stage) => [stage.date, stage.x])),
-  "Après le portail": 81.6,
-  "Banquet final": 86,
-  "Après le banquet": 91,
-  "Vie de pirate": 95.8,
+  ...Object.fromEntries(rawPortalStages.slice(0, 2).map((stage) => [stage.date, stage.x])),
+  "Après le portail": 81.2,
+  "Banquet final": 85,
+  "Porte temporelle · 3e temps": rawPortalStages[2].x,
+  "Vie de pirate": 96.6,
 };
 
 export const undatedStages: Record<string, number> = {
-  "Peu après -800 ans": -11.0,
+  "Après -800 ans": -13.2,
+  "Peu après -800 ans": -10.3,
   "Water 7": (yearToX(-11) + yearToX(-2)) / 2,
 };
 
@@ -125,6 +128,7 @@ export type TimelineEvent = Omit<RawChronologieEvent, "period"> & {
   boundary: boolean;
   period: PeriodSpec;
   color: string;
+  hasAccent: boolean;
   isLinked: boolean;
   trip?: Trip;
 };
@@ -228,7 +232,8 @@ function buildChronologie(locale: Locale): ChronologieBundle {
         : yearToX(event.year);
     if (!Number.isFinite(x)) throw new Error(`Repère manquant pour ${event.id} (${rawDate})`);
     const portal = localizedPortalStages.find((stage) => stage.date === rawDate);
-    const color = trip?.route.color ?? (event.imuError ? "#ff3040" : period.color);
+    const hasAccent = Boolean(trip || event.color);
+    const color = event.color ?? trip?.route.color ?? (event.imuError ? "#ff3040" : period.color);
     return {
       ...event,
       title: tr?.title ?? event.title,
@@ -245,6 +250,7 @@ function buildChronologie(locale: Locale): ChronologieBundle {
       boundary,
       period,
       color,
+      hasAccent,
       isLinked: Boolean(trip),
       trip,
     };

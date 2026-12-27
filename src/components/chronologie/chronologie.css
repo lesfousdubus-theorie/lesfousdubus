@@ -526,6 +526,25 @@
   border-left: 1px solid color-mix(in srgb, var(--event-color) 42%, transparent);
 }
 
+.chronologie-root .travellers.travellers-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.chronologie-root .travellers.travellers-grid .traveller {
+  border-left: 0;
+  border-right: 1px solid color-mix(in srgb, var(--event-color) 42%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--event-color) 42%, transparent);
+}
+
+.chronologie-root .travellers.travellers-grid .traveller:nth-child(3n) {
+  border-right: 0;
+}
+
+.chronologie-root .travellers.travellers-grid .traveller:nth-last-child(-n + 3) {
+  border-bottom: 0;
+}
+
 .chronologie-root .traveller:focus-visible {
   outline-offset: -3px;
 }
