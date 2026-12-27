@@ -177,24 +177,120 @@
 .chronologie-root:has(.inline-card:not([hidden])) .chrono-header,
 .chronologie-root:has(.inline-card:not([hidden])) .chrono-note {
   opacity: 0 !important;
+  pointer-events: none !important;
 }
 
 .chronologie-root .chrono-note {
   position: absolute;
   z-index: 4;
-  bottom: max(18px, 2.2dvh, env(safe-area-inset-bottom));
+  bottom: max(16px, 2dvh, env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
-  max-width: min(680px, calc(100vw - 140px));
-  text-align: center;
-  font-size: clamp(11px, 0.92vw, 12.5px);
-  line-height: 1.4;
+  max-width: min(720px, calc(100vw - 144px));
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px 7px 10px;
+  border-radius: 999px;
+  border: 1px solid #ffd87544;
+  background: linear-gradient(155deg, #1b3662c8 0%, #091a3be6 100%);
+  box-shadow:
+    inset 0 1px 1px #ffffff26,
+    0 8px 22px #000a24a8;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  text-align: left;
+  font-size: clamp(11px, 0.9vw, 12.2px);
+  line-height: 1.35;
+  letter-spacing: 0.015em;
+  color: #cfe3fccc;
+  text-shadow: 0 1px 4px #020b20e6;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: opacity 0.24s, border-color 0.2s, box-shadow 0.2s, background 0.2s, transform 0.2s;
+}
+
+.chronologie-root .chrono-legend:hover {
+  border-color: #ffd875aa;
+  box-shadow:
+    inset 0 1px 1px #ffffff44,
+    0 0 18px #ffbe4d40,
+    0 10px 26px #000a24cc;
+}
+
+.chronologie-root .chrono-legend[aria-pressed="true"] {
+  border-color: #ffe084ee;
+  background: linear-gradient(155deg, #4b3b18d8 0%, #1d223de8 100%);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 2px #fff2be55,
+    0 0 24px #ffbe4d77,
+    0 10px 26px #000a24cc;
+}
+
+.chronologie-root .legend-medal {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid #061530;
+  background: linear-gradient(180deg, #ffea8f 0%, #ffaa2b 100%);
+  box-shadow: 0 2px 8px #000a20b8, 0 0 0 1px #ffe08466;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chronologie-root .legend-medal svg {
+  width: 13px;
+  height: 13px;
+  fill: #061530;
+}
+
+.chronologie-root .legend-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.chronologie-root .legend-text strong {
+  color: #ffe084;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.chronologie-root .adapted-badge {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid #ffd87599;
+  background: #06142ed9;
+  color: #ffe084;
+  font-size: 11px;
+  font-weight: 700;
   letter-spacing: 0.02em;
-  color: #b4d2f4b8;
-  text-shadow: 0 1px 6px #020b20e6;
+  line-height: 1.25;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 3px 12px #00091eb8;
   pointer-events: none;
-  text-wrap: balance;
-  transition: opacity 0.24s;
+}
+
+.chronologie-root .adapted-badge[hidden] {
+  display: none;
+}
+
+.chronologie-root dialog .adapted-badge {
+  left: 12px;
+  bottom: 12px;
+  padding: 4px 11px;
+  font-size: 12px;
 }
 
 .chronologie-root .top-actions {
@@ -1268,9 +1364,20 @@
     font-size: 12px;
   }
   .chronologie-root .chrono-note {
-    bottom: max(16px, env(safe-area-inset-bottom));
+    bottom: max(14px, env(safe-area-inset-bottom));
     max-width: calc(100vw - 128px);
+    padding: 6px 10px 6px 8px;
+    border-radius: 14px;
+    gap: 8px;
     font-size: 10.5px;
+  }
+  .chronologie-root .legend-medal {
+    width: 20px;
+    height: 20px;
+  }
+  .chronologie-root .legend-medal svg {
+    width: 11px;
+    height: 11px;
   }
 }
 

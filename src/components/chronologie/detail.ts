@@ -21,6 +21,7 @@ function createStory(root: HTMLElement, navigate: (event: TimelineEvent) => void
   const date = root.querySelector<HTMLElement>(".event-date")!;
   const description = root.querySelector("p")!;
   const travellers = root.querySelector<HTMLElement>(".travellers")!;
+  const adaptedBadge = root.querySelector<HTMLElement>(".adapted-badge");
   let group: NonNullable<TimelineEvent["trip"]>["members"] | undefined;
 
   return (event: TimelineEvent) => {
@@ -58,6 +59,7 @@ function createStory(root: HTMLElement, navigate: (event: TimelineEvent) => void
     date.textContent = `${event.period.label} · ${subtitle === event.title ? stage : event.date.replace(" : ", " · ")}`;
     date.style.color = event.color;
     description.textContent = event.text;
+    if (adaptedBadge) adaptedBadge.hidden = !event.adapted;
 
     const members = event.trip?.members;
     if (members !== group) {
@@ -205,8 +207,13 @@ function createInlineCardElement(bundle: ChronologieBundle): HTMLElement {
   collapse.title = ui.collapseTitle;
   collapse.append(createSvgIcon("M6 6l12 12M6 18 18 6"));
 
+  const adapted = document.createElement("span");
+  adapted.className = "adapted-badge";
+  adapted.hidden = true;
+  adapted.textContent = `✦ ${ui.adaptedBadge}`;
+
   actions.append(expand, collapse);
-  picture.append(bg, fg, actions);
+  picture.append(bg, fg, adapted, actions);
 
   const heading = document.createElement("div");
   heading.className = "heading";
@@ -254,7 +261,12 @@ function createDetailCardElement(bundle: ChronologieBundle): HTMLElement {
   close.setAttribute("aria-label", ui.close);
   close.append(createSvgIcon("M6 6l12 12M6 18 18 6"));
 
-  picture.append(bg, fg, close);
+  const adapted = document.createElement("span");
+  adapted.className = "adapted-badge";
+  adapted.hidden = true;
+  adapted.textContent = `✦ ${ui.adaptedBadge}`;
+
+  picture.append(bg, fg, adapted, close);
 
   const story = document.createElement("div");
   story.className = "story";

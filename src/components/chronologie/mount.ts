@@ -28,6 +28,7 @@ export function mountChronologie(
   const canvas = scope.querySelector<HTMLCanvasElement>(".chrono-canvas")!;
   const resetBtn = scope.querySelector<HTMLButtonElement>(".chrono-reset")!;
   const fullscreenBtn = scope.querySelector<HTMLButtonElement>(".chrono-fullscreen")!;
+  const legendBtn = scope.querySelector<HTMLButtonElement>(".chrono-legend");
   const header = scope.querySelector<HTMLElement>(".chrono-header")!;
 
   const viewport = new Vector2();
@@ -47,6 +48,7 @@ export function mountChronologie(
   let hover: TimelineEvent | undefined;
   let hoveredWorld: HarleyWorldInfo | undefined;
   let selection: TimelineEvent[] = [];
+  let highlightAdapted = false;
   let dirty = true;
   let firstFrame = true;
   let zoomTarget = 0;
@@ -81,7 +83,19 @@ export function mountChronologie(
       }
     | undefined;
 
+  function setHighlightAdapted(next: boolean) {
+    if (highlightAdapted === next) return;
+    highlightAdapted = next;
+    legendBtn?.setAttribute("aria-pressed", String(highlightAdapted));
+    if (highlightAdapted) {
+      selection = [];
+      hover = undefined;
+    }
+    dirty = true;
+  }
+
   function select(event?: TimelineEvent, pair = false) {
+    if (highlightAdapted) setHighlightAdapted(false);
     const close = selection.length === (pair ? 2 : 1) && event && selection.includes(event);
     const partner = pair && event?.trip && (partnerOf(event) ?? eventById.get(event.trip.route.from));
     selection = event && !close ? (partner ? [event, partner] : [event]) : [];
@@ -174,6 +188,7 @@ export function mountChronologie(
   }
 
   function reset() {
+    setHighlightAdapted(false);
     selection = [];
     hover = undefined;
     zoomTarget = 0;
@@ -234,15 +249,15 @@ export function mountChronologie(
     if (layoutChanged) {
       const distance = controls.getDistance();
       space.projectPaths(camera, defaultDistance / distance);
-      markers.layout(camera, defaultDistance / distance);
+      markers.layout(camera, defaultDistance / distance, highlightAdapted);
       dirty = false;
     }
     const selected = selection[0];
-    markers.update(camera, motion.matches || firstFrame ? 1 : 1 - Math.exp(-dt * 7), hover, selected);
+    markers.update(camera, motion.matches || firstFrame ? 1 : 1 - Math.exp(-dt * 7), hover, selected, highlightAdapted);
     if (layoutChanged) {
       inline.update(selection, viewport.x, viewport.y, viewport.y - 12);
     }
-    space.update(motion.matches ? -1 : now / 1000, renderer.getPixelRatio(), hover, selected, markers.positions, smoothing);
+    space.update(motion.matches ? -1 : now / 1000, renderer.getPixelRatio(), hover, selected, markers.positions, smoothing, highlightAdapted);
     renderer.clear();
     renderer.render(space.scene, camera);
     markers.renderLeaders(renderer, camera);
@@ -351,6 +366,10 @@ export function mountChronologie(
   world.addEventListener("wheel", onWheel, { capture: true, passive: false });
 
   resetBtn.onclick = reset;
+  if (legendBtn) {
+    legendBtn.setAttribute("aria-pressed", "false");
+    legendBtn.onclick = () => setHighlightAdapted(!highlightAdapted);
+  }
   if (!document.fullscreenEnabled) {
     fullscreenBtn.hidden = true;
   }
@@ -455,7 +474,10 @@ export function mountChronologie(
     if (e.key === "+" || e.key === "=") changeZoom(0.67);
     if (e.key === "-") changeZoom(1 / 0.67);
     if (e.key === "Home") reset();
-    if (e.key === "Escape") select();
+    if (e.key === "Escape") {
+      setHighlightAdapted(false);
+      select();
+    }
   };
 
   world.addEventListener("pointermove", onPointerMove);

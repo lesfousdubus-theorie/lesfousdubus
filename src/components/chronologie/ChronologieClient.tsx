@@ -108,7 +108,23 @@ export default function ChronologieClient() {
 
       <div className="inline-cards-layer" />
 
-      <p className="chrono-note">{ui.disclaimer}</p>
+      <button
+        type="button"
+        className="chrono-note chrono-legend"
+        aria-pressed="false"
+        aria-label={ui.adaptedLegendAria}
+        title={ui.adaptedLegendAria}
+      >
+        <span className="legend-medal" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 2.5 14.6 9.4 21.5 12 14.6 14.6 12 21.5 9.4 14.6 2.5 12 9.4 9.4Z" />
+          </svg>
+        </span>
+        <span className="legend-text">
+          <strong>{ui.adaptedLegendTitle}</strong>
+          <span>{ui.adaptedLegendDesc}</span>
+        </span>
+      </button>
 
       <nav className="chrono-nav" aria-label={ui.navAria}>
         <button type="button" className="chrono-reset" aria-label={ui.resetAria} title={ui.resetTitle}>

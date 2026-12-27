@@ -119,6 +119,40 @@ function drawSection(
   ctx.strokeStyle = event.hasAccent || event.imuError ? event.color + "cc" : "#e5f7ff77";
   ctx.stroke();
   ctx.restore();
+  if (event.adapted) {
+    const cx = inset + width - 50;
+    const cy = inset + 48;
+    const radius = 33;
+    ctx.save();
+    ctx.shadowColor = "rgba(2, 10, 28, 0.9)";
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    const grad = ctx.createLinearGradient(cx, cy - radius, cx, cy + radius);
+    grad.addColorStop(0, "#ffea8f");
+    grad.addColorStop(1, "#ffaa2b");
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "#061530";
+    ctx.stroke();
+    const outer = 19;
+    const inner = 6.4;
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const r = i % 2 === 0 ? outer : inner;
+      const a = (i * Math.PI) / 4 - Math.PI / 2;
+      const px = cx + Math.cos(a) * r;
+      const py = cy + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = "#061530";
+    ctx.fill();
+    ctx.restore();
+  }
   if (event.imuError) {
     ctx.save();
     ctx.font = '700 31px "DM Sans", sans-serif';

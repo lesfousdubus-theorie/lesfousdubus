@@ -242,11 +242,12 @@
       "id": "zunesha",
       "title": "Arrivée de Zunesha",
       "image": "zunesha_passe.webp",
-      "text": "Arrivé à -1000 ans lors du 3e temps, le jeune Zunesha entame son errance millénaire volontaire sur les mers pour expier son crime envers Lili (qu'il a projetée par réflexe dans la faille dans le futur). Il jure de ne plus jamais agir sans ordre et porte Zou et son Road Ponéglyphe sur son dos jusqu'au retour de Joy Boy.",
+      "text": "Arrivé à -1000 ans, le jeune Zunesha entame son errance millénaire sur les mers, convenue avec Luffy pour expier son crime envers Lili (qu'il a projetée par réflexe dans la faille dans le futur). Il jure de ne plus jamais agir sans ordre, accueille et protège la tribu de Zoo sur son dos et veille sur son Road Ponéglyphe jusqu'au retour de Joy Boy.",
       "period": "past",
       "year": -1000,
       "date": "Vers -1000 ans",
-      "imageFocusY": 76
+      "imageFocusY": 76,
+      "adapted": true
     },
     {
       "id": "loki_retour",
@@ -256,7 +257,8 @@
       "period": "past",
       "year": -1000,
       "date": "Vers -1000 ans",
-      "imageFocusY": 28
+      "imageFocusY": 28,
+      "adapted": true
     },
     {
       "id": "galleila_retour",
@@ -266,7 +268,8 @@
       "period": "past",
       "year": -1000,
       "date": "Vers -1000 ans",
-      "imageFocusY": 48
+      "imageFocusY": 48,
+      "adapted": true
     },
     {
       "id": "ragnir_retour",
@@ -276,7 +279,8 @@
       "period": "past",
       "year": -1000,
       "date": "Vers -1000 ans",
-      "imageFocusY": 48
+      "imageFocusY": 48,
+      "adapted": true
     },
     {
       "id": "plans_pluton",
@@ -286,7 +290,8 @@
       "period": "past",
       "year": -1000,
       "date": "Vers -1000 ans",
-      "imageFocusY": 55
+      "imageFocusY": 55,
+      "adapted": true
     },
     {
       "id": "toki_fruit",
@@ -296,7 +301,8 @@
       "period": "past",
       "year": -1000,
       "date": "-1000 à -830 ans",
-      "imageFocusY": 0
+      "imageFocusY": 0,
+      "adapted": true
     },
     {
       "id": "pluton_construction",
@@ -306,7 +312,8 @@
       "period": "past",
       "year": -900,
       "date": "Entre -1000 et -800 ans",
-      "imageFocusY": 34
+      "imageFocusY": 34,
+      "adapted": true
     },
     {
       "id": "lili_ragnir",
@@ -315,7 +322,8 @@
       "text": "Projetée seule par accident il y a 800 ans, Lili atterrit amnésique dans son corps d'enfant figé et affaibli par l'opération de Law. Il ne lui reste que deux flashs flous : le choc du Haki des Rois d'une silhouette au chapeau de paille et une femme aux cheveux bleus qui hurle « Lili ! » au milieu des Ponéglyphes.",
       "period": "past",
       "year": -800,
-      "imageFocusY": 37
+      "imageFocusY": 37,
+      "adapted": true
     },
     {
       "id": "uranus_retour",
@@ -394,7 +402,8 @@
       "text": "Déjà présents dans le passé depuis -1000 ans, Loki (uniquement sous sa forme de dragon noir pour ne jamais lui montrer son visage ni briser la boucle) et Ragnir rendent visite à la petite Lili amnésique pour s'assurer que tout va bien. Ragnir passe du temps auprès de la fillette, forgeant la complicité et la nostalgie qu'Imu gardera huit siècles plus tard.",
       "period": "past",
       "date": "Après -800 ans",
-      "imageFocusY": 50
+      "imageFocusY": 50,
+      "adapted": true
     },
     {
       "id": "imu_nerona",
@@ -402,7 +411,8 @@
       "image": "imu_chambre.webp",
       "text": "Toujours amnésique et affaiblie, Lili déchiffre des fragments de Ponéglyphes parlant de Joy Boy qui va détruire le monde avec ses alliés les D., de Davy Jones qui deviendra le roi du monde et d'une montée des eaux. En voyant le destin d'Imu s'enclencher, Loki (en dragon noir) et Ragnir s'éloignent à contrecœur pour ne pas briser la boucle, ce que la fillette vit comme un abandon et une trahison. Déterminée à sauver le monde de Joy Boy et Davy Jones, elle grimpe au sommet de Red Line pour fuir la mer, prend l'identité de Saint Imu de la Maison Nerona et reçoit l'appel radio de Joy Boy venu du futur, ce qui scelle sa paranoïa en lui confirmant que la menace est réelle.",
       "period": "past",
-      "date": "Peu après -800 ans"
+      "date": "Peu après -800 ans",
+      "adapted": true
     },
     {
       "id": "gouvernement_mondial",
@@ -422,7 +432,8 @@
       "year": -750,
       "date": "Vers -750 ans",
       "imageFocusY": 74,
-      "imageZoom": 240
+      "imageZoom": 240,
+      "adapted": true
     },
     {
       "id": "ponts_wolf",
@@ -494,7 +505,8 @@
       "year": -80,
       "date": "-100 à -60 ans",
       "imageFocusY": 0,
-      "imageZoom": 250
+      "imageZoom": 250,
+      "adapted": true
     },
     {
       "id": "encyclopedie_fdd",
@@ -504,7 +516,8 @@
       "period": "past",
       "year": -80,
       "date": "-100 à -60 ans",
-      "imageFocusY": 58
+      "imageFocusY": 58,
+      "adapted": true
     },
     {
       "id": "chapeau_paille",
@@ -515,7 +528,8 @@
       "year": -80,
       "date": "-100 à -60 ans",
       "imageFocusY": 0,
-      "imageZoom": 105
+      "imageZoom": 105,
+      "adapted": true
     },
     {
       "id": "brag_men",
@@ -578,7 +592,8 @@
       "year": -25,
       "date": "-25 ans",
       "imageFocusY": 13,
-      "imageZoom": 105
+      "imageZoom": 105,
+      "adapted": true
     },
     {
       "id": "laugh_tale_roger",
@@ -762,7 +777,8 @@
       "period": "future",
       "date": "Après Laugh Tale",
       "imageFocusY": 100,
-      "imageZoom": 120
+      "imageZoom": 120,
+      "adapted": true
     },
     {
       "id": "naissance_lili",
@@ -771,7 +787,8 @@
       "text": "Durant ces années de paix, Nefertari D. Vivi et Trafalgar D. Water Law ont une fille qu'ils prénomment Lili. Elle grandit sereinement auprès de Luffy et de l'équipage, et mange enfant le Zoan du Perroquet.",
       "period": "future",
       "date": "Naissance de Lili",
-      "imageFocusY": 39
+      "imageFocusY": 39,
+      "adapted": true
     },
     {
       "id": "law_sacrifice",
@@ -779,7 +796,8 @@
       "image": "sacrifice_law.webp",
       "text": "Lili absorbe accidentellement un second Zoan. Son corps commence aussitôt à imploser sous le choc des deux fruits, appliquant la règle annoncée par le CP9 (foreshadowing de fou de Oda). Pour lui sauver la vie, Law déclenche l'opération de jouvence de l'Ope Ope no Mi : il se sacrifie et rend sa fille immortelle, mais figée dans un corps d'enfant affaiblie et instable.",
       "period": "future",
-      "date": "Sacrifice de Law"
+      "date": "Sacrifice de Law",
+      "adapted": true
     },
     {
       "id": "depart_lili",
@@ -788,7 +806,8 @@
       "text": "Au moment d'entamer l'envoi des Ponéglyphes, les deux Zoans figés dans le corps fragile de Lili prennent brusquement le contrôle d'elle. Luffy libère son Haki des Rois pour la stopper, et Zunesha intervient par réflexe (son fameux crime), projetant Lili seule dans la faille vers -800 ans tandis que Vivi hurle de désespoir « Lili ! ». C'est le déclic immédiat : Vivi et Luffy comprennent qu'Imu était Lili depuis le début.",
       "period": "future",
       "date": "Porte temporelle · 1er temps",
-      "imageFocusY": 55
+      "imageFocusY": 55,
+      "adapted": true
     },
     {
       "id": "crime_zunesha",
@@ -798,7 +817,8 @@
       "period": "future",
       "date": "Porte temporelle · 1er temps",
       "color": "#e07b39",
-      "imageFocusY": 48
+      "imageFocusY": 48,
+      "adapted": true
     },
     {
       "id": "depart_lettres",
@@ -851,7 +871,8 @@
       "period": "future",
       "date": "Porte temporelle · 2e temps",
       "imageFocusY": 100,
-      "imageZoom": 205
+      "imageZoom": 205,
+      "adapted": true
     },
     {
       "id": "depart_encyclopedie",
@@ -860,7 +881,8 @@
       "text": "Le catalogue complet répertoriant tous les fruits créés est envoyé dans la même vague temporelle, entre -100 et -60 ans.",
       "period": "future",
       "date": "Porte temporelle · 2e temps",
-      "imageFocusY": 58
+      "imageFocusY": 58,
+      "adapted": true
     },
     {
       "id": "depart_uranus_retour",
@@ -888,7 +910,8 @@
       "period": "future",
       "date": "Porte temporelle · 2e temps",
       "imageFocusY": 49,
-      "imageZoom": 120
+      "imageZoom": 120,
+      "adapted": true
     },
     {
       "id": "depart_poneglyphes",
@@ -923,7 +946,8 @@
       "text": "Luffy crée lui-même son chapeau de paille avant de l'envoyer dans le passé, entre -100 et -60 ans. Toute la beauté et la poésie de la boucle tiennent dans ce geste : en passant par les mains de Roger puis de Shanks, c'est en réalité Luffy qui se redonne son propre chapeau de paille à travers le temps.",
       "period": "future",
       "date": "Porte temporelle · 2e temps",
-      "imageFocusY": 3
+      "imageFocusY": 3,
+      "adapted": true
     },
     {
       "id": "depart_brag_men",
@@ -979,7 +1003,8 @@
       "period": "future",
       "date": "Après le portail",
       "imageFocusY": 28,
-      "imageZoom": 105
+      "imageZoom": 105,
+      "adapted": true
     },
     {
       "id": "grand_banquet",
@@ -993,10 +1018,11 @@
       "id": "depart_zunesha",
       "title": "Zunesha",
       "image": "zunesha_depart.webp",
-      "text": "Après avoir vu de ses yeux que Lili a survécu et retrouvé Vivi lors du banquet, le jeune Zunesha choisit librement sa pénitence pour expier son crime. Il franchit le portail vers -1000 ans en emportant un Road Ponéglyphe sur son dos, jurant de marcher mille ans sans plus jamais agir sans ordre.",
+      "text": "Après avoir vu de ses yeux que Lili a survécu et retrouvé Vivi lors du banquet, Zunesha se met d'accord avec Luffy sur sa pénitence pour expier son crime : franchir le portail vers -1000 ans, porter le Road Ponéglyphe, accueillir et protéger la tribu de Zoo sur son dos, et marcher pendant des siècles sans plus jamais agir sans ordre.",
       "period": "future",
       "date": "Porte temporelle · 3e temps",
-      "imageFocusY": 0
+      "imageFocusY": 0,
+      "adapted": true
     },
     {
       "id": "depart_loki",
@@ -1005,7 +1031,8 @@
       "text": "Loki (déjà porteur du fruit de Nidhogg) part en aller simple à -1000 ans avec son équipage de géants (de la Galley-La), Ragnir et les plans de Pluton. Sa mission : bâtir Pluton à Water 7 et le cacher sous Wano avant -800 ans, puis veiller de loin sur la petite Lili (uniquement sous forme de dragon noir) sans jamais briser la boucle.",
       "period": "future",
       "date": "Porte temporelle · 3e temps",
-      "imageFocusY": 28
+      "imageFocusY": 28,
+      "adapted": true
     },
     {
       "id": "depart_galleila",
@@ -1014,7 +1041,8 @@
       "text": "Libérés de Punk Hazard et après avoir aidé à bâtir la nouvelle Arche de Noah et Uranus dans le futur, les géants charpentiers de l'équipage de Loki repartent avec lui en aller simple à -1000 ans pour construire Pluton directement dans le passé.",
       "period": "future",
       "date": "Porte temporelle · 3e temps",
-      "imageFocusY": 48
+      "imageFocusY": 48,
+      "adapted": true
     },
     {
       "id": "depart_ragnir",
@@ -1023,7 +1051,8 @@
       "text": "Le nouveau marteau reforgé dans le futur et fusionné avec le fruit de Ratatoskr par Vegapunk accompagne Loki, son équipage et les plans de Pluton jusqu'à -1000 ans. Il pourra tenir compagnie à Lili à -800 ans, puis veiller sur le fruit réincarné de Nidhogg sur Elbaf après la mort de Loki.",
       "period": "future",
       "date": "Porte temporelle · 3e temps",
-      "imageFocusY": 49
+      "imageFocusY": 49,
+      "adapted": true
     },
     {
       "id": "depart_plans_pluton",
@@ -1032,7 +1061,8 @@
       "text": "Dessinés dans le futur par Franky et Iceburg, les plans de Pluton voyagent à -1000 ans avec Loki et son équipage afin qu'ils puissent bâtir le cuirassé directement dans le passé et léguer les plans aux charpentiers de Water 7.",
       "period": "future",
       "date": "Porte temporelle · 3e temps",
-      "imageFocusY": 55
+      "imageFocusY": 55,
+      "adapted": true
     },
     {
       "id": "depart_toki",
@@ -1042,7 +1072,8 @@
       "period": "future",
       "date": "Porte temporelle · 3e temps",
       "imageFocusY": 0,
-      "imageZoom": 155
+      "imageZoom": 155,
+      "adapted": true
     },
     {
       "id": "depart_ryuma",

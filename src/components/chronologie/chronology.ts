@@ -23,6 +23,7 @@ export interface RawChronologieEvent {
   imageOffsetY?: number;
   showWholeImage?: boolean;
   imuError?: boolean;
+  adapted?: boolean;
   color?: string;
 }
 
@@ -130,6 +131,7 @@ export type TimelineEvent = Omit<RawChronologieEvent, "period"> & {
   color: string;
   hasAccent: boolean;
   isLinked: boolean;
+  adapted: boolean;
   trip?: Trip;
 };
 
@@ -239,6 +241,7 @@ function buildChronologie(locale: Locale): ChronologieBundle {
       title: tr?.title ?? event.title,
       text: tr?.text ?? event.text,
       imuError: Boolean(event.imuError),
+      adapted: Boolean(event.adapted),
       image: `/chronologie/images/${event.image}`,
       index,
       rawDate,

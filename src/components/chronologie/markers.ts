@@ -106,6 +106,7 @@ export function createMarkers(scope: HTMLElement, viewport: Vector2, glass: Glas
   let moving = false;
   let previous: TimelineEvent | undefined;
   let previousSelection: TimelineEvent | undefined;
+  let previousHighlightAdapted = false;
   let obstacles: Box[] = [];
 
   function boxFromRect(rect: DOMRect | undefined, pad = 0): Box | undefined {
@@ -118,7 +119,7 @@ export function createMarkers(scope: HTMLElement, viewport: Vector2, glass: Glas
     };
   }
 
-  function layout(camera: PerspectiveCamera, zoom: number) {
+  function layout(camera: PerspectiveCamera, zoom: number, highlightAdapted = false) {
     const { x: w, y: h } = viewport;
     const focal = 0.5 * h * camera.projectionMatrix.elements[5];
     const occupied: Box[] = [];
@@ -164,7 +165,7 @@ export function createMarkers(scope: HTMLElement, viewport: Vector2, glass: Glas
     const titleVisible = zoom < 1.28 && !occupied.some((box) => overlaps(box, heading, 0));
     const videoVisible = Boolean(videoBox) && zoom < 1.28 && !occupied.some((box) => overlaps(box, videoBox!, 0));
     const topActionsVisible = Boolean(topActionsBox) && zoom < 1.28 && !occupied.some((box) => overlaps(box, topActionsBox!, 0));
-    const noteVisible = Boolean(noteBox) && zoom < 1.28 && !occupied.some((box) => overlaps(box, noteBox!, 0));
+    const noteVisible = Boolean(noteBox) && (highlightAdapted || (zoom < 1.28 && !occupied.some((box) => overlaps(box, noteBox!, 0))));
 
     header.style.opacity = titleVisible ? "1" : "0";
     if (videoCard) {
@@ -177,6 +178,7 @@ export function createMarkers(scope: HTMLElement, viewport: Vector2, glass: Glas
     }
     if (note) {
       note.style.opacity = noteVisible ? "1" : "0";
+      note.style.pointerEvents = noteVisible ? "auto" : "none";
     }
     obstacles = [toolbar];
     if (titleVisible) obstacles.push(heading);
@@ -220,7 +222,8 @@ export function createMarkers(scope: HTMLElement, viewport: Vector2, glass: Glas
     const title = !onFace && event.trip?.members.length
       ? event.trip.route.label ?? event.trip.members.map((member) => member.name).join(" · ")
       : event.title;
-    const caption = event.imuError ? imuErrorLabel + " · " + event.date : event.date;
+    const baseCaption = event.imuError ? imuErrorLabel + " · " + event.date : event.date;
+    const caption = event.adapted ? `✦ ${baseCaption}` : baseCaption;
     if (previewTitle.textContent !== title || previewDate.textContent !== caption) {
       preview.style.setProperty("--event-color", event.color);
       previewTitle.textContent = title;
@@ -264,11 +267,19 @@ export function createMarkers(scope: HTMLElement, viewport: Vector2, glass: Glas
     smoothing: number,
     hover: TimelineEvent | undefined,
     selected: TimelineEvent | undefined,
+    highlightAdapted = false,
   ) {
-    if (!layoutChanged && !moving && hover === previous && selected === previousSelection) return;
+    if (
+      !layoutChanged
+      && !moving
+      && hover === previous
+      && selected === previousSelection
+      && highlightAdapted === previousHighlightAdapted
+    ) return;
     moving = layoutChanged = false;
     previous = hover;
     previousSelection = selected;
+    previousHighlightAdapted = highlightAdapted;
     gaze.lerp(pointer, smoothing);
     if (gaze.distanceToSquared(pointer) > 1e-6) moving = true;
     else gaze.copy(pointer);
@@ -279,9 +290,17 @@ export function createMarkers(scope: HTMLElement, viewport: Vector2, glass: Glas
     const selectedIds = related(selected);
     for (const [index, marker] of markers.entries()) {
       const { items, mesh, event, screen, width, reach, direction } = marker;
-      const highlight = Number(focusedIds.has(event.id));
+      const hasAdapted = items.some((item) => item.adapted);
+      const filterDim = highlightAdapted && !selected;
+      const highlight = Number(focusedIds.has(event.id) || (filterDim && hasAdapted && !hover));
       const chosen = selectedIds.has(event.id);
-      const opacityGoal = marker.goal * (selected?.isLinked && !chosen ? 0.30 : 1);
+      const opacityGoal = marker.goal * (
+        selected?.isLinked && !chosen
+          ? 0.30
+          : filterDim && !hasAdapted
+            ? 0.22
+            : 1
+      );
       marker.opacity += (opacityGoal - marker.opacity) * smoothing;
       marker.hover += (highlight - marker.hover) * smoothing;
       if (Math.abs(opacityGoal - marker.opacity) < 0.003) marker.opacity = opacityGoal;

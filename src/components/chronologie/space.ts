@@ -378,6 +378,7 @@ export function createSpace(viewport: Vector2, bundle: ChronologieBundle) {
     selection: TimelineEvent | undefined,
     positions: Vector3[],
     smoothing: number,
+    highlightAdapted = false,
   ) {
     const focus = selection ?? hover;
     labels.update(smoothing);
@@ -388,12 +389,21 @@ export function createSpace(viewport: Vector2, bundle: ChronologieBundle) {
     anchors.material.uniforms.pixelRatio.value = ratio * (narrow ? 0.77 : 1);
     for (const path of paths) {
       const selected = focus?.trip?.route === path.link;
-      const emphasis = selected ? 1.25 : focus?.isLinked ? 0.13 : 0.82;
+      const adaptedArc = highlightAdapted && !focus && path.fromEv.adapted;
+      const emphasis = selected
+        ? 1.25
+        : focus?.isLinked
+          ? 0.13
+          : highlightAdapted && !focus
+            ? adaptedArc
+              ? 1.08
+              : 0.14
+            : 0.82;
       path.strength += (emphasis - path.strength) * smoothing;
       const uniforms = path.stroke.material.uniforms;
       uniforms.opacity.value = path.strength;
-      uniforms.radius.value = selected ? 19 : 12;
-      uniforms.thickness.value = selected ? (narrow ? 3.2 : 4.2) : narrow ? 1.45 : 2.05;
+      uniforms.radius.value = selected || adaptedArc ? 19 : 12;
+      uniforms.thickness.value = selected ? (narrow ? 3.2 : 4.2) : adaptedArc ? (narrow ? 2.1 : 2.9) : narrow ? 1.45 : 2.05;
       path.arrow.scale.setScalar(1.42 + Math.max(0, path.strength - 0.82) * 0.78);
       path.arrow.material.opacity = selected ? 1 : Math.min(0.96, path.strength * 1.15);
     }

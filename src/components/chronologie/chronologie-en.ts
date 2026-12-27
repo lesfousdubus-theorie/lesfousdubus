@@ -19,6 +19,10 @@ export const CHRONOLOGIE_UI = {
     heading: "Frise chronologique de One Piece",
     subtitle: "Selon la théorie des fous du bus (Mont Corvo)",
     disclaimer: "Version modifiée de la théorie des Fous du Bus pour combler les trous de la théorie.",
+    adaptedBadge: "Ajout à la théorie",
+    adaptedLegendTitle: "Ajout à la théorie",
+    adaptedLegendDesc: "Éléments ajoutés pour combler les trous actuels de la théorie des Fous du Bus",
+    adaptedLegendAria: "Mettre en surbrillance les cartes ajoutées à la théorie",
     videoLabel: "Regarder sur YouTube : La théorie One Piece qui explique tout (Théorie des Fous du Bus)",
     videoTitleAttr: "Regarder la vidéo sur YouTube",
     videoCaption: "La théorie en vidéo",
@@ -63,6 +67,10 @@ export const CHRONOLOGIE_UI = {
     heading: "One Piece Timeline",
     subtitle: "Based on the Bus Fools Theory (Mont Corvo)",
     disclaimer: "Modified version of the Bus Fools Theory to fill in the gaps of the theory.",
+    adaptedBadge: "Theory addition",
+    adaptedLegendTitle: "Theory addition",
+    adaptedLegendDesc: "Elements added to fill the current gaps in the Bus Fools Theory",
+    adaptedLegendAria: "Highlight cards added to the theory",
     videoLabel: "Watch on YouTube: The One Piece Theory That Explains Everything (Bus Fools Theory)",
     videoTitleAttr: "Watch the video on YouTube",
     videoCaption: "The theory video",
@@ -264,7 +272,7 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
   },
   zunesha: {
     title: "Arrival of Zunesha",
-    text: "Arriving 1,000 years in the past during Phase 3, the young Zunesha begins its voluntary thousand-year wandering across the seas to atone for its crime against Lili (whom it reflexively knocked into the rift in the future). It vows never to act without an order again and carries Zou and its Road Poneglyph on its back until Joy Boy's return.",
+    text: "Arriving 1,000 years in the past, the young Zunesha begins its thousand-year wandering across the seas, agreed upon with Luffy to atone for its crime against Lili (whom it reflexively knocked into the rift in the future). It vows never to act without an order again, welcomes and protects the tribe of Zou on its back, and guards its Road Poneglyph until Joy Boy's return.",
   },
   loki_retour: {
     title: "Arrival of Loki",
@@ -576,7 +584,7 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
   },
   depart_zunesha: {
     title: "Zunesha",
-    text: "After seeing with its own eyes that Lili survived and reunited with Vivi at the banquet, the young Zunesha freely chooses its penance to atone for its crime. It steps through the portal to -1000 years carrying a Road Poneglyph on its back, vowing to walk for a thousand years without ever acting without an order again.",
+    text: "After seeing with its own eyes that Lili survived and reunited with Vivi at the banquet, Zunesha agrees with Luffy on its penance to atone for its crime: stepping through the portal to -1000 years, carrying the Road Poneglyph, welcoming and protecting the tribe of Zou on its back, and walking for centuries without ever acting without an order again.",
   },
   depart_loki: {
     title: "Loki",
