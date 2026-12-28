@@ -138,6 +138,7 @@ export const STAGE_DATES_EN: Record<string, string> = {
   "Grande guerre": "Final War",
   "Chute de Teach": "Fall of Teach",
   "Laugh Tale : Découverte du One Piece": "Laugh Tale : Discovery of the One Piece",
+  "Réveil de la Galley-La": "Awakening of Galley-La",
   "Après Laugh Tale": "After Laugh Tale",
   "Naissance de Lili": "Birth of Lili",
   "Sacrifice de Law": "Law’s Sacrifice",
@@ -187,6 +188,7 @@ export const RULER_LABELS_EN: Record<string, string> = {
   "Ellipse": "Timeskip",
   "Rêverie": "Reverie",
   "Guerre finale": "Final War",
+  "Réveil de la Galley-La": "Awakening of Galley-La",
   "Créations": "Creations",
   "Retrouvailles": "Reunion",
   "Banquet final": "Final Banquet",
@@ -201,9 +203,8 @@ export const RETURNS_EN: Record<string, ReturnTranslation> = {
   depart_zunesha: { name: "Zunesha" },
   depart_loki: {
     name: "Loki",
-    label: "Loki · Galley-La · Ragnir · Pluton Blueprints",
+    label: "Loki · Ragnir · Pluton Blueprints",
     companions: {
-      depart_galleila: "Galley-La",
       depart_ragnir: "Ragnir",
       depart_plans_pluton: "Pluton Blueprints",
     },
@@ -272,39 +273,39 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
   },
   zunesha: {
     title: "Arrival of Zunesha",
-    text: "Arriving 1,000 years in the past, the young Zunesha begins its thousand-year wandering across the seas, agreed upon with Luffy to atone for its crime against Lili (whom it reflexively knocked into the rift in the future). It vows never to act without an order again, welcomes and protects the tribe of Zou on its back, and guards its Road Poneglyph until Joy Boy's return.",
+    text: "Arriving 1,000 years in the past alongside Loki, the young Zunesha begins its thousand-year wandering across the seas. Following the choice it made alone regarding Lili in the future, it carries out the mission agreed upon with Luffy: walking for centuries, welcoming and protecting the tribe of Zou and its Road Poneglyph, and never deciding alone again until Momonosuke's command.",
   },
   loki_retour: {
     title: "Arrival of Loki",
-    text: "Loki (already bearing the Nidhogg fruit) makes a one-way journey 1,000 years into the past with his giant crew (Galley-La), Ragnir, and the blueprints of Pluton. He has two centuries to build Pluton and hide it beneath Wano, then watches from afar over young Lili (only in his black dragon form so he never reveals his face) when she lands at -800 years.",
-  },
-  galleila_retour: {
-    title: "Loki’s Crew (Galley-La)",
-    text: "Loki's crew of giant shipwrights (freed from the ice of Punk Hazard in the present) arrive on a one-way journey 1,000 years in the past with him and the blueprints of Pluton. They build the battleship Pluton at Water 7 (leaving their shipbuilding legacy and the Galley-La name behind) before hiding it under Wano and living out their lives in the past without ever being frozen again.",
+    text: "Departing from the future, Loki arrives 1,000 years in the past with the new Ragnir hammer, the blueprints of Pluton, Toki's fruit, and the name and emblem of Iceburg's Galley-La. Under the name Dozan, he lays the foundations of his own War God legend on Elbaph.",
   },
   ragnir_retour: {
     title: "Ragnir",
-    text: "Forged anew in the future after the old hammer was destroyed in the Final War and fused with the Ratatoskr fruit by Vegapunk, the new Ragnir arrives 1,000 years in the past with Loki, his crew, and the blueprints of Pluton. At -800 years, while Loki watches over Lili as a black dragon, Ragnir spends time with the amnesiac young girl, forging the bond and nostalgia Imu will still feel eight centuries later.",
+    text: "Forged anew in the future after the old hammer was destroyed in the Final War and fused with the Ratatoskr fruit by Vegapunk, the new Ragnir arrives 1,000 years in the past with Loki. At -800 years, Loki meets Lili as a black dragon to make sure she is safe and Ragnir spends a little time with the amnesiac young Lili, forging the bond and nostalgia Imu will still feel eight centuries later.",
   },
   plans_pluton: {
     title: "The Blueprints of Pluton",
-    text: "Redrawn in the future by Franky and Iceburg, the blueprints of the battleship Pluton arrive 1,000 years in the past in the hands of Loki and his crew. They guide the construction of Pluton directly in the past at Water 7, where the blueprints and the legacy of the Galley-La name are handed down across generations of shipwrights.",
+    text: "Redrawn in the future by Franky and Iceburg, the blueprints of the battleship Pluton arrive 1,000 years in the past in Loki's hands. They guide the construction of Pluton directly in the past at Water 7 with the crew he will recruit, before the blueprints and the Galley-La name are handed down across generations of shipwrights.",
   },
   toki_fruit: {
     title: "Toki’s Devil Fruit",
-    text: "Carried voluntarily to -1000 years by Loki, the Toki Toki no Mi is safely entrusted to the Amatsuki clan in Wano at the same time Loki and his crew hide Pluton there (before the borders close), before ending up in the hands of Kozuki Toki. Born around -830 years, she eats the fruit young and makes several leaps into the future while searching for Wano, which explains why she knows nothing of Imu, Joy Boy, or the Void Century.",
+    text: "Carried to -1000 years by Loki, the Toki Toki no Mi is safely entrusted to the Amatsuki clan in Wano at the same time Loki and his crew hide Pluton there (before the borders close), before ending up in the hands of Kozuki Toki. Born around -830 years, she eats the fruit young and makes several leaps into the future, which explains why she knows nothing of Imu, Joy Boy, or the Void Century.",
+  },
+  creation_galley_la: {
+    title: "Creation of Loki’s Crew (Galley-La)",
+    text: "In the past, Loki (under the name Dozan) recruits an army of giants and Ancient Giants of that era to found his crew: the Great Hammer Brigade, Galley-La, giving them the name and emblem of Iceburg's company from the future.",
   },
   pluton_construction: {
     title: "Construction of Pluton",
-    text: "Between -1000 and -800 years, using the blueprints brought back from the future, Loki and his crew of giant shipwrights build the battleship Pluton at Water 7 (turning the city into the shipwright capital and leaving behind both the blueprints and the Galley-La name), before hiding the ship beneath the waters and borders of Wano Country for eight centuries.",
+    text: "Between -1000 and -800 years, using the blueprints brought back from the future, Loki and his crew of giant shipwrights build the battleship Pluton at Water 7 (turning the city into the shipwright capital and leaving behind the blueprints), before hiding the ship beneath the waters and borders of Wano Country for eight centuries.",
   },
   lili_ragnir: {
     title: "Arrival of Lili",
-    text: "Accidentally hurled alone 800 years into the past, Lili lands amnesiac in her child's body frozen and weakened by Law's operation. All she retains are two blurred flashes: the shock of Conqueror's Haki from a figure in a straw hat, and a blue-haired woman screaming \"Lili!\" amid the Poneglyphs.",
+    text: "Accidentally hurled alone 800 years into the past, Lili lands amnesiac in her child's body frozen and weakened by Law's operation. All she retains are two blurred flashes: the shock of Conqueror's Haki from a figure in a straw hat, and a blue-haired woman screaming \"Lili!\"",
   },
   loki_veille_lili: {
     title: "Loki Watches Over Lili",
-    text: "Already present in the past since -1000 years, Loki (appearing only in his black dragon form so he never reveals his face or breaks the loop) and Ragnir visit young amnesiac Lili to make sure she is safe. Ragnir spends time with the young girl, forging the bond and nostalgia Imu will still feel eight centuries later.",
+    text: "Already present in the past since -1000 years, Loki (appearing only in his black dragon form so he never reveals his face or breaks the loop) and Ragnir visit young amnesiac Lili to make sure she is safe. Ragnir spends a little time with the young girl, forging the bond and nostalgia Imu will still feel eight centuries later.",
   },
   uranus_retour: {
     title: "Uranus",
@@ -336,7 +337,7 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
   },
   imu_nerona: {
     title: "Lili Becomes Imu Nerona",
-    text: "Still amnesiac and weakened, Lili deciphers Poneglyph fragments speaking of Joy Boy destroying the world with his \"D.\" allies, of Davy Jones becoming King of the World, and of rising seas. Seeing Imu's destiny set in motion, Loki (as the black dragon) and Ragnir reluctantly pull away so as not to break the loop, which the young girl experiences as abandonment and betrayal. Determined to save the world from Joy Boy and Davy Jones, she climbs atop the Red Line to escape the ocean, assumes the identity of Saint Imu of the House of Nerona, and receives Joy Boy's broadcast from the future, sealing her paranoia by confirming the threat is real.",
+    text: "Still amnesiac and weakened, Lili deciphers Poneglyph fragments speaking of Joy Boy destroying the world with his \"D.\" allies, of Davy Jones becoming King of the World, and of rising seas. Seeing Imu's destiny set in motion, Loki (as the black dragon) pulls away to Elbaph so as not to break the loop, which the young girl experiences as abandonment and betrayal. Determined to save the world from Joy Boy and Davy Jones, she climbs atop the Red Line to escape the ocean, assumes the identity of Saint Imu of the House of Nerona, and receives Joy Boy's broadcast from the future, sealing her paranoia by confirming the threat is real.",
   },
   gouvernement_mondial: {
     title: "Birth of the World Government",
@@ -346,9 +347,13 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
     title: "The Four Wolf Bridges",
     text: "Convinced by her Poneglyph fragments that a 200-meter rise in sea level is inevitable, Imu orders the massive construction of the four Wolf Bridges (such as Tequila Wolf). In reality, she has been preparing her world for seven centuries for a flood that has not happened yet and will only occur during the Final War.",
   },
+  congelation_galley_la: {
+    title: "Freezing of Galley-La",
+    text: "Once Imu's World Government takes hold, Loki's crew is captured far from Elbaph, dressed in prisoner uniforms, and manages to send a warning letter home. Before his death, Loki intervenes and freezes them in Ragnir's ice to preserve their lives for the future, promising to return and thaw them. Unable to melt the ice, the World Government stores the frozen blocks in the secret cold chamber of Punk Hazard.",
+  },
   mort_loki: {
-    title: "Death of Loki and His Crew",
-    text: "Having arrived at -1000 years, Loki (63 years old at departure) and his giant crew reach the end of a giant's natural lifespan (~300 years) and die of old age on Elbaph between -800 and -700 years. The Nidhogg fruit then reincarnates on the island. Ragnir returns alone before Imu one final time (making her realize Nidhogg has left this world and the hammer is now waiting for a new master), before vanishing to Aurust Castle to secretly guard the fruit for over seven centuries until young Loki eats it.",
+    title: "Death of Loki",
+    text: "After placing his crew safely in ice and protecting the loop without ever revealing his giant face to Imu, Loki (who arrived at around age 63 at -1000 years) reaches the end of his natural lifespan (~300 years) and dies of old age on Elbaph between -800 and -700 years. His Nidhogg fruit then reincarnates on the island. Ragnir vanishes to Aurust Castle to secretly guard the fruit for over seven centuries until young Loki eats it.",
   },
   ryuma: {
     title: "Arrival of Zoro (Ryuma)",
@@ -432,7 +437,7 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
   },
   galela_loki: {
     title: "Founding of Galley-La Company",
-    text: "In Water 7, Iceburg founds the Galley-La Company, unknowingly reviving the legacy left on the island by Loki's giants. He thus lays the groundwork for the shipbuilding alliance that will build the new Ark Noah and Uranus, as well as redraw the blueprints of Pluton in the future.",
+    text: "In Water 7, Iceburg founds the Galley-La Company. Without knowing it, he prepares the shipbuilding alliance with Loki's crew.",
   },
   thriller_bark_ryuma: {
     title: "Zoro Faces Himself",
@@ -452,11 +457,11 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
   },
   destruction_ragnir: {
     title: "Destruction of Ragnir",
-    text: "After eight centuries of waiting and one last great battle alongside Loki during the Final War, the old Ragnir hammer is destroyed. This heroic end frees the Ratatoskr fruit and prevents the same hammer from looping infinitely without ever having been forged.",
+    text: "After eight centuries of waiting and one last great battle alongside Loki during the Final War, the old Ragnir hammer is destroyed.",
   },
   imu_liberee: {
     title: "Fall of Imu",
-    text: "Luffy and his allies end Imu's reign, break her pacts, and free Lili from the grip of her Devil Fruits. She regains her mind and her human child form, but overwhelmed with shame over her 800 years of mistakes, she stays silent and exiles herself to the seas. Everyone still believes she simply came from the past, preserving the secret of the time loop.",
+    text: "Luffy and his allies end Imu's 800-year reign and break her pacts. Facing Joy Boy, she realizes she has been fighting a phantom out of fear for eight centuries. Overwhelmed by shame, Lili keeps her true name silent and exiles herself alone upon the seas, preserving the secret of the time loop until the end.",
   },
   teach_roi: {
     title: "Blackbeard, King of the World",
@@ -474,17 +479,21 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
     title: "Discovery of the One Piece",
     text: "The Straw Hats finally reach Laugh Tale. Upon discovering the One Piece, they find their own keepsakes sent from the future and understand the whole truth: the Void Century is their own story. We realize at the same moment that the Straw Hats have been at the origin of all of One Piece from the start: the time loop is truly real!",
   },
+  reveil_galley_la: {
+    title: "Awakening of Galley-La",
+    text: "At the end of the manga, young Loki tracks down the ice blocks at Punk Hazard and finally thaws his Galley-La crew using Ragnir, fulfilling the promise made by his future self.",
+  },
   creation_poneglyphes: {
     title: "Creation of the Poneglyphs",
     text: "An era of peace begins as they prepare the dispatches to the past to create the conditions for their victory and close the loop. Nico Robin writes the True History, the locations of the Ancient Weapons, and Joy Boy's letter of apology, which the Kozuki Clan carves onto brand-new Poneglyphs.",
   },
   creation_noah: {
     title: "Creation of Noah and Uranus",
-    text: "Since the great machines were destroyed during the Final War, Franky, Iceburg (Galley-La), Vegapunk, Loki, and his crew rebuild Ark Noah and Uranus anew in the future before sending them back 800 years. Alongside this, Franky and Iceburg redraw the blueprints of Pluton that will travel to the past with Loki to build Pluton there.",
+    text: "Since the great machines were destroyed during the Final War, the freed Galley-La giants join Franky, Iceburg, and Vegapunk to rebuild Ark Noah (on Fish-Man Island) and Uranus anew before sending them back 800 years, while Franky and Iceburg redraw the blueprints of Pluton.",
   },
   creation_fruits: {
     title: "Creation of the Devil Fruits",
-    text: "Using the science of DNA and frequencies, Vegapunk, Chopper, and Franky engineer the Devil Fruits and compile their Encyclopedia to prepare the great dispatch back into the past.",
+    text: "Freed from the World Government, Vegapunk, Chopper, and Franky engineer the Devil Fruits using the science of DNA and frequencies. By evolving Punk Records to translate human dreams and desires directly into DNA, Vegapunk brings his Egghead hypothesis to life before compiling the Encyclopedia and preparing the great dispatch into the past.",
   },
   creation_ragnir: {
     title: "Creation of Ragnir",
@@ -492,7 +501,7 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
   },
   naissance_lili: {
     title: "Birth of Lili",
-    text: "During these peaceful years, Nefertari D. Vivi and Trafalgar D. Water Law have a daughter whom they name Lili. She grows up happily alongside Luffy and the crew, and eats the Parrot Zoan as a child.",
+    text: "During these peaceful years, Nefertari D. Vivi and Trafalgar D. Water Law have a daughter whom they name Lili. She grows up happily alongside Luffy and the crew, and eats a Zoan as a child.",
   },
   law_sacrifice: {
     title: "Law’s Sacrifice",
@@ -500,11 +509,11 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
   },
   depart_lili: {
     title: "Lili",
-    text: "Just as they begin dispatching the Poneglyphs, the two Zoans frozen inside Lili's fragile body suddenly seize control of her. Luffy unleashes his Conqueror's Haki to stop her, and Zunesha intervenes by reflex (its infamous crime), knocking Lili alone into the rift toward -800 years while Vivi screams \"Lili!\" in despair. Realization hits immediately: Vivi and Luffy understand that Imu was Lili all along.",
+    text: "Just as they begin dispatching the Poneglyphs, the two Zoans frozen inside Lili's fragile body suddenly seize control and she attacks Vivi. Luffy immediately unleashes his Conqueror's Haki to stop her, but young Zunesha decides on its own to save Vivi: it pushes Lili, who falls alone into the rift toward -800 years while Vivi screams \"Lili!\" in despair. Realization hits immediately: Vivi and Luffy understand that Imu was Lili all along.",
   },
   crime_zunesha: {
     title: "Zunesha’s Crime",
-    text: "When Lili's two Zoans suddenly take control in front of the time portal, Zunesha intervenes by reflex to protect Luffy and Vivi and accidentally knocks the young girl into the rift toward -800 years. This irreversible act carried out without an order is its infamous crime, driving it to impose a thousand-year wandering upon itself in the past.",
+    text: "When Lili's two Zoans suddenly seize control in front of the time portal, young Zunesha decides on its own to save Vivi by pushing Lili, who falls alone into the rift toward -800 years. This solitary choice that separates a child from her mother is its true crime.",
   },
   depart_lettres: {
     title: "Lili’s Letters",
@@ -540,7 +549,7 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
   },
   depart_noah: {
     title: "Ark Noah",
-    text: "Built anew in the future by Franky, Iceburg, Vegapunk, Loki, and his crew, the Ark is sent 800 years into the past near Fish-Man Island to await Shirahoshi and the day of the flood.",
+    text: "Built anew in the future by Franky, Iceburg, Loki, and his crew, the Ark is sent 800 years into the past near Fish-Man Island to await Shirahoshi.",
   },
   depart_one_piece_depot: {
     title: "The One Piece",
@@ -588,27 +597,23 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
   },
   grand_banquet: {
     title: "The Final Banquet",
-    text: "The world is free, freed Lili has reunited with her mother, and every dream has come true. Luffy, his crew, and all their allies (including Zoro, Loki, Zunesha, and Lili) gather for the greatest banquet in history to celebrate the end of this epic journey and Luffy's dream, before the travelers' one-way departure to the past.",
+    text: "The world is free, freed Lili has reunited with her mother, and every dream has come true. Luffy, his crew, and all their allies gather for the greatest banquet in history to celebrate the end of this epic journey and Luffy's dream, before the travelers' one-way departure to the past.",
   },
   depart_zunesha: {
     title: "Zunesha",
-    text: "After seeing with its own eyes that Lili survived and reunited with Vivi at the banquet, Zunesha agrees with Luffy on its penance to atone for its crime: stepping through the portal to -1000 years, carrying the Road Poneglyph, welcoming and protecting the tribe of Zou on its back, and walking for centuries without ever acting without an order again.",
+    text: "After seeing with its own eyes that Lili survived and reunited with Vivi at the banquet, Zunesha talks with Luffy about the choice it made alone regarding Lili. They agree on its mission to atone for its crime: stepping through the portal to -1000 years, carrying the Road Poneglyph, welcoming and protecting the tribe of Zou on its back, and walking for centuries without ever deciding alone again until Momonosuke's command.",
   },
   depart_loki: {
     title: "Loki",
-    text: "Loki (already bearing the Nidhogg fruit) departs on a one-way journey to -1000 years with his giant crew (Galley-La), Ragnir, and the blueprints of Pluton. His mission: build Pluton at Water 7 and hide it beneath Wano before -800 years, then watch over young Lili from afar (only in black dragon form) without ever breaking the loop.",
-  },
-  depart_galleila: {
-    title: "Loki’s Crew (Galley-La)",
-    text: "Freed from Punk Hazard and after helping build the new Ark Noah and Uranus in the future, Loki's crew of giant shipwrights depart with him on a one-way journey to -1000 years to construct Pluton directly in the past.",
+    text: "Once the grand banquet ends, Loki steps through the portal to -1000 years with his new Ragnir hammer, the blueprints of Pluton, Toki's fruit, and the name of Iceburg's Galley-La. His mission: found his giant crew in the past, build Pluton at Water 7 and hide it beneath Wano, then watch over young Lili from afar (only in black dragon form) without ever breaking the loop.",
   },
   depart_ragnir: {
     title: "Ragnir",
-    text: "The new hammer reforged in the future and fused with the Ratatoskr fruit by Vegapunk accompanies Loki, his crew, and the blueprints of Pluton back to -1000 years. It keeps Lili company at -800 years and later stands guard over the reincarnated Nidhogg fruit on Elbaph after Loki's death.",
+    text: "The new hammer reforged in the future and fused with the Ratatoskr fruit by Vegapunk accompanies Loki and the blueprints of Pluton back to -1000 years. It keeps Lili company at -800 years, lets Loki freeze his captured crew in ice, and later stands guard over the reincarnated Nidhogg fruit on Elbaph after Loki's death.",
   },
   depart_plans_pluton: {
     title: "The Blueprints of Pluton",
-    text: "Drawn in the future by Franky and Iceburg, the blueprints of Pluton travel back to -1000 years with Loki and his crew so they can build the battleship directly in the past and leave the blueprints behind for the shipwrights of Water 7.",
+    text: "Drawn in the future by Franky and Iceburg, the blueprints of Pluton travel back to -1000 years with Loki so he can build the battleship directly at Water 7 with his new crew and leave the blueprints behind for the island's shipwrights.",
   },
   depart_ryuma: {
     title: "Zoro’s Departure",

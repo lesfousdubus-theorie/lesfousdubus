@@ -28,7 +28,7 @@ export function cardRails(shells: TimelineEvent[][]) {
     const columns = Math.max(
       Math.ceil(count(group) / 6),
       Math.min(3, tallShells),
-      group.length > 1 && group.some((s) => s.length >= 4) ? 2 : 1,
+      group.length > 1 && group.some((s) => s.length >= 3) ? 2 : 1,
     );
     group.sort((a, b) => Number(b[0].portalLead) - Number(a[0].portalLead) || b.length - a.length);
     for (const shell of group) {
