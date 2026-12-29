@@ -126,7 +126,6 @@ export function timelineLabels(
     { year: -25, text: "-25", priority: 1, minZoom: 1.1 },
     { year: -24, text: "-24", priority: 2, minZoom: 1.3 },
     { year: -19, text: "Naissance de Luffy", priority: -1, minZoom: 0 },
-    { year: -17, text: "-17", priority: 2, minZoom: 1.3 },
     { year: -15, text: "-15", priority: 2, minZoom: 1.3 },
     { year: -11, text: "-11", priority: 2, minZoom: 1.3 },
     { year: -2, text: "Départ de Luffy", priority: 1, minZoom: 0 },

@@ -157,7 +157,7 @@ export const THEORY_GROUPS: readonly TheoryGroup[] = [
       {
         id: "imu", icon: "👁️",
         title: "Imu chercherait à empêcher le futur",
-        summary: "Amnésique après avoir été projetée 800 ans dans le passé, Lili prendrait l’identité de Saint Imu Nerona en découvrant dans des fragments de Ponéglyphes que le monde va être détruit par Joy Boy et gouverné par Davy Jones. Ne connaissant pas l’année exacte où les 800 ans s’achèvent, elle frapperait une génération trop tôt à cinq reprises : Xebec pris pour Davy Jones (Teach), Roger pris pour Joy Boy (Luffy), Harald pris pour Dozan (Loki), Titi (sa propre grand-mère) prise pour Vivi, et Kuina prise pour Ryuma (Zoro). En opprimant le monde pour empêcher sa chute, Imu créerait précisément le monde que Luffy devra libérer.",
+        summary: "Amnésique après avoir été projetée 800 ans dans le passé, Lili prendrait l’identité de Saint Imu Nerona en découvrant dans des fragments de Ponéglyphes que le monde va être détruit par Joy Boy et gouverné par Davy Jones. Ne connaissant pas l’année exacte où les 800 ans s’achèvent, elle frapperait une génération trop tôt à quatre reprises : Xebec pris pour Davy Jones (Teach), Roger pris pour Joy Boy (Luffy), Titi (sa propre grand-mère) prise pour Vivi, et Kuina prise pour Ryuma (Zoro). En opprimant le monde pour empêcher sa chute, Imu créerait précisément le monde que Luffy devra libérer.",
       },
       {
         id: "prescience", icon: "🔮",

@@ -129,7 +129,6 @@ export const PORTAL_LABELS_EN: Record<string, string> = {
 };
 
 export const STAGE_DATES_EN: Record<string, string> = {
-  "Après -800 ans": "After -800 yrs",
   "Peu après -800 ans": "Shortly after -800 yrs",
   "Water 7": "Water 7",
   "Thriller Bark": "Thriller Bark",
@@ -166,7 +165,6 @@ export const STAGE_DATES_EN: Record<string, string> = {
   "God Valley · -38 ans": "God Valley · -38 yrs",
   "-25 ans": "-25 yrs",
   "Exécution de Roger · -24 ans": "Roger’s Execution · -24 yrs",
-  "-17 ans": "-17 yrs",
   "-15 ans": "-15 yrs",
   "-11 ans": "-11 yrs",
 };
@@ -281,7 +279,7 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
   },
   ragnir_retour: {
     title: "Ragnir",
-    text: "Forged anew in the future after the old hammer was destroyed in the Final War and fused with the Ratatoskr fruit by Vegapunk, the new Ragnir arrives 1,000 years in the past with Loki. At -800 years, Loki meets Lili as a black dragon to make sure she is safe and Ragnir spends a little time with the amnesiac young Lili, forging the bond and nostalgia Imu will still feel eight centuries later.",
+    text: "Forged anew in the future after the old hammer was destroyed in the Final War and fused with the Ratatoskr fruit by Vegapunk, the new Ragnir arrives 1,000 years in the past with Loki. Faithful weapon of the War God Dozan, it lets Loki freeze his crew to save them from Uranus, then recovers and secretly guards the Nidhogg fruit at Aurust Castle on Elbaph for over seven centuries.",
   },
   plans_pluton: {
     title: "The Blueprints of Pluton",
@@ -301,15 +299,11 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
   },
   lili_ragnir: {
     title: "Arrival of Lili",
-    text: "Accidentally hurled alone 800 years into the past, Lili lands amnesiac in her child's body frozen and weakened by Law's operation. All she retains are two blurred flashes: the shock of Conqueror's Haki from a figure in a straw hat, and a blue-haired woman screaming \"Lili!\"",
-  },
-  loki_veille_lili: {
-    title: "Loki Watches Over Lili",
-    text: "Already present in the past since -1000 years, Loki (appearing only in his black dragon form so he never reveals his face or breaks the loop) and Ragnir visit young amnesiac Lili to make sure she is safe. Ragnir spends a little time with the young girl, forging the bond and nostalgia Imu will still feel eight centuries later.",
+    text: "Accidentally hurled alone 800 years into the past, Lili lands completely isolated and amnesiac in her child's body frozen and weakened by Law's operation. All she retains of her origin are two blurred flashes: the shock of Conqueror's Haki from a figure in a straw hat, and a blue-haired woman screaming \"Lili!\"",
   },
   uranus_retour: {
     title: "Uranus",
-    text: "The sky ark built in the future lands 800 years ago and falls into Imu's hands. Without an energy source, however, the Ancient Weapon remains unusable for eight centuries while awaiting the creation of the Mother Flame.",
+    text: "The sky ark built in the future lands 800 years ago and falls into Imu's hands. She drains its last residual charge shortly afterward on Enies Lobby against Loki (Dozan), leaving the Ancient Weapon dry for eight centuries while awaiting the creation of the Mother Flame.",
   },
   arche_noah: {
     title: "Ark Noah",
@@ -337,7 +331,7 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
   },
   imu_nerona: {
     title: "Lili Becomes Imu Nerona",
-    text: "Still amnesiac and weakened, Lili deciphers Poneglyph fragments speaking of Joy Boy destroying the world with his \"D.\" allies, of Davy Jones becoming King of the World, and of rising seas. Seeing Imu's destiny set in motion, Loki (as the black dragon) pulls away to Elbaph so as not to break the loop, which the young girl experiences as abandonment and betrayal. Determined to save the world from Joy Boy and Davy Jones, she climbs atop the Red Line to escape the ocean, assumes the identity of Saint Imu of the House of Nerona, and receives Joy Boy's broadcast from the future, sealing her paranoia by confirming the threat is real.",
+    text: "Completely isolated, amnesiac, and weakened, Lili deciphers Poneglyph fragments speaking of Joy Boy destroying the world with his \"D.\" allies, of Davy Jones becoming King of the World, and of rising seas. Consumed by fear and paranoia, determined to save the world from Joy Boy and Davy Jones, she climbs atop the Red Line to escape the ocean, assumes the identity of Saint Imu of the House of Nerona, and receives Joy Boy's broadcast from the future, sealing her paranoia by confirming the threat is real.",
   },
   gouvernement_mondial: {
     title: "Birth of the World Government",
@@ -347,13 +341,21 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
     title: "The Four Wolf Bridges",
     text: "Convinced by her Poneglyph fragments that a 200-meter rise in sea level is inevitable, Imu orders the massive construction of the four Wolf Bridges (such as Tequila Wolf). In reality, she has been preparing her world for seven centuries for a flood that has not happened yet and will only occur during the Final War.",
   },
+  enies_lobby: {
+    title: "Creation of Enies Lobby",
+    text: "After the founding of the World Government, a fragile truce around Elbaph shatters following an incident that leads to the capture of Loki's crew (Galley-La) far away. Alerted by their letter sent to Elbaph, Dozan (Loki) rushes to rescue them as the black dragon Nidhogg near Impel Down. Viewing his intervention as betrayal, Imu unleashes Uranus's last residual charge over the island, wiping it off the map and carving out the bottomless pit where Enies Lobby will be built.",
+  },
   congelation_galley_la: {
     title: "Freezing of Galley-La",
-    text: "Once Imu's World Government takes hold, Loki's crew is captured far from Elbaph, dressed in prisoner uniforms, and manages to send a warning letter home. Before his death, Loki intervenes and freezes them in Ragnir's ice to preserve their lives for the future, promising to return and thaw them. Unable to melt the ice, the World Government stores the frozen blocks in the secret cold chamber of Punk Hazard.",
+    text: "Seeing Uranus's blast descending from the sky, Loki freezes his companions (already in prisoner uniforms) in Ragnir's unbreakable ice to preserve them until the future, promising to return and thaw them. The ice blocks survive the impact, and unable to melt them, the World Government transfers them to the secret cold chamber of Punk Hazard.",
   },
   mort_loki: {
-    title: "Death of Loki",
-    text: "After placing his crew safely in ice and protecting the loop without ever revealing his giant face to Imu, Loki (who arrived at around age 63 at -1000 years) reaches the end of his natural lifespan (~300 years) and dies of old age on Elbaph between -800 and -700 years. His Nidhogg fruit then reincarnates on the island. Ragnir vanishes to Aurust Castle to secretly guard the fruit for over seven centuries until young Loki eats it.",
+    title: "Destruction of Loki by Uranus",
+    text: "Struck head-on in mid-air by Uranus in his black dragon form, Loki is completely erased without leaving a corpse. Imu therefore never sees his giant face and can never connect him to the prince of Elbaph.",
+  },
+  fruit_loki_ragnir: {
+    title: "Loki’s Fruit & Ragnir",
+    text: "Upon Loki's death, his Nidhogg Devil Fruit reincarnates near Enies Lobby. Surviving Uranus's blast, Ragnir retrieves Loki's fruit and heads back to Elbaph to hide and guard it at Aurust Castle for over seven centuries, until young Loki appears again and eats it.",
   },
   ryuma: {
     title: "Arrival of Zoro (Ryuma)",
@@ -422,10 +424,6 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
   naissance_luffy: {
     title: "Birth of Luffy",
     text: "The true Joy Boy and Nika is finally born. He is neither an heir nor the reincarnation of an ancient hero: he is simply Monkey D. Luffy, who will live his adventure freely and create his own Void Century legend himself.",
-  },
-  harald_erreur: {
-    title: "Harald Mistaken for Dozan",
-    text: "Continuing her generational mistakes, Imu targets King Harald on Elbaph. She mistakes him for Dozan (the legendary War God), when the true bearer of that legend will actually be his son, Loki.",
   },
   titi_erreur: {
     title: "Titi Mistaken for Vivi",
@@ -605,11 +603,11 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
   },
   depart_loki: {
     title: "Loki",
-    text: "Once the grand banquet ends, Loki steps through the portal to -1000 years with his new Ragnir hammer, the blueprints of Pluton, Toki's fruit, and the name of Iceburg's Galley-La. His mission: found his giant crew in the past, build Pluton at Water 7 and hide it beneath Wano, then watch over young Lili from afar (only in black dragon form) without ever breaking the loop.",
+    text: "Once the grand banquet ends, Loki steps through the portal to -1000 years with his new Ragnir hammer, the blueprints of Pluton, Toki's fruit, and the name of Iceburg's Galley-La. His mission: found his giant crew in the past, build Pluton at Water 7 and hide it beneath Wano, while protecting Elbaph without ever revealing his identity or breaking the loop.",
   },
   depart_ragnir: {
     title: "Ragnir",
-    text: "The new hammer reforged in the future and fused with the Ratatoskr fruit by Vegapunk accompanies Loki and the blueprints of Pluton back to -1000 years. It keeps Lili company at -800 years, lets Loki freeze his captured crew in ice, and later stands guard over the reincarnated Nidhogg fruit on Elbaph after Loki's death.",
+    text: "The new hammer reforged in the future and fused with the Ratatoskr fruit by Vegapunk accompanies Loki and the blueprints of Pluton back to -1000 years. It allows Loki to freeze his captured crew against Uranus's strike, and after surviving the blast, it retrieves the reincarnated Nidhogg fruit to guard it at Elbaph's castle after Loki's death.",
   },
   depart_plans_pluton: {
     title: "The Blueprints of Pluton",

@@ -14,7 +14,7 @@ import {
 
 export const SITE_URL = "https://lesfousdubus.sbs";
 /** Dernière modification significative des pages et de leurs métadonnées. */
-export const SITE_UPDATED_AT = "2026-12-28T23:30:00Z";
+export const SITE_UPDATED_AT = "2026-12-29T19:42:00Z";
 export const CHRONOLOGIE_URL = `${SITE_URL}/chronologie`;
 export const CHRONOLOGIE_TITLE = "Frise chronologique de One Piece : La Théorie des Fous du Bus";
 export const CHRONOLOGIE_DESCRIPTION =

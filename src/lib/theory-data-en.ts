@@ -173,7 +173,7 @@ export const THEORY_GROUPS_EN: readonly TheoryGroup[] = [
         icon: "👁️",
         title: "Imu would try to prevent the future",
         summary:
-          "Amnesiac after being cast 800 years into the past, Lili would take on the identity of Saint Imu Nerona upon discovering in Poneglyph fragments that the world will be destroyed by Joy Boy and ruled by Davy Jones. Not knowing the exact year the 800 years end, she would strike a generation too early five times: Xebec mistaken for Davy Jones (Teach), Roger mistaken for Joy Boy (Luffy), Harald mistaken for Dozan (Loki), Titi (her own grandmother) mistaken for Vivi, and Kuina mistaken for Ryuma (Zoro). By oppressing the world to prevent that downfall, Imu creates the very world Luffy must liberate.",
+          "Amnesiac after being cast 800 years into the past, Lili would take on the identity of Saint Imu Nerona upon discovering in Poneglyph fragments that the world will be destroyed by Joy Boy and ruled by Davy Jones. Not knowing the exact year the 800 years end, she would strike a generation too early four times: Xebec mistaken for Davy Jones (Teach), Roger mistaken for Joy Boy (Luffy), Titi (her own grandmother) mistaken for Vivi, and Kuina mistaken for Ryuma (Zoro). By oppressing the world to prevent that downfall, Imu creates the very world Luffy must liberate.",
       },
       {
         id: "prescience",
