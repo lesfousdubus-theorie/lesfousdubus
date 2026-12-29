@@ -137,7 +137,6 @@ export const STAGE_DATES_EN: Record<string, string> = {
   "Grande guerre": "Final War",
   "Chute de Teach": "Fall of Teach",
   "Laugh Tale : Découverte du One Piece": "Laugh Tale : Discovery of the One Piece",
-  "Réveil de la Galley-La": "Awakening of Galley-La",
   "Après Laugh Tale": "After Laugh Tale",
   "Naissance de Lili": "Birth of Lili",
   "Sacrifice de Law": "Law’s Sacrifice",
@@ -186,7 +185,6 @@ export const RULER_LABELS_EN: Record<string, string> = {
   "Ellipse": "Timeskip",
   "Rêverie": "Reverie",
   "Guerre finale": "Final War",
-  "Réveil de la Galley-La": "Awakening of Galley-La",
   "Créations": "Creations",
   "Retrouvailles": "Reunion",
   "Banquet final": "Final Banquet",
@@ -341,10 +339,6 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
     title: "The Four Wolf Bridges",
     text: "Convinced by her Poneglyph fragments that a 200-meter rise in sea level is inevitable, Imu orders the massive construction of the four Wolf Bridges (such as Tequila Wolf). In reality, she has been preparing her world for seven centuries for a flood that has not happened yet and will only occur during the Final War.",
   },
-  enies_lobby: {
-    title: "Creation of Enies Lobby",
-    text: "After the founding of the World Government, a fragile truce around Elbaph shatters following an incident that leads to the capture of Loki's crew (Galley-La) far away. Alerted by their letter sent to Elbaph, Dozan (Loki) rushes to rescue them as the black dragon Nidhogg near Impel Down. Viewing his intervention as betrayal, Imu unleashes Uranus's last residual charge over the island, wiping it off the map and carving out the bottomless pit where Enies Lobby will be built.",
-  },
   congelation_galley_la: {
     title: "Freezing of Galley-La",
     text: "Seeing Uranus's blast descending from the sky, Loki freezes his companions (already in prisoner uniforms) in Ragnir's unbreakable ice to preserve them until the future, promising to return and thaw them. The ice blocks survive the impact, and unable to melt them, the World Government transfers them to the secret cold chamber of Punk Hazard.",
@@ -356,6 +350,10 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
   fruit_loki_ragnir: {
     title: "Loki’s Fruit & Ragnir",
     text: "Upon Loki's death, his Nidhogg Devil Fruit reincarnates near Enies Lobby. Surviving Uranus's blast, Ragnir retrieves Loki's fruit and heads back to Elbaph to hide and guard it at Aurust Castle for over seven centuries, until young Loki appears again and eats it.",
+  },
+  enies_lobby: {
+    title: "Creation of Enies Lobby",
+    text: "After the founding of the World Government, a fragile truce around Elbaph shatters following an incident that leads to the capture of Loki's crew (Galley-La) far away. Alerted by their letter sent to Elbaph, Dozan (Loki) rushes to rescue them as the black dragon Nidhogg near Impel Down. Viewing his intervention as betrayal, Imu unleashes Uranus's last residual charge over the island, wiping it off the map and carving out the bottomless pit where Enies Lobby will be built.",
   },
   ryuma: {
     title: "Arrival of Zoro (Ryuma)",
@@ -453,6 +451,10 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
     title: "The Final War",
     text: "The ultimate clash of the Third World erupts between the grand coalition led by Luffy with the Ancient Weapons and the forces of the World Government.",
   },
+  reveil_galley_la: {
+    title: "Awakening of Galley-La",
+    text: "During the Final War, Loki (armed with Ragnir) tracks down the cold chamber of Punk Hazard and finally thaws his Galley-La crew, fulfilling the promise made by his future self. The over 100 giants and Ancient Giants immediately join the battle alongside Luffy (Joy Boy) and Loki against Imu and her forces.",
+  },
   destruction_ragnir: {
     title: "Destruction of Ragnir",
     text: "After eight centuries of waiting and one last great battle alongside Loki during the Final War, the old Ragnir hammer is destroyed.",
@@ -476,10 +478,6 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
   one_piece_decouverte: {
     title: "Discovery of the One Piece",
     text: "The Straw Hats finally reach Laugh Tale. Upon discovering the One Piece, they find their own keepsakes sent from the future and understand the whole truth: the Void Century is their own story. We realize at the same moment that the Straw Hats have been at the origin of all of One Piece from the start: the time loop is truly real!",
-  },
-  reveil_galley_la: {
-    title: "Awakening of Galley-La",
-    text: "At the end of the manga, young Loki tracks down the ice blocks at Punk Hazard and finally thaws his Galley-La crew using Ragnir, fulfilling the promise made by his future self.",
   },
   creation_poneglyphes: {
     title: "Creation of the Poneglyphs",

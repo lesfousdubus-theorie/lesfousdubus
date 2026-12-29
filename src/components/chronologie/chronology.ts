@@ -63,11 +63,11 @@ export function yearToX(year: number): number {
   const stages: [number, number][] = [
     [-5000, -43.0], [-4000, -39.3], [-3000, -35.6], [-1100, -32.0],
     [-1000, -27.2], [-900, -22.5], [-800, -17.8], [-750, -7.4], [-700, -4.5],
-    [-550, -3.0], [-400, -1.6], [-200, 2.1], [-100, 5.3],
-    [-80, 7.3], [-38, 11.4],
-    [-25, 14.45], [-24, 17.25], [-19, 20.05],
-    [-15, 22.85], [-11, 25.65],
-    [-2, 29.85], [-1.92, 31.25], [-0.05, 34.45], [0, 37.75],
+    [-550, -3.0], [-400, -1.6], [-200, 2.1], [-100, 6.0],
+    [-80, 7.8], [-38, 14.55],
+    [-25, 16.65], [-24, 18.75], [-19, 20.85],
+    [-15, 22.95], [-11, 25.05],
+    [-2, 28.2], [-1.92, 29.25], [-0.05, 33.65], [0, 37.75],
   ];
   for (let i = 1; i < stages.length; i++) {
     const [a, x] = stages[i - 1];
@@ -95,10 +95,9 @@ export const futureStages: Record<string, number> = {
   "Grande guerre": 41.15,
   "Chute de Teach": 44.25,
   "Laugh Tale : Découverte du One Piece": 47.35,
-  "Réveil de la Galley-La": 50.55,
-  "Après Laugh Tale": 53.5,
-  "Naissance de Lili": 56.45,
-  "Sacrifice de Law": 59.4,
+  "Après Laugh Tale": 51.15,
+  "Naissance de Lili": 55,
+  "Sacrifice de Law": 58.85,
   ...Object.fromEntries(rawPortalStages.slice(0, 2).map((stage) => [stage.date, stage.x])),
   "Après le portail": 81.2,
   "Banquet final": 85,
@@ -108,7 +107,7 @@ export const futureStages: Record<string, number> = {
 
 export const undatedStages: Record<string, number> = {
   "Peu après -800 ans": -11.15,
-  "Water 7": 28.45,
+  "Water 7": 27.15,
 };
 
 export type Trip = {

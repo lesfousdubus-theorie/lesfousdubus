@@ -31,6 +31,9 @@ export function cardRails(shells: TimelineEvent[][]) {
       group.length > 1 && group.some((s) => s.length >= 3) ? 2 : 1,
     );
     group.sort((a, b) => Number(b[0].portalLead) - Number(a[0].portalLead) || b.length - a.length);
+    if (columns === 1 && group.length > 1 && group.every((s) => s.length === 1 && !s[0].portalLead)) {
+      group.reverse();
+    }
     for (const shell of group) {
       const event = shell[0];
       const levels = shell.length;

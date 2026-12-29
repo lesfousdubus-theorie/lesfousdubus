@@ -409,17 +409,6 @@
       "imageFocusY": 41
     },
     {
-      "id": "enies_lobby",
-      "title": "Création d’Enies Lobby",
-      "image": "enies_lobby.webp",
-      "text": "Après la création du Gouvernement mondial, une trêve fragile autour d'Elbaf se brise à la suite d'un incident qui mène à la capture de l'équipage de Loki (la Galley-La) au loin. Alerté par leur lettre envoyée à Elbaf, Dozan (Loki) fonce les secourir sous sa forme de dragon noir Nidhogg près d'Impel Down. Imu, qui vit son intervention comme une trahison, déclenche la dernière charge résiduelle d'Uranus au-dessus de l'île, la rayant de la carte et creusant le gouffre sans fond sur lequel sera bâti Enies Lobby.",
-      "period": "past",
-      "year": -750,
-      "date": "Vers -750 ans",
-      "imageFocusY": 50,
-      "adapted": true
-    },
-    {
       "id": "congelation_galley_la",
       "title": "Congélation de la Galley-La",
       "image": "galleila_geants.webp",
@@ -434,12 +423,12 @@
     {
       "id": "mort_loki",
       "title": "Destruction de Loki par Uranus",
-      "image": "uranus.webp",
+      "image": "destruction_loki_uranus.webp",
       "text": "Frappé de plein fouet en plein ciel par Uranus sous sa forme de dragon noir, Loki est totalement effacé sans laisser de cadavre. Imu ne voit donc jamais son visage de géant et ne pourra jamais faire le lien avec le prince d'Elbaf.",
       "period": "past",
       "year": -750,
       "date": "Vers -750 ans",
-      "imageFocusY": 20,
+      "imageFocusY": 55,
       "adapted": true
     },
     {
@@ -452,6 +441,17 @@
       "date": "Vers -750 ans",
       "imageFocusY": 74,
       "imageZoom": 240,
+      "adapted": true
+    },
+    {
+      "id": "enies_lobby",
+      "title": "Création d’Enies Lobby",
+      "image": "enies_lobby.webp",
+      "text": "Après la création du Gouvernement mondial, une trêve fragile autour d'Elbaf se brise à la suite d'un incident qui mène à la capture de l'équipage de Loki (la Galley-La) au loin. Alerté par leur lettre envoyée à Elbaf, Dozan (Loki) fonce les secourir sous sa forme de dragon noir Nidhogg près d'Impel Down. Imu, qui vit son intervention comme une trahison, déclenche la dernière charge résiduelle d'Uranus au-dessus de l'île, la rayant de la carte et creusant le gouffre sans fond sur lequel sera bâti Enies Lobby.",
+      "period": "past",
+      "year": -750,
+      "date": "Vers -750 ans",
+      "imageFocusY": 50,
       "adapted": true
     },
     {
@@ -715,6 +715,17 @@
       "imageFocusY": 18
     },
     {
+      "id": "reveil_galley_la",
+      "title": "Réveil de la Galley-La",
+      "image": "galleila_geants.webp",
+      "text": "Pendant la Grande Guerre, Loki (armé de Ragnir) retrouve la chambre froide de Punk Hazard et décongèle enfin son équipage de la Galley-La, tenant la promesse faite par son lui du futur. Les plus de 100 géants et Géants Antiques entrent aussitôt dans la bataille aux côtés de Luffy (Joy Boy) et de Loki contre Imu et ses forces.",
+      "period": "future",
+      "date": "Grande guerre",
+      "imageFocusY": 30,
+      "imageZoom": 135,
+      "adapted": true
+    },
+    {
       "id": "destruction_ragnir",
       "title": "Destruction de Ragnir",
       "image": "marteau_ragnir.webp",
@@ -767,17 +778,6 @@
       "text": "Les Mugiwaras atteignent enfin Laugh Tale. En découvrant le One Piece, ils tombent sur leurs propres trésors venus du futur et comprennent toute la vérité : le Siècle oublié est leur propre histoire. On réalise en même temps que les Mugiwaras sont à la source de tout One Piece depuis le départ : la boucle temporelle existe vraiment !",
       "period": "future",
       "date": "Laugh Tale : Découverte du One Piece"
-    },
-    {
-      "id": "reveil_galley_la",
-      "title": "Réveil de la Galley-La",
-      "image": "galleila_geants.webp",
-      "text": "A la fin du manga, Loki retrouve les blocs de Punk Hazard et décongèle enfin son équipage de la Galley-La grâce à Ragnir, tenant la promesse faite par son lui du futur.",
-      "period": "future",
-      "date": "Réveil de la Galley-La",
-      "imageFocusY": 30,
-      "imageZoom": 135,
-      "adapted": true
     },
     {
       "id": "creation_poneglyphes",
