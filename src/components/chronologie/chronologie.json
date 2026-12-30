@@ -106,16 +106,14 @@
     {
       "from": "depart_uranus_retour",
       "to": "uranus_retour",
+      "color": "#ff4d5a",
+      "name": "Uranus"
+    },
+    {
+      "from": "depart_noah",
+      "to": "arche_noah",
       "color": "#38d8ff",
-      "name": "Uranus",
-      "label": "Uranus et l’Arche de Noah",
-      "companions": [
-        {
-          "from": "depart_noah",
-          "to": "arche_noah",
-          "name": "Arche de Noah"
-        }
-      ]
+      "name": "L’Arche de Noah"
     },
     {
       "from": "depart_chapeau_paille",
@@ -324,7 +322,7 @@
       "id": "uranus_retour",
       "title": "Uranus",
       "image": "uranus.webp",
-      "text": "L'Arche céleste construite dans le futur atterrit à -800 ans et tombe entre les mains d'Imu. Elle en videra la dernière charge résiduelle peu après sur Enies Lobby face à Loki (Dozan), laissant ensuite l'Arme Antique en panne sèche pendant huit siècles en attente de la création de la Mother Flame.",
+      "text": "La forteresse volante conçue par Vegapunk dans le futur avec la Mother Flame atterrit à -800 ans et tombe entre les mains d'Imu. Elle en videra la dernière charge résiduelle peu après sur Enies Lobby face à Loki (Dozan), laissant ensuite l'Arme Antique en panne sèche pendant huit siècles en attente de la création de la Mother Flame.",
       "period": "past",
       "year": -800,
       "date": "-800 ans",
@@ -790,13 +788,22 @@
     },
     {
       "id": "creation_noah",
-      "title": "Création de Noah et d’Uranus",
-      "image": "chantier_naval_water7.webp",
-      "text": "Les grandes machines ayant été détruites durant la Guerre Finale, les géants de la Galley-La libérés rejoignent Franky, Iceburg et Vegapunk pour reconstruire à neuf l'Arche de Noah (sur l'Île des Hommes-Poissons) et Uranus avant de les envoyer à -800 ans, tandis que Franky et Iceburg redessinent les plans de Pluton.",
+      "title": "Création de l’Arche de Noah",
+      "image": "arche_noah.webp",
+      "text": "L'ancienne Arche ayant été détruite durant la Guerre Finale, les géants de la Galley-La libérés rejoignent Franky et Iceburg pour reconstruire à neuf l'Arche de Noah (sur l'Île des Hommes-Poissons) avant de l'envoyer à -800 ans, tandis que Franky et Iceburg redessinent les plans de Pluton.",
       "period": "future",
       "date": "Après Laugh Tale",
-      "imageFocusY": 0,
+      "imageFocusY": 3,
       "imageZoom": 115
+    },
+    {
+      "id": "creation_uranus",
+      "title": "Création d’Uranus",
+      "image": "creation_uranus.webp",
+      "text": "Vegapunk conçoit et construit dans le futur l'Arme Antique Uranus, une forteresse volante alimentée par la Mother Flame, avant qu'elle ne soit envoyée dans le passé à -800 ans.",
+      "period": "future",
+      "date": "Après Laugh Tale",
+      "imageFocusY": 48
     },
     {
       "id": "creation_fruits",
@@ -927,7 +934,7 @@
       "id": "depart_uranus_retour",
       "title": "Uranus",
       "image": "uranus.webp",
-      "text": "L'arme céleste reconstruite dans le futur autour de la Mother Flame est propulsée à -800 ans avec l'Arche de Noah (où Uranus tombera entre les mains d'Imu).",
+      "text": "La forteresse volante construite par Vegapunk dans le futur avec la Mother Flame est envoyée à -800 ans, où elle tombera entre les mains d'Imu.",
       "period": "future",
       "date": "Porte temporelle · 2e temps"
     },

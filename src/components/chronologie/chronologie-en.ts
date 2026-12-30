@@ -226,11 +226,8 @@ export const RETURNS_EN: Record<string, ReturnTranslation> = {
     label: "Emeth, the Giant Hat & the Haki Knot",
     companions: { depart_chapeau: "Giant Hat", depart_haki: "Haki Knot" },
   },
-  depart_uranus_retour: {
-    name: "Uranus",
-    label: "Uranus & Ark Noah",
-    companions: { depart_noah: "Ark Noah" },
-  },
+  depart_uranus_retour: { name: "Uranus" },
+  depart_noah: { name: "Ark Noah" },
   depart_chapeau_paille: { name: "The Straw Hat" },
   depart_fdd: {
     name: "Devil Fruits",
@@ -301,7 +298,7 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
   },
   uranus_retour: {
     title: "Uranus",
-    text: "The sky ark built in the future lands 800 years ago and falls into Imu's hands. She drains its last residual charge shortly afterward on Enies Lobby against Loki (Dozan), leaving the Ancient Weapon dry for eight centuries while awaiting the creation of the Mother Flame.",
+    text: "The flying fortress designed by Vegapunk in the future with the Mother Flame lands 800 years ago and falls into Imu's hands. She drains its last residual charge shortly afterward on Enies Lobby against Loki (Dozan), leaving the Ancient Weapon dry for eight centuries while awaiting the creation of the Mother Flame.",
   },
   arche_noah: {
     title: "Ark Noah",
@@ -484,8 +481,12 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
     text: "An era of peace begins as they prepare the dispatches to the past to create the conditions for their victory and close the loop. Nico Robin writes the True History, the locations of the Ancient Weapons, and Joy Boy's letter of apology, which the Kozuki Clan carves onto brand-new Poneglyphs.",
   },
   creation_noah: {
-    title: "Creation of Noah and Uranus",
-    text: "Since the great machines were destroyed during the Final War, the freed Galley-La giants join Franky, Iceburg, and Vegapunk to rebuild Ark Noah (on Fish-Man Island) and Uranus anew before sending them back 800 years, while Franky and Iceburg redraw the blueprints of Pluton.",
+    title: "Creation of Ark Noah",
+    text: "Since the old Ark was destroyed during the Final War, the freed Galley-La giants join Franky and Iceburg to rebuild Ark Noah anew (on Fish-Man Island) before sending it back 800 years, while Franky and Iceburg redraw the blueprints of Pluton.",
+  },
+  creation_uranus: {
+    title: "Creation of Uranus",
+    text: "Vegapunk designs and builds the Ancient Weapon Uranus in the future, a flying fortress powered by the Mother Flame, before it is sent back 800 years into the past.",
   },
   creation_fruits: {
     title: "Creation of the Devil Fruits",
@@ -541,7 +542,7 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
   },
   depart_uranus_retour: {
     title: "Uranus",
-    text: "The sky weapon rebuilt in the future around the Mother Flame is sent 800 years into the past alongside Ark Noah (where Uranus will fall into Imu's hands).",
+    text: "The flying fortress built by Vegapunk in the future with the Mother Flame is sent 800 years into the past, where it will fall into Imu's hands.",
   },
   depart_noah: {
     title: "Ark Noah",
