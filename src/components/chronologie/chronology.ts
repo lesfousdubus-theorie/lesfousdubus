@@ -106,7 +106,8 @@ export const futureStages: Record<string, number> = {
 };
 
 export const undatedStages: Record<string, number> = {
-  "Peu après -800 ans": -11.15,
+  "Peu après -800 ans": -13.35,
+  "Entre -800 et -750 ans": -10.35,
   "Water 7": 27.15,
 };
 

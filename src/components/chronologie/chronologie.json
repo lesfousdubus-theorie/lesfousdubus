@@ -104,12 +104,6 @@
       ]
     },
     {
-      "from": "depart_uranus_retour",
-      "to": "uranus_retour",
-      "color": "#ff4d5a",
-      "name": "Uranus"
-    },
-    {
       "from": "depart_noah",
       "to": "arche_noah",
       "color": "#38d8ff",
@@ -319,16 +313,6 @@
       "adapted": true
     },
     {
-      "id": "uranus_retour",
-      "title": "Uranus",
-      "image": "uranus.webp",
-      "text": "La forteresse volante conçue par Vegapunk dans le futur avec la Mother Flame atterrit à -800 ans et tombe entre les mains d'Imu. Elle en videra la dernière charge résiduelle peu après sur Enies Lobby face à Loki (Dozan), laissant ensuite l'Arme Antique en panne sèche pendant huit siècles en attente de la création de la Mother Flame.",
-      "period": "past",
-      "year": -800,
-      "date": "-800 ans",
-      "imageFocusY": 13
-    },
-    {
       "id": "arche_noah",
       "title": "L’Arche de Noah",
       "image": "arche_noah.webp",
@@ -407,6 +391,16 @@
       "imageFocusY": 41
     },
     {
+      "id": "creation_uranus",
+      "title": "Création d’Uranus",
+      "image": "creation_uranus.webp",
+      "text": "Après la fondation du Gouvernement mondial, les ingénieurs d'Imu assemblent Uranus à partir de technologies avancées trouvées à travers le monde. Ils découvrent que le feu des Lunariens peut servir de source d'énergie pour activer cette arme capable de raser une île entière. Mais après la disparition de leur peuple, les rares survivants traqués par le Gouvernement mondial deviennent quasi introuvables, et l'arme ne pourra être utilisée qu'une seule fois avant de rester à l'arrêt pendant des siècles.",
+      "period": "past",
+      "date": "Entre -800 et -750 ans",
+      "imageFocusY": 48,
+      "adapted": true
+    },
+    {
       "id": "congelation_galley_la",
       "title": "Congélation de la Galley-La",
       "image": "galleila_geants.webp",
@@ -422,7 +416,7 @@
       "id": "mort_loki",
       "title": "Destruction de Loki par Uranus",
       "image": "destruction_loki_uranus.webp",
-      "text": "Frappé de plein fouet en plein ciel par Uranus sous sa forme de dragon noir, Loki est totalement effacé sans laisser de cadavre. Imu ne voit donc jamais son visage de géant et ne pourra jamais faire le lien avec le prince d'Elbaf.",
+      "text": "Frappé de plein fouet en plein ciel sous sa forme de dragon noir par le tir d'Uranus alimenté par le feu des Lunariens, Loki est totalement effacé sans laisser de cadavre. Imu ne voit donc jamais son visage de géant et ne pourra jamais faire le lien avec le prince d'Elbaf.",
       "period": "past",
       "year": -750,
       "date": "Vers -750 ans",
@@ -445,7 +439,7 @@
       "id": "enies_lobby",
       "title": "Création d’Enies Lobby",
       "image": "enies_lobby.webp",
-      "text": "Après la création du Gouvernement mondial, une trêve fragile autour d'Elbaf se brise à la suite d'un incident qui mène à la capture de l'équipage de Loki (la Galley-La) au loin. Alerté par leur lettre envoyée à Elbaf, Dozan (Loki) fonce les secourir sous sa forme de dragon noir Nidhogg près d'Impel Down. Imu, qui vit son intervention comme une trahison, déclenche la dernière charge résiduelle d'Uranus au-dessus de l'île, la rayant de la carte et creusant le gouffre sans fond sur lequel sera bâti Enies Lobby.",
+      "text": "Après la création du Gouvernement mondial, une trêve fragile autour d'Elbaf se brise à la suite d'un incident qui mène à la capture de l'équipage de Loki (la Galley-La) au loin. Alerté par leur lettre envoyée à Elbaf, Dozan (Loki) fonce les secourir sous sa forme de dragon noir Nidhogg près d'Impel Down. Imu, qui vit son intervention comme une trahison, déclenche Uranus alimentée par le feu des Lunariens contre Dozan et son équipage, rayant l'île de la carte et creusant le gouffre sans fond sur lequel sera bâti Enies Lobby. L'arme reste ensuite à l'arrêt pendant des siècles faute de Lunariens, jusqu'à ce que Vegapunk crée la Mother Flame à Egghead.",
       "period": "past",
       "year": -750,
       "date": "Vers -750 ans",
@@ -790,20 +784,11 @@
       "id": "creation_noah",
       "title": "Création de l’Arche de Noah",
       "image": "arche_noah.webp",
-      "text": "L'ancienne Arche ayant été détruite durant la Guerre Finale, les géants de la Galley-La libérés rejoignent Franky et Iceburg pour reconstruire à neuf l'Arche de Noah (sur l'Île des Hommes-Poissons) avant de l'envoyer à -800 ans, tandis que Franky et Iceburg redessinent les plans de Pluton.",
+      "text": "Les anciennes machines ayant été détruites durant la Grande Guerre, les géants libérés rejoignent Franky et Iceburg (la Galley-La). Ensemble, ils bâtissent la nouvelle Arche de Noah pour l'Île des Hommes-Poissons, pendant que Franky et Iceburg dessinent les plans de Pluton. Leur mission achevée, les géants restent vivre dans ce nouveau monde.",
       "period": "future",
       "date": "Après Laugh Tale",
       "imageFocusY": 3,
       "imageZoom": 115
-    },
-    {
-      "id": "creation_uranus",
-      "title": "Création d’Uranus",
-      "image": "creation_uranus.webp",
-      "text": "Vegapunk conçoit et construit dans le futur l'Arme Antique Uranus, une forteresse volante alimentée par la Mother Flame, avant qu'elle ne soit envoyée dans le passé à -800 ans.",
-      "period": "future",
-      "date": "Après Laugh Tale",
-      "imageFocusY": 48
     },
     {
       "id": "creation_fruits",
@@ -931,18 +916,10 @@
       "adapted": true
     },
     {
-      "id": "depart_uranus_retour",
-      "title": "Uranus",
-      "image": "uranus.webp",
-      "text": "La forteresse volante construite par Vegapunk dans le futur avec la Mother Flame est envoyée à -800 ans, où elle tombera entre les mains d'Imu.",
-      "period": "future",
-      "date": "Porte temporelle · 2e temps"
-    },
-    {
       "id": "depart_noah",
       "title": "L’Arche de Noah",
       "image": "arche_noah.webp",
-      "text": "Bâtie à neuf dans le futur par Franky, Iceburg, Loki et son équipage, l'Arche est envoyée à -800 ans près de l'Île des Hommes-Poissons pour attendre Shirahoshi.",
+      "text": "Bâtie à neuf dans le futur par Franky, Iceburg et les géants de la Galley-La, l'Arche est envoyée à -800 ans près de l'Île des Hommes-Poissons pour attendre Shirahoshi et le jour du déluge.",
       "period": "future",
       "date": "Porte temporelle · 2e temps",
       "imageFocusY": 3,

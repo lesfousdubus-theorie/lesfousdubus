@@ -130,6 +130,7 @@ export const PORTAL_LABELS_EN: Record<string, string> = {
 
 export const STAGE_DATES_EN: Record<string, string> = {
   "Peu après -800 ans": "Shortly after -800 yrs",
+  "Entre -800 et -750 ans": "Between -800 and -750 yrs",
   "Water 7": "Water 7",
   "Thriller Bark": "Thriller Bark",
   "Egghead": "Egghead",
@@ -182,6 +183,7 @@ export const RULER_LABELS_EN: Record<string, string> = {
   "Départ de Luffy": "Luffy Sets Sail",
   "Elbaf": "Elbaph",
   "Peu après -800": "Shortly after -800",
+  "-800 à -750": "-800 to -750",
   "Ellipse": "Timeskip",
   "Rêverie": "Reverie",
   "Guerre finale": "Final War",
@@ -226,7 +228,6 @@ export const RETURNS_EN: Record<string, ReturnTranslation> = {
     label: "Emeth, the Giant Hat & the Haki Knot",
     companions: { depart_chapeau: "Giant Hat", depart_haki: "Haki Knot" },
   },
-  depart_uranus_retour: { name: "Uranus" },
   depart_noah: { name: "Ark Noah" },
   depart_chapeau_paille: { name: "The Straw Hat" },
   depart_fdd: {
@@ -296,10 +297,6 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
     title: "Arrival of Lili",
     text: "Accidentally hurled alone 800 years into the past, Lili lands completely isolated and amnesiac in her child's body frozen and weakened by Law's operation. All she retains of her origin are two blurred flashes: the shock of Conqueror's Haki from a figure in a straw hat, and a blue-haired woman screaming \"Lili!\"",
   },
-  uranus_retour: {
-    title: "Uranus",
-    text: "The flying fortress designed by Vegapunk in the future with the Mother Flame lands 800 years ago and falls into Imu's hands. She drains its last residual charge shortly afterward on Enies Lobby against Loki (Dozan), leaving the Ancient Weapon dry for eight centuries while awaiting the creation of the Mother Flame.",
-  },
   arche_noah: {
     title: "Ark Noah",
     text: "The colossal ship arrives at the bottom of the sea near Fish-Man Island, accompanied by Joy Boy's promise. The Fish-Men vow to protect the Ark for eight centuries until the promised day when Poseidon and the Sea Kings pull it to save Fish-Man Island.",
@@ -332,6 +329,10 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
     title: "Birth of the World Government",
     text: "Under the identity of Saint Imu Nerona, she gathers the other 19 founding monarchs to create the World Government and secretly takes her seat upon the Empty Throne. She establishes her pacts, erases every trace of the \"Void Century\", and launches a global hunt against the D. Clan and anyone who tries to read the Poneglyphs, searching for Joy Boy, Davy Jones, Lili, and Dozan to prevent the prophecy foretold on the stones.",
   },
+  creation_uranus: {
+    title: "Creation of Uranus",
+    text: "After the founding of the World Government, Imu's engineers assemble Uranus from advanced technologies found across the world. They discover that Lunarian fire can serve as an energy source to activate this weapon capable of wiping out an entire island. However, following the disappearance of their people, the few surviving Lunarians hunted by the World Government become nearly impossible to find, and the weapon can only be fired once before remaining dormant for centuries.",
+  },
   ponts_wolf: {
     title: "The Four Wolf Bridges",
     text: "Convinced by her Poneglyph fragments that a 200-meter rise in sea level is inevitable, Imu orders the massive construction of the four Wolf Bridges (such as Tequila Wolf). In reality, she has been preparing her world for seven centuries for a flood that has not happened yet and will only occur during the Final War.",
@@ -342,7 +343,7 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
   },
   mort_loki: {
     title: "Destruction of Loki by Uranus",
-    text: "Struck head-on in mid-air by Uranus in his black dragon form, Loki is completely erased without leaving a corpse. Imu therefore never sees his giant face and can never connect him to the prince of Elbaph.",
+    text: "Struck head-on in mid-air in his black dragon form by Uranus's blast powered by Lunarian fire, Loki is completely erased without leaving a corpse. Imu therefore never sees his giant face and can never connect him to the prince of Elbaph.",
   },
   fruit_loki_ragnir: {
     title: "Loki’s Fruit & Ragnir",
@@ -350,7 +351,7 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
   },
   enies_lobby: {
     title: "Creation of Enies Lobby",
-    text: "After the founding of the World Government, a fragile truce around Elbaph shatters following an incident that leads to the capture of Loki's crew (Galley-La) far away. Alerted by their letter sent to Elbaph, Dozan (Loki) rushes to rescue them as the black dragon Nidhogg near Impel Down. Viewing his intervention as betrayal, Imu unleashes Uranus's last residual charge over the island, wiping it off the map and carving out the bottomless pit where Enies Lobby will be built.",
+    text: "After the founding of the World Government, a fragile truce around Elbaph shatters following an incident that leads to the capture of Loki's crew (Galley-La) far away. Alerted by their letter sent to Elbaph, Dozan (Loki) rushes to rescue them as the black dragon Nidhogg near Impel Down. Viewing his intervention as betrayal, Imu unleashes Uranus powered by Lunarian fire against Dozan and his crew, wiping the island off the map and carving out the bottomless pit where Enies Lobby will be built. The weapon then remains dormant for centuries due to the lack of Lunarians, until Vegapunk creates the Mother Flame on Egghead.",
   },
   ryuma: {
     title: "Arrival of Zoro (Ryuma)",
@@ -482,11 +483,7 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
   },
   creation_noah: {
     title: "Creation of Ark Noah",
-    text: "Since the old Ark was destroyed during the Final War, the freed Galley-La giants join Franky and Iceburg to rebuild Ark Noah anew (on Fish-Man Island) before sending it back 800 years, while Franky and Iceburg redraw the blueprints of Pluton.",
-  },
-  creation_uranus: {
-    title: "Creation of Uranus",
-    text: "Vegapunk designs and builds the Ancient Weapon Uranus in the future, a flying fortress powered by the Mother Flame, before it is sent back 800 years into the past.",
+    text: "Since the old machines were destroyed during the Final War, the freed giants join Franky and Iceburg (Galley-La). Together, they build the new Ark Noah for Fish-Man Island, while Franky and Iceburg draw the blueprints of Pluton. Once their mission is complete, the giants stay to live in this new world.",
   },
   creation_fruits: {
     title: "Creation of the Devil Fruits",
@@ -540,13 +537,9 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
     title: "Toki’s Devil Fruit",
     text: "Rather than being sent back alone at random, the Toki Toki no Mi is voluntarily carried to -1000 years by Loki so he can entrust it to the Amatsuki clan in Wano at the same time Loki and his crew hide Pluton there, keeping it out of the wrong hands and allowing Kozuki Toki to eat it around -830 years.",
   },
-  depart_uranus_retour: {
-    title: "Uranus",
-    text: "The flying fortress built by Vegapunk in the future with the Mother Flame is sent 800 years into the past, where it will fall into Imu's hands.",
-  },
   depart_noah: {
     title: "Ark Noah",
-    text: "Built anew in the future by Franky, Iceburg, Loki, and his crew, the Ark is sent 800 years into the past near Fish-Man Island to await Shirahoshi.",
+    text: "Built anew in the future by Franky, Iceburg, and the Galley-La giants, the Ark is sent 800 years into the past near Fish-Man Island to await Shirahoshi and the day of the flood.",
   },
   depart_one_piece_depot: {
     title: "The One Piece",

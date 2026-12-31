@@ -135,7 +135,9 @@ export function timelineLabels(
     add(spec.text, yearToX(spec.year), "#e2efff", spec.priority, spec.minZoom);
   }
   const nerona = undatedStages["Peu après -800 ans"];
-  add("Peu après -800", nerona, "#98fff5", -1, 0, { maxSpan: 3.1 });
+  add("Peu après -800", nerona, "#98fff5", -1, 0, { maxSpan: 2.7 });
+  const uranusStage = undatedStages["Entre -800 et -750 ans"];
+  add("-800 à -750", uranusStage, "#e2efff", 2, 1.1, { maxSpan: 2.7 });
   const narrativeDates: Record<string, string> = {
     "Water 7": "Water 7",
     "Thriller Bark": "Thriller Bark",
