@@ -201,9 +201,10 @@ export const RETURNS_EN: Record<string, ReturnTranslation> = {
   depart_zunesha: { name: "Zunesha" },
   depart_loki: {
     name: "Loki",
-    label: "Loki · Ragnir · Pluton Blueprints",
+    label: "Loki · Ragnir · Nidhogg Fruit · Pluton Blueprints",
     companions: {
       depart_ragnir: "Ragnir",
+      depart_nidhogg: "Nidhogg Fruit",
       depart_plans_pluton: "Pluton Blueprints",
     },
   },
@@ -271,15 +272,19 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
   },
   loki_retour: {
     title: "Arrival of Loki",
-    text: "Departing from the future, Loki arrives 1,000 years in the past with the new Ragnir hammer, the blueprints of Pluton, Toki's fruit, and the name and emblem of Iceburg's Galley-La. Under the name Dozan, he lays the foundations of his own War God legend on Elbaph.",
+    text: "Departing from the future with his own power already inside him, Loki arrives 1,000 years in the past with the new Ragnir hammer, a new Nidhogg fruit created in the future, the blueprints of Pluton, Toki's fruit, and the name and emblem of Iceburg's Galley-La. Upon arrival, he hides this new Nidhogg fruit at Aurust Castle on Elbaph where it becomes the national treasure, and under the name Dozan he lays the foundations of his own War God legend.",
   },
   ragnir_retour: {
     title: "Ragnir",
-    text: "Forged anew in the future after the old hammer was destroyed in the Final War and fused with the Ratatoskr fruit by Vegapunk, the new Ragnir arrives 1,000 years in the past with Loki. Faithful weapon of the War God Dozan, it lets Loki freeze his crew to save them from Uranus, then recovers and secretly guards the Nidhogg fruit at Aurust Castle on Elbaph for over seven centuries.",
+    text: "Forged anew in the future after the old hammer was destroyed in the Final War and fused with the Ratatoskr fruit by Vegapunk, the new Ragnir arrives 1,000 years in the past with Loki. Faithful weapon of the War God Dozan, it lets Loki freeze his crew to save them from Uranus, then returns to secretly watch over the new Nidhogg fruit that Loki had hidden at Aurust Castle on Elbaph for over seven centuries.",
+  },
+  nidhogg_fruit: {
+    title: "The Nidhogg Fruit",
+    text: "Created in the future by Vegapunk like all the other Devil Fruits, this new Nidhogg fruit arrives 1,000 years in the past with Loki (who already bears his own power). Upon arrival, Loki hides it at Aurust Castle on Elbaph, where it becomes the national treasure guarded for over seven centuries until young Loki eats it.",
   },
   plans_pluton: {
     title: "The Blueprints of Pluton",
-    text: "Redrawn in the future by Franky and Iceburg, the blueprints of the battleship Pluton arrive 1,000 years in the past in Loki's hands. They guide the construction of Pluton directly in the past at Water 7 with the crew he will recruit, before the blueprints and the Galley-La name are handed down across generations of shipwrights.",
+    text: "Drawn in the future by Franky and Iceburg, the blueprints of the battleship Pluton arrive 1,000 years in the past in Loki's hands. They guide the construction of Pluton directly in the past at Water 7 with the crew he will recruit, before the blueprints and the Galley-La name are handed down across generations of shipwrights.",
   },
   toki_fruit: {
     title: "Toki’s Devil Fruit",
@@ -343,15 +348,15 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
   },
   mort_loki: {
     title: "Destruction of Loki by Uranus",
-    text: "Struck head-on in mid-air in his black dragon form by Uranus's blast powered by Lunarian fire, Loki is completely erased without leaving a corpse. Imu therefore never sees his giant face and can never connect him to the prince of Elbaph.",
+    text: "Struck head-on in mid-air in his black dragon form by Uranus's blast powered by Lunarian fire, Loki is completely \"erased\" (the same Japanese verb kesu that Imu uses for Lulusia): this total disintegration annihilates the frequency of his old Nidhogg fruit along with him, no body falls back down, and Imu never sees his giant face.",
   },
   fruit_loki_ragnir: {
     title: "Loki’s Fruit & Ragnir",
-    text: "Upon Loki's death, his Nidhogg Devil Fruit reincarnates near Enies Lobby. Surviving Uranus's blast, Ragnir retrieves Loki's fruit and heads back to Elbaph to hide and guard it at Aurust Castle for over seven centuries, until young Loki appears again and eats it.",
+    text: "With the old Nidhogg power annihilated alongside Dozan by Uranus's blast, what remains is the Nidhogg fruit created in the future that Loki had hidden on Elbaph upon his arrival. Surviving the impact, Ragnir returns straight to Aurust Castle to watch over this national treasure for over seven centuries, awaiting its new master.",
   },
   enies_lobby: {
     title: "Creation of Enies Lobby",
-    text: "After the founding of the World Government, a fragile truce around Elbaph shatters following an incident that leads to the capture of Loki's crew (Galley-La) far away. Alerted by their letter sent to Elbaph, Dozan (Loki) rushes to rescue them as the black dragon Nidhogg near Impel Down. Viewing his intervention as betrayal, Imu unleashes Uranus powered by Lunarian fire against Dozan and his crew, wiping the island off the map and carving out the bottomless pit where Enies Lobby will be built. The weapon then remains dormant for centuries due to the lack of Lunarians, until Vegapunk creates the Mother Flame on Egghead.",
+    text: "After the founding of the World Government, a fragile truce around Elbaph shatters following an incident that leads to the capture of Loki's crew (Galley-La) far away. Alerted by their letter sent to Elbaph, Dozan (Loki) rushes to rescue them as the black dragon Nidhogg near Impel Down. Viewing his intervention as betrayal, Imu unleashes Uranus powered by Lunarian fire: struck in mid-air in his dragon form, Loki is completely \"erased\" (the same Japanese verb kesu that Imu uses for Lulusia), his total disintegration annihilating the frequency of his old Nidhogg fruit along with him so no body falls back down and Imu never sees his giant face. The island is wiped off the map to leave the bottomless pit of Enies Lobby, and the weapon then remains dormant for centuries due to the lack of Lunarians, until Vegapunk creates the Mother Flame on Egghead.",
   },
   ryuma: {
     title: "Arrival of Zoro (Ryuma)",
@@ -483,7 +488,7 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
   },
   creation_noah: {
     title: "Creation of Ark Noah",
-    text: "Since the old machines were destroyed during the Final War, the freed giants join Franky and Iceburg (Galley-La). Together, they build the new Ark Noah for Fish-Man Island, while Franky and Iceburg draw the blueprints of Pluton. Once their mission is complete, the giants stay to live in this new world.",
+    text: "Since the old machines were destroyed during the Final War, the freed giants join Franky and Iceburg (Galley-La). Together, they build the new Ark Noah, while Franky and Iceburg draw the blueprints of Pluton. Once their mission is complete, the giants stay to live in this new world.",
   },
   creation_fruits: {
     title: "Creation of the Devil Fruits",
@@ -587,7 +592,7 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
   },
   grand_banquet: {
     title: "The Final Banquet",
-    text: "The world is free, freed Lili has reunited with her mother, and every dream has come true. Luffy, his crew, and all their allies gather for the greatest banquet in history to celebrate the end of this epic journey and Luffy's dream, before the travelers' one-way departure to the past.",
+    text: "The world is free, freed Lili has reunited with her mother, and every dream has come true. Luffy, his crew, and all their allies gather for the greatest banquet in history to celebrate the end of this epic journey and Luffy's dream, before the travelers' final departure to the past.",
   },
   depart_zunesha: {
     title: "Zunesha",
@@ -595,11 +600,15 @@ export const EVENTS_EN: Record<string, EventTranslation> = {
   },
   depart_loki: {
     title: "Loki",
-    text: "Once the grand banquet ends, Loki steps through the portal to -1000 years with his new Ragnir hammer, the blueprints of Pluton, Toki's fruit, and the name of Iceburg's Galley-La. His mission: found his giant crew in the past, build Pluton at Water 7 and hide it beneath Wano, while protecting Elbaph without ever revealing his identity or breaking the loop.",
+    text: "Once the grand banquet ends, Loki (already bearing his own power) steps through the portal to -1000 years with Zunesha, his new Ragnir hammer, a new Nidhogg fruit created by Vegapunk, Toki's fruit, the blueprints of Pluton, and the name of Iceburg's Galley-La. His mission: hide this new Nidhogg fruit at Aurust Castle on Elbaph, found his giant crew in the past, build Pluton at Water 7 and hide it beneath Wano, while protecting Elbaph without ever revealing his identity or breaking the loop.",
   },
   depart_ragnir: {
     title: "Ragnir",
-    text: "The new hammer reforged in the future and fused with the Ratatoskr fruit by Vegapunk accompanies Loki and the blueprints of Pluton back to -1000 years. It allows Loki to freeze his captured crew against Uranus's strike, and after surviving the blast, it retrieves the reincarnated Nidhogg fruit to guard it at Elbaph's castle after Loki's death.",
+    text: "The new hammer reforged in the future and fused with the Ratatoskr fruit by Vegapunk accompanies Loki, the new Nidhogg fruit, and the blueprints of Pluton back to -1000 years. It allows Loki to freeze his captured crew against Uranus's strike, and after surviving the blast, it returns straight to Aurust Castle on Elbaph to watch over the new Nidhogg fruit that Loki had hidden there.",
+  },
+  depart_nidhogg: {
+    title: "The Nidhogg Fruit",
+    text: "Created in the future by Vegapunk like all the other Devil Fruits, this new Nidhogg fruit is carried by Loki to -1000 years (in addition to his own power already inside him) so it can be hidden upon arrival at Aurust Castle on Elbaph as the national treasure, without relying on any reincarnation.",
   },
   depart_plans_pluton: {
     title: "The Blueprints of Pluton",
